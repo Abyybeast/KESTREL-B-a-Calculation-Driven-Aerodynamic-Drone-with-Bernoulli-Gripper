@@ -1,4 +1,4 @@
-KESTREL-B CAD built: 14 parts, 0 errors
+KESTREL-B CAD built: 16 parts, 0 errors
 FreeCAD 26.3.0, Libs: 26.3.0devR20260916 (Git shallow)
 (C) 2001-2026 FreeCAD contributors
 FreeCAD is free and open-source software licensed under the terms of LGPL2+ license.
@@ -65,6 +65,10 @@ OCCT(trace): Warning: Cannot find RI for TopoDS_TCompound
 
 OCCT(trace): Warning: Cannot find RI for TopoDS_TCompound
 
+OCCT(trace): Warning: Cannot find RI for TopoDS_TCompound
+
+OCCT(trace): Warning: Cannot find RI for TopoDS_TCompound
+
 OCCT(trace): Warning: Cannot write color  for Assembly
 
 OCCT(trace): Info: Check for colors assigned to components in assembly
@@ -73,9 +77,9 @@ OCCT(trace): Info: Check for colors assigned to components in assembly
 [0m
 OCCT: ** WorkSession : Sending all data
 
-[32;1m Step File Name : /home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b_assembly.step(270936 ents)  Write  Done
+[32;1m Step File Name : /home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b_assembly.step(329185 ents)  Write  Done
 [0m
-OCCT:  Step File Name : /home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b_assembly.step(270936 ents)  Write  Done
+OCCT:  Step File Name : /home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b_assembly.step(329185 ents)  Write  Done
 
 
 --- stderr ---

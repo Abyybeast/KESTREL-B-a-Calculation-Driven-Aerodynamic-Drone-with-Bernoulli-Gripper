@@ -1,0 +1,670 @@
+ a KNOT was generated in node            1
+
+ a KNOT was generated in node            3
+
+ a KNOT was generated in node            4
+
+ a KNOT was generated in node            5
+
+ a KNOT was generated in node            6
+
+ a KNOT was generated in node            7
+
+ a KNOT was generated in node            8
+
+ a KNOT was generated in node            9
+
+ a KNOT was generated in node           10
+
+ a KNOT was generated in node           11
+
+ a KNOT was generated in node           12
+
+ ELEMENT            1 with label "B32R   C" and with nodes:
+          1         13         14
+  is expanded into a "C3D20RBC" element with topology:
+        202       1040       1041        203        205       1043       1042        204       1032       1044
+       1033        206       1035       1046       1034        208        209       1047       1045        207
+
+ ELEMENT            2 with label "B32R   C" and with nodes:
+         14         15         16
+  is expanded into a "C3D20RBC" element with topology:
+       1040       1056       1057       1041       1043       1059       1058       1042       1048       1060
+       1049       1044       1051       1062       1050       1046       1047       1063       1061       1045
+
+ ELEMENT            3 with label "B32R   C" and with nodes:
+         16         17         18
+  is expanded into a "C3D20RBC" element with topology:
+       1056       1072       1073       1057       1059       1075       1074       1058       1064       1076
+       1065       1060       1067       1078       1066       1062       1063       1079       1077       1061
+
+ ELEMENT            4 with label "B32R   C" and with nodes:
+         18         19          4
+  is expanded into a "C3D20RBC" element with topology:
+       1072        294        295       1073       1075        297        296       1074       1080        298
+       1081       1076       1083        300       1082       1078       1079        301        299       1077
+
+ ELEMENT            5 with label "B32R   C" and with nodes:
+          2         20         21
+  is expanded into a "C3D20RBC" element with topology:
+        236       1096       1097        237        239       1099       1098        238       1088       1100
+       1089        240       1091       1102       1090        242        243       1103       1101        241
+
+ ELEMENT            6 with label "B32R   C" and with nodes:
+         21         22         23
+  is expanded into a "C3D20RBC" element with topology:
+       1096       1112       1113       1097       1099       1115       1114       1098       1104       1116
+       1105       1100       1107       1118       1106       1102       1103       1119       1117       1101
+
+ ELEMENT            7 with label "B32R   C" and with nodes:
+         23         24         25
+  is expanded into a "C3D20RBC" element with topology:
+       1112       1128       1129       1113       1115       1131       1130       1114       1120       1132
+       1121       1116       1123       1134       1122       1118       1119       1135       1133       1117
+
+ ELEMENT            8 with label "B32R   C" and with nodes:
+         25         26          5
+  is expanded into a "C3D20RBC" element with topology:
+       1128        376        377       1129       1131        379        378       1130       1136        380
+       1137       1132       1139        382       1138       1134       1135        383        381       1133
+
+ ELEMENT            9 with label "B32R   C" and with nodes:
+          3         27         28
+  is expanded into a "C3D20RBC" element with topology:
+        244       1152       1153        245        247       1155       1154        246       1144       1156
+       1145        248       1147       1158       1146        250        251       1159       1157        249
+
+ ELEMENT           10 with label "B32R   C" and with nodes:
+         28         29         30
+  is expanded into a "C3D20RBC" element with topology:
+       1152       1168       1169       1153       1155       1171       1170       1154       1160       1172
+       1161       1156       1163       1174       1162       1158       1159       1175       1173       1157
+
+ ELEMENT           11 with label "B32R   C" and with nodes:
+         30         31         32
+  is expanded into a "C3D20RBC" element with topology:
+       1168       1184       1185       1169       1171       1187       1186       1170       1176       1188
+       1177       1172       1179       1190       1178       1174       1175       1191       1189       1173
+
+ ELEMENT           12 with label "B32R   C" and with nodes:
+         32         33          6
+  is expanded into a "C3D20RBC" element with topology:
+       1184        506        507       1185       1187        509        508       1186       1192        510
+       1193       1188       1195        512       1194       1190       1191        513        511       1189
+
+ ELEMENT           13 with label "B32R   C" and with nodes:
+          1         34         35
+  is expanded into a "C3D20RBC" element with topology:
+        210       1208       1209        211        213       1211       1210        212       1200       1212
+       1201        214       1203       1214       1202        216        217       1215       1213        215
+
+ ELEMENT           14 with label "B32R   C" and with nodes:
+         35         36         37
+  is expanded into a "C3D20RBC" element with topology:
+       1208       1224       1225       1209       1211       1227       1226       1210       1216       1228
+       1217       1212       1219       1230       1218       1214       1215       1231       1229       1213
+
+ ELEMENT           15 with label "B32R   C" and with nodes:
+         37         38         39
+  is expanded into a "C3D20RBC" element with topology:
+       1224       1240       1241       1225       1227       1243       1242       1226       1232       1244
+       1233       1228       1235       1246       1234       1230       1231       1247       1245       1229
+
+ ELEMENT           16 with label "B32R   C" and with nodes:
+         39         40          5
+  is expanded into a "C3D20RBC" element with topology:
+       1240        384        385       1241       1243        387        386       1242       1248        388
+       1249       1244       1251        390       1250       1246       1247        391        389       1245
+
+ ELEMENT           17 with label "B32R   C" and with nodes:
+          3         41         42
+  is expanded into a "C3D20RBC" element with topology:
+        252       1264       1265        253        255       1267       1266        254       1256       1268
+       1257        256       1259       1270       1258        258        259       1271       1269        257
+
+ ELEMENT           18 with label "B32R   C" and with nodes:
+         42         43         44
+  is expanded into a "C3D20RBC" element with topology:
+       1264       1280       1281       1265       1267       1283       1282       1266       1272       1284
+       1273       1268       1275       1286       1274       1270       1271       1287       1285       1269
+
+ ELEMENT           19 with label "B32R   C" and with nodes:
+         44         45         46
+  is expanded into a "C3D20RBC" element with topology:
+       1280       1296       1297       1281       1283       1299       1298       1282       1288       1300
+       1289       1284       1291       1302       1290       1286       1287       1303       1301       1285
+
+ ELEMENT           20 with label "B32R   C" and with nodes:
+         46         47          4
+  is expanded into a "C3D20RBC" element with topology:
+       1296        302        303       1297       1299        305        304       1298       1304        306
+       1305       1300       1307        308       1306       1302       1303        309        307       1301
+
+ ELEMENT           21 with label "B32R   C" and with nodes:
+          3         48         49
+  is expanded into a "C3D20RBC" element with topology:
+        260       1320       1321        261        263       1323       1322        262       1312       1324
+       1313        264       1315       1326       1314        266        267       1327       1325        265
+
+ ELEMENT           22 with label "B32R   C" and with nodes:
+         49         50         51
+  is expanded into a "C3D20RBC" element with topology:
+       1320       1336       1337       1321       1323       1339       1338       1322       1328       1340
+       1329       1324       1331       1342       1330       1326       1327       1343       1341       1325
+
+ ELEMENT           23 with label "B32R   C" and with nodes:
+         51         52         53
+  is expanded into a "C3D20RBC" element with topology:
+       1336       1352       1353       1337       1339       1355       1354       1338       1344       1356
+       1345       1340       1347       1358       1346       1342       1343       1359       1357       1341
+
+ ELEMENT           24 with label "B32R   C" and with nodes:
+         53         54          5
+  is expanded into a "C3D20RBC" element with topology:
+       1352        392        393       1353       1355        395        394       1354       1360        396
+       1361       1356       1363        398       1362       1358       1359        399        397       1357
+
+ ELEMENT           25 with label "B32R   C" and with nodes:
+          4         55         56
+  is expanded into a "C3D20RBC" element with topology:
+        310       1376       1377        311        313       1379       1378        312       1368       1380
+       1369        314       1371       1382       1370        316        317       1383       1381        315
+
+ ELEMENT           26 with label "B32R   C" and with nodes:
+         56         57         58
+  is expanded into a "C3D20RBC" element with topology:
+       1376       1392       1393       1377       1379       1395       1394       1378       1384       1396
+       1385       1380       1387       1398       1386       1382       1383       1399       1397       1381
+
+ ELEMENT           27 with label "B32R   C" and with nodes:
+         58         59         60
+  is expanded into a "C3D20RBC" element with topology:
+       1392       1408       1409       1393       1395       1411       1410       1394       1400       1412
+       1401       1396       1403       1414       1402       1398       1399       1415       1413       1397
+
+ ELEMENT           28 with label "B32R   C" and with nodes:
+         60         61          5
+  is expanded into a "C3D20RBC" element with topology:
+       1408        400        401       1409       1411        403        402       1410       1416        404
+       1417       1412       1419        406       1418       1414       1415        407        405       1413
+
+ ELEMENT           29 with label "B32R   C" and with nodes:
+          4         62         63
+  is expanded into a "C3D20RBC" element with topology:
+        318       1432       1433        319        321       1435       1434        320       1424       1436
+       1425        322       1427       1438       1426        324        325       1439       1437        323
+
+ ELEMENT           30 with label "B32R   C" and with nodes:
+         63         64         65
+  is expanded into a "C3D20RBC" element with topology:
+       1432       1448       1449       1433       1435       1451       1450       1434       1440       1452
+       1441       1436       1443       1454       1442       1438       1439       1455       1453       1437
+
+ ELEMENT           31 with label "B32R   C" and with nodes:
+         65         66         67
+  is expanded into a "C3D20RBC" element with topology:
+       1448       1464       1465       1449       1451       1467       1466       1450       1456       1468
+       1457       1452       1459       1470       1458       1454       1455       1471       1469       1453
+
+ ELEMENT           32 with label "B32R   C" and with nodes:
+         67         68          6
+  is expanded into a "C3D20RBC" element with topology:
+       1464        514        515       1465       1467        517        516       1466       1472        518
+       1473       1468       1475        520       1474       1470       1471        521        519       1469
+
+ ELEMENT           33 with label "B32R   C" and with nodes:
+          5         69         70
+  is expanded into a "C3D20RBC" element with topology:
+        408       1488       1489        409        411       1491       1490        410       1480       1492
+       1481        412       1483       1494       1482        414        415       1495       1493        413
+
+ ELEMENT           34 with label "B32R   C" and with nodes:
+         70         71         72
+  is expanded into a "C3D20RBC" element with topology:
+       1488       1504       1505       1489       1491       1507       1506       1490       1496       1508
+       1497       1492       1499       1510       1498       1494       1495       1511       1509       1493
+
+ ELEMENT           35 with label "B32R   C" and with nodes:
+         72         73         74
+  is expanded into a "C3D20RBC" element with topology:
+       1504       1520       1521       1505       1507       1523       1522       1506       1512       1524
+       1513       1508       1515       1526       1514       1510       1511       1527       1525       1509
+
+ ELEMENT           36 with label "B32R   C" and with nodes:
+         74         75          6
+  is expanded into a "C3D20RBC" element with topology:
+       1520        522        523       1521       1523        525        524       1522       1528        526
+       1529       1524       1531        528       1530       1526       1527        529        527       1525
+
+ ELEMENT           37 with label "B32R   C" and with nodes:
+          4         76         77
+  is expanded into a "C3D20RBC" element with topology:
+        294       1544       1545        295        297       1547       1546        296       1536       1548
+       1537        298       1539       1550       1538        300        301       1551       1549        299
+
+ ELEMENT           38 with label "B32R   C" and with nodes:
+         77         78         79
+  is expanded into a "C3D20RBC" element with topology:
+       1544       1560       1561       1545       1547       1563       1562       1546       1552       1564
+       1553       1548       1555       1566       1554       1550       1551       1567       1565       1549
+
+ ELEMENT           39 with label "B32R   C" and with nodes:
+         79         80         81
+  is expanded into a "C3D20RBC" element with topology:
+       1560       1576       1577       1561       1563       1579       1578       1562       1568       1580
+       1569       1564       1571       1582       1570       1566       1567       1583       1581       1565
+
+ ELEMENT           40 with label "B32R   C" and with nodes:
+         81         82          7
+  is expanded into a "C3D20RBC" element with topology:
+       1576        556        557       1577       1579        559        558       1578       1584        560
+       1585       1580       1587        562       1586       1582       1583        563        561       1581
+
+ ELEMENT           41 with label "B32R   C" and with nodes:
+          5         83         84
+  is expanded into a "C3D20RBC" element with topology:
+        416       1600       1601        417        419       1603       1602        418       1592       1604
+       1593        420       1595       1606       1594        422        423       1607       1605        421
+
+ ELEMENT           42 with label "B32R   C" and with nodes:
+         84         85         86
+  is expanded into a "C3D20RBC" element with topology:
+       1600       1616       1617       1601       1603       1619       1618       1602       1608       1620
+       1609       1604       1611       1622       1610       1606       1607       1623       1621       1605
+
+ ELEMENT           43 with label "B32R   C" and with nodes:
+         86         87         88
+  is expanded into a "C3D20RBC" element with topology:
+       1616       1632       1633       1617       1619       1635       1634       1618       1624       1636
+       1625       1620       1627       1638       1626       1622       1623       1639       1637       1621
+
+ ELEMENT           44 with label "B32R   C" and with nodes:
+         88         89          8
+  is expanded into a "C3D20RBC" element with topology:
+       1632        654        655       1633       1635        657        656       1634       1640        658
+       1641       1636       1643        660       1642       1638       1639        661        659       1637
+
+ ELEMENT           45 with label "B32R   C" and with nodes:
+          6         90         91
+  is expanded into a "C3D20RBC" element with topology:
+        506       1656       1657        507        509       1659       1658        508       1648       1660
+       1649        510       1651       1662       1650        512        513       1663       1661        511
+
+ ELEMENT           46 with label "B32R   C" and with nodes:
+         91         92         93
+  is expanded into a "C3D20RBC" element with topology:
+       1656       1672       1673       1657       1659       1675       1674       1658       1664       1676
+       1665       1660       1667       1678       1666       1662       1663       1679       1677       1661
+
+ ELEMENT           47 with label "B32R   C" and with nodes:
+         93         94         95
+  is expanded into a "C3D20RBC" element with topology:
+       1672       1688       1689       1673       1675       1691       1690       1674       1680       1692
+       1681       1676       1683       1694       1682       1678       1679       1695       1693       1677
+
+ ELEMENT           48 with label "B32R   C" and with nodes:
+         95         96          9
+  is expanded into a "C3D20RBC" element with topology:
+       1688        704        705       1689       1691        707        706       1690       1696        708
+       1697       1692       1699        710       1698       1694       1695        711        709       1693
+
+ ELEMENT           49 with label "B32R   C" and with nodes:
+          5         97         98
+  is expanded into a "C3D20RBC" element with topology:
+        424       1712       1713        425        427       1715       1714        426       1704       1716
+       1705        428       1707       1718       1706        430        431       1719       1717        429
+
+ ELEMENT           50 with label "B32R   C" and with nodes:
+         98         99        100
+  is expanded into a "C3D20RBC" element with topology:
+       1712       1728       1729       1713       1715       1731       1730       1714       1720       1732
+       1721       1716       1723       1734       1722       1718       1719       1735       1733       1717
+
+ ELEMENT           51 with label "B32R   C" and with nodes:
+        100        101        102
+  is expanded into a "C3D20RBC" element with topology:
+       1728       1744       1745       1729       1731       1747       1746       1730       1736       1748
+       1737       1732       1739       1750       1738       1734       1735       1751       1749       1733
+
+ ELEMENT           52 with label "B32R   C" and with nodes:
+        102        103          7
+  is expanded into a "C3D20RBC" element with topology:
+       1744        564        565       1745       1747        567        566       1746       1752        568
+       1753       1748       1755        570       1754       1750       1751        571        569       1749
+
+ ELEMENT           53 with label "B32R   C" and with nodes:
+          4        104        105
+  is expanded into a "C3D20RBC" element with topology:
+        326       1768       1769        327        329       1771       1770        328       1760       1772
+       1761        330       1763       1774       1762        332        333       1775       1773        331
+
+ ELEMENT           54 with label "B32R   C" and with nodes:
+        105        106        107
+  is expanded into a "C3D20RBC" element with topology:
+       1768       1784       1785       1769       1771       1787       1786       1770       1776       1788
+       1777       1772       1779       1790       1778       1774       1775       1791       1789       1773
+
+ ELEMENT           55 with label "B32R   C" and with nodes:
+        107        108        109
+  is expanded into a "C3D20RBC" element with topology:
+       1784       1800       1801       1785       1787       1803       1802       1786       1792       1804
+       1793       1788       1795       1806       1794       1790       1791       1807       1805       1789
+
+ ELEMENT           56 with label "B32R   C" and with nodes:
+        109        110          9
+  is expanded into a "C3D20RBC" element with topology:
+       1800        712        713       1801       1803        715        714       1802       1808        716
+       1809       1804       1811        718       1810       1806       1807        719        717       1805
+
+ ELEMENT           57 with label "B32R   C" and with nodes:
+          5        111        112
+  is expanded into a "C3D20RBC" element with topology:
+        432       1824       1825        433        435       1827       1826        434       1816       1828
+       1817        436       1819       1830       1818        438        439       1831       1829        437
+
+ ELEMENT           58 with label "B32R   C" and with nodes:
+        112        113        114
+  is expanded into a "C3D20RBC" element with topology:
+       1824       1840       1841       1825       1827       1843       1842       1826       1832       1844
+       1833       1828       1835       1846       1834       1830       1831       1847       1845       1829
+
+ ELEMENT           59 with label "B32R   C" and with nodes:
+        114        115        116
+  is expanded into a "C3D20RBC" element with topology:
+       1840       1856       1857       1841       1843       1859       1858       1842       1848       1860
+       1849       1844       1851       1862       1850       1846       1847       1863       1861       1845
+
+ ELEMENT           60 with label "B32R   C" and with nodes:
+        116        117          9
+  is expanded into a "C3D20RBC" element with topology:
+       1856        720        721       1857       1859        723        722       1858       1864        724
+       1865       1860       1867        726       1866       1862       1863        727        725       1861
+
+ ELEMENT           61 with label "B32R   C" and with nodes:
+          7        118        119
+  is expanded into a "C3D20RBC" element with topology:
+        572       1880       1881        573        575       1883       1882        574       1872       1884
+       1873        576       1875       1886       1874        578        579       1887       1885        577
+
+ ELEMENT           62 with label "B32R   C" and with nodes:
+        119        120        121
+  is expanded into a "C3D20RBC" element with topology:
+       1880       1896       1897       1881       1883       1899       1898       1882       1888       1900
+       1889       1884       1891       1902       1890       1886       1887       1903       1901       1885
+
+ ELEMENT           63 with label "B32R   C" and with nodes:
+        121        122        123
+  is expanded into a "C3D20RBC" element with topology:
+       1896       1912       1913       1897       1899       1915       1914       1898       1904       1916
+       1905       1900       1907       1918       1906       1902       1903       1919       1917       1901
+
+ ELEMENT           64 with label "B32R   C" and with nodes:
+        123        124          8
+  is expanded into a "C3D20RBC" element with topology:
+       1912        662        663       1913       1915        665        664       1914       1920        666
+       1921       1916       1923        668       1922       1918       1919        669        667       1917
+
+ ELEMENT           65 with label "B32R   C" and with nodes:
+          7        125        126
+  is expanded into a "C3D20RBC" element with topology:
+        580       1936       1937        581        583       1939       1938        582       1928       1940
+       1929        584       1931       1942       1930        586        587       1943       1941        585
+
+ ELEMENT           66 with label "B32R   C" and with nodes:
+        126        127        128
+  is expanded into a "C3D20RBC" element with topology:
+       1936       1952       1953       1937       1939       1955       1954       1938       1944       1956
+       1945       1940       1947       1958       1946       1942       1943       1959       1957       1941
+
+ ELEMENT           67 with label "B32R   C" and with nodes:
+        128        129        130
+  is expanded into a "C3D20RBC" element with topology:
+       1952       1968       1969       1953       1955       1971       1970       1954       1960       1972
+       1961       1956       1963       1974       1962       1958       1959       1975       1973       1957
+
+ ELEMENT           68 with label "B32R   C" and with nodes:
+        130        131          9
+  is expanded into a "C3D20RBC" element with topology:
+       1968        728        729       1969       1971        731        730       1970       1976        732
+       1977       1972       1979        734       1978       1974       1975        735        733       1973
+
+ ELEMENT           69 with label "B32R   C" and with nodes:
+          8        132        133
+  is expanded into a "C3D20RBC" element with topology:
+        670       1992       1993        671        673       1995       1994        672       1984       1996
+       1985        674       1987       1998       1986        676        677       1999       1997        675
+
+ ELEMENT           70 with label "B32R   C" and with nodes:
+        133        134        135
+  is expanded into a "C3D20RBC" element with topology:
+       1992       2008       2009       1993       1995       2011       2010       1994       2000       2012
+       2001       1996       2003       2014       2002       1998       1999       2015       2013       1997
+
+ ELEMENT           71 with label "B32R   C" and with nodes:
+        135        136        137
+  is expanded into a "C3D20RBC" element with topology:
+       2008       2024       2025       2009       2011       2027       2026       2010       2016       2028
+       2017       2012       2019       2030       2018       2014       2015       2031       2029       2013
+
+ ELEMENT           72 with label "B32R   C" and with nodes:
+        137        138          9
+  is expanded into a "C3D20RBC" element with topology:
+       2024        736        737       2025       2027        739        738       2026       2032        740
+       2033       2028       2035        742       2034       2030       2031        743        741       2029
+
+ ELEMENT           73 with label "B32R   C" and with nodes:
+          7        139        140
+  is expanded into a "C3D20RBC" element with topology:
+        588       2048       2049        589        591       2051       2050        590       2040       2052
+       2041        592       2043       2054       2042        594        595       2055       2053        593
+
+ ELEMENT           74 with label "B32R   C" and with nodes:
+        140        141        142
+  is expanded into a "C3D20RBC" element with topology:
+       2048       2064       2065       2049       2051       2067       2066       2050       2056       2068
+       2057       2052       2059       2070       2058       2054       2055       2071       2069       2053
+
+ ELEMENT           75 with label "B32R   C" and with nodes:
+        142        143        144
+  is expanded into a "C3D20RBC" element with topology:
+       2064       2080       2081       2065       2067       2083       2082       2066       2072       2084
+       2073       2068       2075       2086       2074       2070       2071       2087       2085       2069
+
+ ELEMENT           76 with label "B32R   C" and with nodes:
+        144        145         10
+  is expanded into a "C3D20RBC" element with topology:
+       2080        834        835       2081       2083        837        836       2082       2088        838
+       2089       2084       2091        840       2090       2086       2087        841        839       2085
+
+ ELEMENT           77 with label "B32R   C" and with nodes:
+          8        146        147
+  is expanded into a "C3D20RBC" element with topology:
+        654       2104       2105        655        657       2107       2106        656       2096       2108
+       2097        658       2099       2110       2098        660        661       2111       2109        659
+
+ ELEMENT           78 with label "B32R   C" and with nodes:
+        147        148        149
+  is expanded into a "C3D20RBC" element with topology:
+       2104       2120       2121       2105       2107       2123       2122       2106       2112       2124
+       2113       2108       2115       2126       2114       2110       2111       2127       2125       2109
+
+ ELEMENT           79 with label "B32R   C" and with nodes:
+        149        150        151
+  is expanded into a "C3D20RBC" element with topology:
+       2120       2136       2137       2121       2123       2139       2138       2122       2128       2140
+       2129       2124       2131       2142       2130       2126       2127       2143       2141       2125
+
+ ELEMENT           80 with label "B32R   C" and with nodes:
+        151        152         11
+  is expanded into a "C3D20RBC" element with topology:
+       2136        900        901       2137       2139        903        902       2138       2144        904
+       2145       2140       2147        906       2146       2142       2143        907        905       2141
+
+ ELEMENT           81 with label "B32R   C" and with nodes:
+          9        153        154
+  is expanded into a "C3D20RBC" element with topology:
+        744       2160       2161        745        747       2163       2162        746       2152       2164
+       2153        748       2155       2166       2154        750        751       2167       2165        749
+
+ ELEMENT           82 with label "B32R   C" and with nodes:
+        154        155        156
+  is expanded into a "C3D20RBC" element with topology:
+       2160       2176       2177       2161       2163       2179       2178       2162       2168       2180
+       2169       2164       2171       2182       2170       2166       2167       2183       2181       2165
+
+ ELEMENT           83 with label "B32R   C" and with nodes:
+        156        157        158
+  is expanded into a "C3D20RBC" element with topology:
+       2176       2192       2193       2177       2179       2195       2194       2178       2184       2196
+       2185       2180       2187       2198       2186       2182       2183       2199       2197       2181
+
+ ELEMENT           84 with label "B32R   C" and with nodes:
+        158        159         12
+  is expanded into a "C3D20RBC" element with topology:
+       2192        982        983       2193       2195        985        984       2194       2200        986
+       2201       2196       2203        988       2202       2198       2199        989        987       2197
+
+ ELEMENT           85 with label "B32R   C" and with nodes:
+          7        160        161
+  is expanded into a "C3D20RBC" element with topology:
+        596       2216       2217        597        599       2219       2218        598       2208       2220
+       2209        600       2211       2222       2210        602        603       2223       2221        601
+
+ ELEMENT           86 with label "B32R   C" and with nodes:
+        161        162        163
+  is expanded into a "C3D20RBC" element with topology:
+       2216       2232       2233       2217       2219       2235       2234       2218       2224       2236
+       2225       2220       2227       2238       2226       2222       2223       2239       2237       2221
+
+ ELEMENT           87 with label "B32R   C" and with nodes:
+        163        164        165
+  is expanded into a "C3D20RBC" element with topology:
+       2232       2248       2249       2233       2235       2251       2250       2234       2240       2252
+       2241       2236       2243       2254       2242       2238       2239       2255       2253       2237
+
+ ELEMENT           88 with label "B32R   C" and with nodes:
+        165        166         11
+  is expanded into a "C3D20RBC" element with topology:
+       2248        908        909       2249       2251        911        910       2250       2256        912
+       2257       2252       2259        914       2258       2254       2255        915        913       2253
+
+ ELEMENT           89 with label "B32R   C" and with nodes:
+          9        167        168
+  is expanded into a "C3D20RBC" element with topology:
+        752       2272       2273        753        755       2275       2274        754       2264       2276
+       2265        756       2267       2278       2266        758        759       2279       2277        757
+
+ ELEMENT           90 with label "B32R   C" and with nodes:
+        168        169        170
+  is expanded into a "C3D20RBC" element with topology:
+       2272       2288       2289       2273       2275       2291       2290       2274       2280       2292
+       2281       2276       2283       2294       2282       2278       2279       2295       2293       2277
+
+ ELEMENT           91 with label "B32R   C" and with nodes:
+        170        171        172
+  is expanded into a "C3D20RBC" element with topology:
+       2288       2304       2305       2289       2291       2307       2306       2290       2296       2308
+       2297       2292       2299       2310       2298       2294       2295       2311       2309       2293
+
+ ELEMENT           92 with label "B32R   C" and with nodes:
+        172        173         10
+  is expanded into a "C3D20RBC" element with topology:
+       2304        842        843       2305       2307        845        844       2306       2312        846
+       2313       2308       2315        848       2314       2310       2311        849        847       2309
+
+ ELEMENT           93 with label "B32R   C" and with nodes:
+          9        174        175
+  is expanded into a "C3D20RBC" element with topology:
+        760       2328       2329        761        763       2331       2330        762       2320       2332
+       2321        764       2323       2334       2322        766        767       2335       2333        765
+
+ ELEMENT           94 with label "B32R   C" and with nodes:
+        175        176        177
+  is expanded into a "C3D20RBC" element with topology:
+       2328       2344       2345       2329       2331       2347       2346       2330       2336       2348
+       2337       2332       2339       2350       2338       2334       2335       2351       2349       2333
+
+ ELEMENT           95 with label "B32R   C" and with nodes:
+        177        178        179
+  is expanded into a "C3D20RBC" element with topology:
+       2344       2360       2361       2345       2347       2363       2362       2346       2352       2364
+       2353       2348       2355       2366       2354       2350       2351       2367       2365       2349
+
+ ELEMENT           96 with label "B32R   C" and with nodes:
+        179        180         11
+  is expanded into a "C3D20RBC" element with topology:
+       2360        916        917       2361       2363        919        918       2362       2368        920
+       2369       2364       2371        922       2370       2366       2367        923        921       2365
+
+ ELEMENT           97 with label "B32R   C" and with nodes:
+         10        181        182
+  is expanded into a "C3D20RBC" element with topology:
+        850       2384       2385        851        853       2387       2386        852       2376       2388
+       2377        854       2379       2390       2378        856        857       2391       2389        855
+
+ ELEMENT           98 with label "B32R   C" and with nodes:
+        182        183        184
+  is expanded into a "C3D20RBC" element with topology:
+       2384       2400       2401       2385       2387       2403       2402       2386       2392       2404
+       2393       2388       2395       2406       2394       2390       2391       2407       2405       2389
+
+ ELEMENT           99 with label "B32R   C" and with nodes:
+        184        185        186
+  is expanded into a "C3D20RBC" element with topology:
+       2400       2416       2417       2401       2403       2419       2418       2402       2408       2420
+       2409       2404       2411       2422       2410       2406       2407       2423       2421       2405
+
+ ELEMENT          100 with label "B32R   C" and with nodes:
+        186        187         11
+  is expanded into a "C3D20RBC" element with topology:
+       2416        924        925       2417       2419        927        926       2418       2424        928
+       2425       2420       2427        930       2426       2422       2423        931        929       2421
+
+ ELEMENT          101 with label "B32R   C" and with nodes:
+         10        188        189
+  is expanded into a "C3D20RBC" element with topology:
+        858       2440       2441        859        861       2443       2442        860       2432       2444
+       2433        862       2435       2446       2434        864        865       2447       2445        863
+
+ ELEMENT          102 with label "B32R   C" and with nodes:
+        189        190        191
+  is expanded into a "C3D20RBC" element with topology:
+       2440       2456       2457       2441       2443       2459       2458       2442       2448       2460
+       2449       2444       2451       2462       2450       2446       2447       2463       2461       2445
+
+ ELEMENT          103 with label "B32R   C" and with nodes:
+        191        192        193
+  is expanded into a "C3D20RBC" element with topology:
+       2456       2472       2473       2457       2459       2475       2474       2458       2464       2476
+       2465       2460       2467       2478       2466       2462       2463       2479       2477       2461
+
+ ELEMENT          104 with label "B32R   C" and with nodes:
+        193        194         12
+  is expanded into a "C3D20RBC" element with topology:
+       2472        990        991       2473       2475        993        992       2474       2480        994
+       2481       2476       2483        996       2482       2478       2479        997        995       2477
+
+ ELEMENT          105 with label "B32R   C" and with nodes:
+         11        195        196
+  is expanded into a "C3D20RBC" element with topology:
+        932       2496       2497        933        935       2499       2498        934       2488       2500
+       2489        936       2491       2502       2490        938        939       2503       2501        937
+
+ ELEMENT          106 with label "B32R   C" and with nodes:
+        196        197        198
+  is expanded into a "C3D20RBC" element with topology:
+       2496       2512       2513       2497       2499       2515       2514       2498       2504       2516
+       2505       2500       2507       2518       2506       2502       2503       2519       2517       2501
+
+ ELEMENT          107 with label "B32R   C" and with nodes:
+        198        199        200
+  is expanded into a "C3D20RBC" element with topology:
+       2512       2528       2529       2513       2515       2531       2530       2514       2520       2532
+       2521       2516       2523       2534       2522       2518       2519       2535       2533       2517
+
+ ELEMENT          108 with label "B32R   C" and with nodes:
+        200        201         12
+  is expanded into a "C3D20RBC" element with topology:
+       2528        998        999       2529       2531       1001       1000       2530       2536       1002
+       2537       2532       2539       1004       2538       2534       2535       1005       1003       2533
+
