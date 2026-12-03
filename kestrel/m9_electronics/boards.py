@@ -26,6 +26,35 @@ FP = {"R0603": "Resistor_SMD:R_0603_1608Metric", "R0402": "Resistor_SMD:R_0402_1
 
 # PX4 quad-X motor order; board edge that faces each arm (board edges face the arms, 45 deg to the body axes)
 MOTOR_EDGES = {"M1": "top", "M3": "left", "M2": "bottom", "M4": "right"}
+# PX4 "Quadrotor X" motor positions, body frame (x forward, y left, z up), angle from +x counter-clockwise
+# seen from above: M1 front right, M2 rear left, M3 front left, M4 rear right
+PX4_MOTOR_ANGLE = {"M1": 315.0, "M2": 135.0, "M3": 45.0, "M4": 225.0}
+# outward normal of each board edge in the board's y-up frame (KiCad STEP export: x right, y up, z up)
+EDGE_ANGLE_YUP = {"right": 0.0, "top": 90.0, "left": 180.0, "bottom": 270.0}
+
+
+def board_yaw_deg() -> float:
+    """Rotation [deg] about body +z of the board's y-up frame that points every ESC edge at its motor arm.
+
+    Raises if the edges in MOTOR_EDGES do not follow the motor positions by one rigid rotation.
+    """
+    yaws = {round((PX4_MOTOR_ANGLE[m] - EDGE_ANGLE_YUP[e]) % 360.0, 9) for m, e in MOTOR_EDGES.items()}
+    if len(yaws) != 1:
+        raise ValueError(f"MOTOR_EDGES is not a rotation of the PX4 motor positions: {sorted(yaws)}")
+    return yaws.pop()
+
+
+def px4_board_rotation(yaw_deg: float) -> int:
+    """PX4 SENS_BOARD_ROT for a board whose arrow (forward) points at its top edge.
+
+    PX4 yaw is clockwise seen from above (z down); ROTATION_YAW_45 * k = k for k = 0..7.
+    """
+    fwd = (EDGE_ANGLE_YUP["top"] + yaw_deg) % 360.0          # board arrow in the body frame, CCW from +x
+    cw = (-fwd) % 360.0
+    k = cw / 45.0
+    if abs(k - round(k)) > 1e-9:
+        raise ValueError(f"board yaw {yaw_deg} deg is not a multiple of 45 deg")
+    return int(round(k)) % 8
 
 
 @dataclass

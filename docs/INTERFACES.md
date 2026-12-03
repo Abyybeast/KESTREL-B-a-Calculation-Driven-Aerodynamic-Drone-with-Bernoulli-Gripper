@@ -77,11 +77,12 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `freecad_ran`, `cad_notes`, `m_cad_structure` | –, list, kg | m7_cad | FreeCAD build status, geometry notes, mass of the CAD solids |
 | `m_cad` | kg | m7_cad | sum of CAD solids + bought parts |
 | `cad_files` | dict | m7_cad | paths of macro, STL, STEP |
+| `pcb_stack` | mm | m7_cad | KiCad boards in the FreeCAD assembly (only once `scripts/build_pcb.py` has written the STEP models): per board {t, h_bot, h_top, z_bottom_face, z_min, z_max}, gap, slack, fits, spacer_lengths, yaw_deg; M9 turns `slack` into a check |
 | `pcb_params` | dict, SI | m9_electronics | {power, fc, boards}: every value printed on the PDB / FC (dividers, shunt + INA240 gain, buck L/C, gate resistors, fuse, crystal caps, I2C pull-ups, trace widths, board sides, fab rules); also `outputs/pcb/pcb_params.json`, the input of `scripts/build_pcb.py` |
 | `pcb_mass` | kg | m9_electronics | per board {laminate, copper, parts, total, side, side_estimate, courtyard_area, n_parts, n_unplaced} |
 | `m_pcb` | kg | m9_electronics | PDB + FC; M1 still books the bought FC + power module from the catalog |
 | `electronics_checks` | list | m9_electronics | {name, value, limit, comparator, unit, pass, note}; all must pass for `design_closed` |
-| `px4_battery_params` | dict | m9_electronics | BAT1_* values for the PX4 parameter file (cells, voltage divider, A per V) |
+| `px4_params` | dict | m9_electronics | PX4 parameter file values: BAT1_* (cells, voltage divider, A per V) and SENS_BOARD_ROT (FC turned with the stack, board arrow = top edge) |
 | `requirements_matrix` | list | m8_verify | R1–R12 rows {id, value, target, pass, margin, source} |
 | `cross_checks` | list | m8_verify | {check, a, b, value_a, value_b, error, tolerance, status} |
 | `sensitivity` | dict | m8_verify | {baseline, rows: [{parameter, level, output, value, change, requirement_met}]} |

@@ -283,6 +283,18 @@ def run(state: DesignState, ctx: Context) -> dict:
         pk = max(max(q.w, q.h) for q in kl.pads(bd.PAD_PWR)) * 1e-3
         c3.append(_check("ESC branch width (full current, one layer) vs ESC wire-pad length", cond["w_esc"], pk, "<=",
                          "m", bd.PAD_PWR.split(":")[1]))
+    if kl.available():
+        cy = kl.courtyard(bd.HOLE)
+        c3.append(_check("Stack spacer OD vs mounting-hole keep-out (courtyard) diameter", el.stack_spacer_d,
+                         min(cy[2] - cy[0], cy[3] - cy[1]) * 1e-3, "<=", "m", bd.HOLE.split(":")[1]))
+    stack = state.get("pcb_stack") or {}
+    if stack.get("placed"):
+        # from the FreeCAD assembly (M7): component heights measured on the KiCad STEP models
+        c3.append(_check("Board stack fits between the plates (slack after the minimum gaps)", stack["slack"] * 1e-3,
+                         0.0, ">=", "m", f"{len(stack['boards'])} boards, spacers "
+                         + " / ".join(f"{x:.1f}" for x in stack["spacer_lengths"]) + " mm"))
+    yaw = bd.board_yaw_deg()
+    boards["yaw_deg"] = yaw
     replaced = _replaced_mass(ctx)
     m_new = mass["pdb"]["total"] + mass["fc"]["total"]
     checks = c1 + c2 + c3
@@ -296,7 +308,9 @@ def run(state: DesignState, ctx: Context) -> dict:
     s("pcb_mass", mass, "kg", SOURCE, "laminate + copper + parts (courtyard area x areal mass)")
     s("m_pcb", m_new, "kg", SOURCE, "PDB + FC estimate; M1 still books the bought FC + power module")
     s("electronics_checks", checks, "-", SOURCE)
-    s("px4_battery_params", power["sense"]["px4"], "-", SOURCE, "BAT1_* for the PX4 parameter file")
+    px4 = {**power["sense"]["px4"], "SENS_BOARD_ROT": bd.px4_board_rotation(yaw)}
+    s("px4_params", px4, "-", SOURCE,
+      "BAT1_* for the PX4 parameter file; SENS_BOARD_ROT for the FC turned with the stack (arrow = top edge)")
     out = paths.OUTPUTS / "pcb"
     out.mkdir(parents=True, exist_ok=True)
     (out / "pcb_params.json").write_text(json.dumps(params, indent=1, default=float))

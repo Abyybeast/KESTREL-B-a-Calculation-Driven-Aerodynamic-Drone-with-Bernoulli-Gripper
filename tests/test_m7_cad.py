@@ -154,6 +154,9 @@ def test_macro_renders_without_placeholders(ctx, tmp_path):
     assert "{{" not in txt and "{%" not in txt and "}}" not in txt
     compile(txt, "kestrel_b.FCMacro", "exec")          # valid Python
     assert "Spreadsheet::Sheet" in txt and "setExpression" in txt
+    # stack holes in both plates and the KiCad board models (pattern and yaw come from M9 inputs)
+    assert p["pcb_yaw"].value == pytest.approx(225.0) and p["stack_pattern"].value == pytest.approx(0.0305)
+    assert "PCB_STEPS" in txt and "kestrel_pdb.step" in txt and "kestrel_fc.step" in txt
 
 
 def test_template_has_no_hard_coded_geometry():
@@ -176,6 +179,11 @@ def test_freecad_build(tmp_path):
     for name, d in st["cad_parts_detail"].items():
         if d.get("source") == "freecad":
             assert abs(d["freecad_vs_mesh"]) < 0.02, name
+    steps = [paths.OUTPUTS / "pcb" / b / f"kestrel_{b}.step" for b in ("pdb", "fc")]
+    if all(f.exists() for f in steps):
+        stack = st["pcb_stack"]
+        assert stack["placed"] and [b["name"] for b in stack["boards"]] == ["pdb", "fc"]
+        assert len(stack["spacer_lengths"]) == 3 and min(stack["spacer_lengths"]) > 0
 
 
 def test_run_on_pipeline_state(state_m1_m5, ctx_min):

@@ -130,6 +130,19 @@ def test_board_geometry_and_mass():
 
 
 # ------------------------------------------------------------------ KiCad file handling
+def test_board_yaw_and_px4_rotation():
+    from kestrel.m9_electronics import boards as bd
+
+    # top edge (90 deg in the y-up frame) must face M1 at 315 deg: yaw = 315 - 90 = 225 deg;
+    # left 180 -> M3 45: 45 - 180 = -135 = 225; bottom 270 -> M2 135: -135 = 225; right 0 -> M4 225
+    assert bd.board_yaw_deg() == pytest.approx(225.0)
+    # board arrow (top edge) then points at 90 + 225 = 315 deg CCW = 45 deg clockwise -> ROTATION_YAW_45 = 1
+    assert bd.px4_board_rotation(225.0) == 1
+    assert bd.px4_board_rotation(0.0) == 6                 # arrow at 90 deg CCW = 270 deg CW (ROTATION_YAW_270)
+    with pytest.raises(ValueError):
+        bd.px4_board_rotation(10.0)
+
+
 def test_sexp_round_trip():
     text = '(a "quoted \\"x\\" \\\\ y" (b 1 2.5) (c (d "")) bare)'
     tree = sexp.parse(text)
@@ -165,8 +178,9 @@ def test_m9_runs_on_reference(params):
     assert p["power"]["V_max"] == pytest.approx(16.8) and p["power"]["V_min"] == pytest.approx(13.2)
     s = p["power"]["sense"]["battery"]
     assert s["I_fs"] >= s["I_design"]
-    assert st["px4_battery_params"]["BAT1_N_CELLS"] == 4
-    assert st["px4_battery_params"]["BAT1_A_PER_V"] == pytest.approx(1.0 / s["V_per_A"])
+    assert st["px4_params"]["BAT1_N_CELLS"] == 4
+    assert st["px4_params"]["SENS_BOARD_ROT"] == 1
+    assert st["px4_params"]["BAT1_A_PER_V"] == pytest.approx(1.0 / s["V_per_A"])
     assert p["boards"]["stack_bay_side"] == pytest.approx(2 * (0.060 - 0.030 - 0.002))
     for c in st["electronics_checks"]:
         assert set(c) >= {"name", "value", "limit", "comparator", "unit", "pass"}

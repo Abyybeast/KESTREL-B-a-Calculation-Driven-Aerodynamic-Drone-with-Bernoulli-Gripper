@@ -112,6 +112,8 @@ class Electronics(BaseModel):
     or_diode_vf: float = Field(gt=0, description="OR-ing Schottky forward drop at the FC load [V]")
     rds_temp_factor: float = Field(ge=1.0, description="RDS(on) at the design junction / at 25 C")
     bay_clearance: float = Field(ge=0, description="board edge to arm-tube end in the stack bay [m]")
+    stack_clearance: float = Field(ge=0, description="min. gap between a part and the next board or plate in the stack [m]")
+    stack_spacer_d: float = Field(gt=0, description="outer diameter of the M3 round spacers of the stack [m]")
     mlcc_dc_bias_derating: float = Field(gt=0, le=1, description="effective / nominal MLCC capacitance")
     fc_3v3_load: float = Field(gt=0, description="FC 3.3 V rail load [A] (assumption)")
     fc_5v_logic_load: float = Field(gt=0, description="FC 5 V logic load through the OR diodes [A]")

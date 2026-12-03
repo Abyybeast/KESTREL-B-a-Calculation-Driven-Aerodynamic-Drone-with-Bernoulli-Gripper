@@ -210,9 +210,9 @@ def markdown(state: DesignState, ctx: Context, figs) -> str:
                 L.append(f"- {lab}: {m['side'] * 1e3:.1f} mm square, {m['n_parts']} parts, "
                          f"{m['total'] * 1e3:.1f} g (laminate {m['laminate'] * 1e3:.1f} g, copper {m['copper'] * 1e3:.1f} g, "
                          f"parts {m['parts'] * 1e3:.1f} g)")
-        px4 = state.get("px4_battery_params") or {}
+        px4 = state.get("px4_params") or {}
         if px4:
-            L.append("- PX4 battery parameters: " + ", ".join(f"{k} = {v:.4g}" for k, v in px4.items()))
+            L.append("- PX4 parameters: " + ", ".join(f"{k} = {v:.4g}" for k, v in px4.items()))
         kb = _pcb_build()
         for k, r in kb.items():
             kinds = lambda rep: "; ".join(f"{n}: {v['n']}x {v['example']}" for n, v in rep.get("by_type", {}).items())  # noqa: E731

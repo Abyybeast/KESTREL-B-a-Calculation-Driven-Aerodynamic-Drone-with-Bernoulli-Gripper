@@ -161,6 +161,16 @@ def cad_params(state, ctx) -> dict[str, P]:
     put("top_plate_z_bot", do / 2.0, "m", "top plate bottom face (tube top side)")
     put("plate_clear", ratio("plate_clearance_to_shell") * cp["t_shell"], "m", DERIVED_RATIOS["plate_clearance_to_shell"][1])
 
+    # centre stack (M9 boards): M3 hole pattern through both plates, board yaw, stack clearances
+    el = getattr(ctx.di, "electronics", None)
+    if el is not None:
+        from kestrel.m9_electronics.boards import board_yaw_deg
+        put("stack_pattern", el.stack_pattern, "m", "FC/PDB M3 hole pattern (square)")
+        put("stack_hole_d", el.stack_hole_d, "m", "M3 clearance hole in the plates")
+        put("pcb_yaw", board_yaw_deg(), "deg", "board yaw about +z: each ESC edge faces its motor arm (PX4 quad X)")
+        put("stack_clear", el.stack_clearance, "m", "min. gap part -> next board or plate; the slack is spread evenly")
+        put("spacer_d", el.stack_spacer_d, "m", "M3 round spacer outer diameter")
+
     # legs
     put("leg_chord", leg["chord"], "m", "leg fin chord")
     put("leg_tc", leg["tc"], "-", "leg fin thickness ratio")

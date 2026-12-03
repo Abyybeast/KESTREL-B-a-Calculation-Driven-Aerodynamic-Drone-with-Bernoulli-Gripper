@@ -66,6 +66,9 @@ COLORS = {
     "prop_disk": "#B0B0B0",
     "battery": "#4D4D4D",
     "fc": "#2E8B57",
+    "pcb_pdb": "#2E8B57",
+    "pcb_fc": "#1F5FA8",
+    "stack_spacers": "#C8C8C8",
     "blower": "#8C564B",
     "payload": "#9ACD32",
 }

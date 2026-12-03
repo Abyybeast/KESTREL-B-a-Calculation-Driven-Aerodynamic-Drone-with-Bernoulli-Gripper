@@ -200,7 +200,7 @@ design_inputs:
     ipc_k_external: 0.048       # IPC-2221 conductor sizing, I = k dT^0.44 A^0.725 (A in mil^2), outer
     ipc_k_internal: 0.024       # same, inner layers
     dT_conductor: 20.0          # [K] allowed conductor temperature rise
-    copper_pdb_oz: 2.0          # PDB outer copper [oz/ft^2]: battery current on both outer layers
+    copper_pdb_oz: 2.0          # PDB outer copper [oz/ft^2]: battery current in one outer-layer pour
     copper_fc_oz: 1.0           # FC outer copper
     oz_thickness: 34.79e-6      # [m] per oz/ft^2 (1.37 mil)
     cell_v_max: 4.20            # [V] LiPo full charge
@@ -257,6 +257,8 @@ design_inputs:
     hole_keepout: 0.0006        # [m] copper/courtyard keep-out ring around a stack hole
     edge_margin: 0.0005         # [m] hole keep-out to board edge
     bay_clearance: 0.002        # [m] board edge to the arm-tube ends (wiring and assembly tolerance)
+    stack_clearance: 0.001      # [m] min. gap part -> next board / plate in the stack; slack is spread evenly
+    stack_spacer_d: 0.005       # [m] M3 round nylon/aluminium spacer OD (common size; assumption)
     fab_min_track: 0.127e-3     # [m] 5 mil: standard 4-layer service
     fab_min_clearance: 0.127e-3 # [m]
     fab_via_drill: 0.3e-3       # [m]

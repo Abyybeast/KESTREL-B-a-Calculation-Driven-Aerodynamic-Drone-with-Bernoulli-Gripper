@@ -40,6 +40,8 @@ NACA = {{ naca_coeffs | tojson }}
 RES = {{ res | tojson }}
 
 STRUCTURAL = {{ structural | tojson }}
+# KiCad board models (scripts/build_pcb.py), bottom of the stack first: [name, STEP path]
+PCB_STEPS = {{ pcb_steps | tojson }}
 PRINTED = {{ printed | tojson }}
 EXTERIOR = {{ exterior | tojson }}
 
@@ -221,7 +223,78 @@ def build_base_plate(o):
     else:
         w = max(wires, key=lambda x: Part.Face(x).Area)
         face = Part.Face(w).makeOffset2D(-o.plate_clear)
-    return [extrude_face(face, V(0, 0, -o.plate_t))]
+    plate = extrude_face(face, V(0, 0, -o.plate_t))
+    if hasattr(o, "stack_pattern"):
+        # M3 holes of the board stack (pattern turned with the boards)
+        holes = [Part.makeCylinder(o.stack_hole_d / 2.0, o.plate_t, V(x, y, o.plate_z_top - o.plate_t))
+                 for x, y in stack_holes(o.stack_pattern, o.pcb_yaw)]
+        plate = plate.cut(Part.makeCompound(holes))
+    return [plate]
+
+
+def stack_holes(pattern, yaw_deg):
+    """Body-frame xy [mm] of the four stack holes: square pattern centred on O, turned by the board yaw."""
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    h = pattern / 2.0
+    return [(c * x - s * y, s * x + c * y) for x in (-h, h) for y in (-h, h)]
+
+
+def place_boards(doc, sheet, report):
+    """Import the KiCad board models and stack them between the plates, on M3 spacers.
+
+    Each board is centred on O and turned by pcb_yaw.  Component heights come from the STEP model:
+    the board body is the solid with the largest footprint, parts above / below it set the heights.
+    Every gap (plate -> parts, parts -> next board, parts -> plate) is stack_clear plus an equal share
+    of the slack, so the stack is centred between the plates.  A stack that does not fit is reported.
+    """
+    def P(alias):
+        return float(sheet.get(alias))
+    present = [(n, f) for n, f in PCB_STEPS if os.path.exists(f)]
+    if not present:
+        report["pcb"] = {"placed": False, "reason": "no board STEP model; run scripts/build_pcb.py"}
+        return []
+    boards = []
+    for name, path in present:
+        shp = Part.Shape()
+        shp.read(path)
+        body = max(shp.Solids, key=lambda s: s.BoundBox.XLength * s.BoundBox.YLength)
+        bb, b0 = shp.BoundBox, body.BoundBox
+        boards.append({"name": name, "step": path, "shape": shp, "cx": b0.Center.x, "cy": b0.Center.y,
+                       "z0": b0.ZMin, "t": b0.ZLength, "side": max(b0.XLength, b0.YLength),
+                       "h_bot": max(b0.ZMin - bb.ZMin, 0.0), "h_top": max(bb.ZMax - b0.ZMax, 0.0)})
+    floor, ceil, clear = P("plate_z_top"), P("top_plate_z_bot"), P("stack_clear")
+    n_gaps = len(boards) + 1
+    need = sum(b["h_bot"] + b["t"] + b["h_top"] for b in boards)
+    slack = (ceil - floor) - need - n_gaps * clear
+    gap = clear + max(slack, 0.0) / n_gaps
+    yaw = P("pcb_yaw")
+    objs, surfaces, z = [], [floor], floor
+    for b in boards:
+        zb = z + gap + b["h_bot"]                       # bottom face of the board
+        shp = b.pop("shape")
+        shp.translate(V(-b["cx"], -b["cy"], -b["z0"]))
+        shp.rotate(V(0, 0, 0), ZAXIS, yaw)
+        shp.translate(V(0, 0, zb))
+        o = doc.addObject("Part::Feature", "pcb_" + b["name"])
+        o.Shape = shp
+        objs.append(o)
+        b.update({"z_bottom_face": zb, "z_top_face": zb + b["t"], "z_min": zb - b["h_bot"],
+                  "z_max": zb + b["t"] + b["h_top"]})
+        surfaces += [zb, zb + b["t"]]
+        z = b["z_max"]
+    surfaces.append(ceil)
+    # spacers: plate -> first board, board -> board, last board -> plate
+    spacers, lengths = [], []
+    for z0, z1 in zip(surfaces[0::2], surfaces[1::2]):
+        lengths.append(z1 - z0)
+        for x, y in stack_holes(P("stack_pattern"), yaw):
+            spacers.append(Part.makeCylinder(P("spacer_d") / 2.0, z1 - z0, V(x, y, z0)))
+    so = doc.addObject("Part::Feature", "stack_spacers")
+    so.Shape = Part.makeCompound(spacers)
+    objs.append(so)
+    report["pcb"] = {"placed": True, "boards": boards, "gap": gap, "slack": slack, "fits": slack >= 0.0,
+                     "spacer_lengths": lengths, "yaw_deg": yaw, "floor": floor, "ceiling": ceil}
+    return objs
 
 
 def build_top_plate(o):
@@ -423,10 +496,27 @@ def main():
                 export_stl(INSTANCES[kind][0], os.path.join(stl_dir, kind + ".stl"))
         except Exception:  # noqa: BLE001 - report every failure, keep building
             report["errors"].append("%s: %s" % (kind, traceback.format_exc(limit=1)))
+    try:
+        pcb_objs = place_boards(doc, doc.getObject("Params"), report)
+    except Exception:  # noqa: BLE001
+        pcb_objs = []
+        report["pcb"] = {"placed": False, "reason": traceback.format_exc(limit=1)}
+    # board meshes for the web preview (the rest of the preview comes from the numpy mesh path)
+    try:
+        if pcb_objs:
+            mesh = []
+            for o in pcb_objs:
+                v, f = o.Shape.tessellate(RES["preview_mm"])
+                mesh.append({"name": o.Name, "vertices": [round(c, 2) for q in v for c in (q.x, q.y, q.z)],
+                             "faces": [i for tri in f for i in tri]})
+            with open(os.path.join(OUT_DIR, "kestrel_b_pcb_mesh.json"), "w") as fh:
+                json.dump({"units": "mm", "parts": mesh}, fh, separators=(",", ":"))
+    except Exception:  # noqa: BLE001
+        report["errors"].append("board mesh: " + traceback.format_exc(limit=1))
     # exports
     try:
         import Import
-        Import.export([o for o in objs.values() if not o.Shape.isNull() and o.Shape.Solids],
+        Import.export([o for o in objs.values() if not o.Shape.isNull() and o.Shape.Solids] + pcb_objs,
                       os.path.join(OUT_DIR, "kestrel_b_assembly.step"))
     except Exception:  # noqa: BLE001
         report["errors"].append("STEP: " + traceback.format_exc(limit=1))

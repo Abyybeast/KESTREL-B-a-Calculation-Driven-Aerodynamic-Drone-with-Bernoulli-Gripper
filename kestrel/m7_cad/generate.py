@@ -69,6 +69,11 @@ NEEDS_BASE = {
     "blower": ["z_face", "disc_t", "gfair_h", "blower_l", "blower_d"],
     "payload": ["payload_d", "payload_t", "z_face", "h_star"],
 }
+# optional aliases: appended to a part when present (plate holes need the M9 stack pattern)
+_STACK = ["stack_pattern", "stack_hole_d", "pcb_yaw"]
+OPTIONAL_NEEDS = {"base_plate": _STACK, "top_plate": _STACK}
+# KiCad board models stacked between the plates, bottom first (scripts/build_pcb.py writes them)
+PCB_BOARDS = ["pdb", "fc"]
 STRUCTURAL = ["canopy", "arm_tube", "arm_fairing", "motor_pod", "arm_clamp", "base_plate", "top_plate", "leg_fin",
               "gripper_fairing", "gripper_disc"]
 EXTERIOR = ["canopy", "arm_tube", "arm_fairing", "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc", "motor"]
@@ -108,7 +113,8 @@ def render_macro(p: dict, ctx, out_dir: Path, iteration: int = 0) -> str:
         if any(a not in p for a in aliases):
             continue  # optional part (e.g. fc without fc_dims)
         extra = st_aliases if part in ("canopy", "base_plate", "top_plate") else []
-        needs[part] = aliases + extra
+        opt = [a for a in OPTIONAL_NEEDS.get(part, []) if a in p]
+        needs[part] = aliases + extra + opt
     printed = [k for k in STRUCTURAL if ctx.mats.materials[ctx.mats.assignments[k]].kind == "printed"]
     return tpl.render(
         iteration=iteration,
@@ -117,10 +123,11 @@ def render_macro(p: dict, ctx, out_dir: Path, iteration: int = 0) -> str:
         needs=needs,
         canopy_stations=stations,
         naca_coeffs=NACA_COEFFS,
-        res={"naca": 40, "revolve": 24, "stl_lin_mm": 0.05, "stl_ang_rad": 0.2},
+        res={"naca": 40, "revolve": 24, "stl_lin_mm": 0.05, "stl_ang_rad": 0.2, "preview_mm": 0.5},
         structural=STRUCTURAL,
         printed=printed,
         exterior=EXTERIOR,
+        pcb_steps=[[b, str(paths.OUTPUTS / "pcb" / b / f"kestrel_{b}.step")] for b in PCB_BOARDS],
     )
 
 
@@ -176,6 +183,21 @@ def write_preview(parts: dict, path: Path, mats, assignments) -> Path:
         data["parts"].append(entry)
     path.write_text(json.dumps(data, separators=(",", ":")))
     return path
+
+
+def add_board_meshes(preview: Path, board_mesh: Path) -> None:
+    """Append the FreeCAD-tessellated KiCad boards and stack spacers to the preview mesh."""
+    if not board_mesh.exists():
+        return
+    data = json.loads(preview.read_text())
+    names = {e["name"] for e in data["parts"]}
+    for e in json.loads(board_mesh.read_text())["parts"]:
+        if e["name"] in names:
+            continue
+        data["parts"].append({"name": e["name"], "color": G.COLORS.get(e["name"], "#808080"), "structural": False,
+                              "count": 1, "material": "KiCad 3D model (scripts/build_pcb.py), placed by FreeCAD",
+                              "vertices": e["vertices"], "faces": e["faces"]})
+    preview.write_text(json.dumps(data, separators=(",", ":")))
 
 
 def plot_three_view(parts: dict, state, n_rotors: int = 4) -> Path | None:
@@ -317,6 +339,14 @@ def run(state, ctx) -> dict:
                 detail[k]["source"] = "freecad"
                 detail[k]["freecad_vs_mesh"] = v / detail[k]["volume_mesh"] - 1.0
         notes.extend(f"freecad: {e}" for e in fc.get("errors", []))
+        stack = fc.get("pcb") or {}
+        if stack.get("placed"):
+            files["pcb_steps"] = {b["name"]: b["step"] for b in stack["boards"]}
+            add_board_meshes(Path(files["preview"]), out / "kestrel_b_pcb_mesh.json")
+            state.set("pcb_stack", stack, "mm", SOURCE,
+                      note="KiCad boards stacked between the plates in the FreeCAD assembly (heights from the STEP models)")
+        else:
+            notes.append(f"boards not in the assembly: {stack.get('reason', 'n/a')}")
     else:
         notes.append(f"FreeCAD not run: {fc.get('reason')}")
 
