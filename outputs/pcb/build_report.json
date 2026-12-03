@@ -42,11 +42,67 @@
      "example": "Silkscreen clipped by solder mask"
     }
    },
-   "unconnected": 41,
+   "unconnected": 2,
    "parity": {}
   },
+  "drc_before_routing": {
+   "errors": 0,
+   "warnings": 23,
+   "unconnected": 41,
+   "by_type": {
+    "silk_overlap": {
+     "n": 1,
+     "severity": "warning",
+     "example": "Silkscreen overlap"
+    },
+    "silk_over_copper": {
+     "n": 22,
+     "severity": "warning",
+     "example": "Silkscreen clipped by solder mask"
+    }
+   }
+  },
   "routing": {
-   "skipped": "--no-route given"
+   "tool": {
+    "jar": "/root/.kicad-mcp/freerouting.jar",
+    "version": "2.6.0",
+    "sha256": "6d9ade5f0389df9a1f5825e938566d233a79f17e0f8696cb8048cc401cd85088"
+   },
+   "passes_max": 100,
+   "job_timeout_s": 1800,
+   "freerouting": {
+    "unrouted": 2,
+    "violations": 0,
+    "preexisting_violations": 0,
+    "kicad_rules_used": [
+     "kestrel_pdb.kicad_pro"
+    ],
+    "state": "COMPLETED"
+   },
+   "exit_code": 0,
+   "pour_only_classes": {
+    "Battery": {
+     "nets": [
+      "/GND",
+      "/VBAT",
+      "/VBAT_IN"
+     ],
+     "reason": "track 27.366 mm is wider than its largest pad (5.000 mm): carried by the copper pour, not routed"
+    }
+   },
+   "dsn": "route/kestrel_pdb.dsn",
+   "ses": "route/kestrel_pdb.ses",
+   "board": {
+    "tracks": 191,
+    "vias": 42,
+    "track_length_mm": 309.28,
+    "unrouted_before_stitching": 2,
+    "stitching": {},
+    "unrouted_connections": 2,
+    "via_drills_restored": {
+     "0.6/0.4 -> 0.6/0.3 mm": 2
+    }
+   }
   }
  },
  "fc": {
