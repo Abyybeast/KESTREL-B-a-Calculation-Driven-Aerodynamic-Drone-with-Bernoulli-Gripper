@@ -128,16 +128,16 @@ def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
         pin, frame = fea.get("truss") or {}, fea.get("frame") or {}
         # same model, other solver: pin-jointed truss elements must reproduce the direct stiffness method
         out.append(_check("Arm tip deflection: direct stiffness vs CalculiX truss elements (pin joints)", "FEA",
-                          pin.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_tolerance,
+                          pin.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_solver_tolerance,
                           note="verifies the M4 solver chain; T3D2, same nodes, sections and loads"))
         out.append(_check("Arm first mode: direct stiffness vs CalculiX truss elements (pin joints)", "FEA",
-                          pin.get("f1"), "DSM", state.get("f1_arm"), di.fea_tolerance,
+                          pin.get("f1"), "DSM", state.get("f1_arm"), di.fea_solver_tolerance,
                           note="lumped node and tip masses in both"))
         # other physics: bonded joints are closer to rigid; the sizing assumes pins (conservative for stiffness)
-        out.append(_check("Arm tip deflection: pin-jointed design vs rigid-jointed frame (CalculiX B31)", "FEA frame",
+        out.append(_check("Arm tip deflection: pin-jointed design vs rigid-jointed frame (CalculiX B32R)", "FEA frame",
                           frame.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_tolerance,
                           note="joint rigidity effect; the frame is expected to be stiffer"))
-        out.append(_check("Arm first mode: pin-jointed design vs rigid-jointed frame (CalculiX B31)", "FEA frame",
+        out.append(_check("Arm first mode: pin-jointed design vs rigid-jointed frame (CalculiX B32R)", "FEA frame",
                           frame.get("f1"), "DSM", state.get("f1_arm"), di.fea_tolerance,
                           note="joint rigidity effect; the frame is expected to be stiffer"))
     else:
@@ -148,11 +148,17 @@ def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
         out.append(_check(f"Body drag at {cfd.get('V', di.cruise_speed):g} m/s: build-up vs CFD (OpenFOAM)", "CFD",
                           cfd.get("D_cfd"), "build-up", cfd.get("D_model"), di.cfd_tolerance,
                           note="rotors not modelled; " + _cfd_note(cfd.get("case1") or {}, cfd.get("level", "coarse"))))
-        if cfd.get("arm_download_cfd") is not None:
-            out.append(_check("Arm download in the rotor slipstream: strip model vs CFD case 2", "CFD",
-                              cfd.get("arm_download_cfd"), "strip model", cfd.get("arm_download_model"),
-                              di.cfd_tolerance, note="2-D section, steady RANS averaged over the last writes; "
-                              + _cfd_note(cfd.get("case2") or {}, cfd.get("level", "coarse"))))
+        if cfd.get("cdl_cfd") is not None:
+            note2 = (f"member {cfd.get('case2_member')} in the slipstream, 2-D slab at its effective normal speed; "
+                     "steady RANS averaged over the last writes; "
+                     + _cfd_note(cfd.get("case2") or {}, cfd.get("level", "coarse")))
+            out.append(_check("Truss member drag area per length in the rotor slipstream: cross-flow model vs CFD "
+                              "case 2", "CFD", cfd.get("cdl_cfd"), "cross-flow model", cfd.get("cdl_model"),
+                              di.cfd_tolerance, note=note2))
+            out.append(_check("Arm download in hover: member model vs CFD case 2 (scaled by the member ratio)", "CFD",
+                              cfd.get("arm_download_cfd"), "member model", cfd.get("arm_download_model"),
+                              di.cfd_tolerance, note="the CFD/model ratio of the governing member applied to the "
+                              "whole arm"))
     else:
         out.append(_check("Body drag: build-up vs CFD (OpenFOAM)", "CFD", None, "build-up", state.get("D_total_cruise"),
                           di.cfd_tolerance, note=cfd.get("reason", "CFD not run (pipeline option --cfd)")))

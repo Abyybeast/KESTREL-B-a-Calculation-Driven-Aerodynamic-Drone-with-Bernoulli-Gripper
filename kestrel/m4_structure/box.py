@@ -153,17 +153,30 @@ def rib_depth(q: float, s: float, R: float, E: float, t_r: float, sf: float) -> 
     return (12.0 * I / t_r) ** (1.0 / 3.0)
 
 
+def ring_area(a: float, b: float, t_skin: float, d: float) -> float:
+    """Face area of a ring rib inside an elliptic skin of outer semi-axes a, b: between the ellipses
+    (a - t, b - t) and (a - t - d, b - t - d); 0 where the section is too small to hold it."""
+    ao, bo = a - t_skin, b - t_skin
+    ai, bi = ao - d, bo - d
+    return math.pi * (ao * bo - ai * bi) if ai > 0 and bi > 0 else 0.0
+
+
 def size_ribs(*, L: float, W: float, H: float, t_skin: float, q: float, E: float, nu: float, sigma_allow: float,
-              rho: float, t_rib: float, d_min: float, sf: float) -> dict:
-    """Rib layout of a canopy L long with an elliptic max section W x H."""
+              rho: float, t_rib: float, d_min: float, sf: float, shape=None) -> dict:
+    """Rib layout of a canopy L long with an elliptic max section W x H (outer surface).
+
+    Ribs sit at s_k = k L / n_bays from the nose; shape(s) is the section scale there (W f / 2, H f / 2;
+    None: every rib at the max section).  The depth is sized at the max section (largest radius of
+    curvature) and used for every rib; the mass counts each ring at its own section."""
     s_max, gov = rib_spacing(q, t_skin, E, nu, sigma_allow, sf)
     n_bays = max(1, math.ceil(L / s_max))
     s = L / n_bays
     n_ribs = n_bays - 1
     R = ellipse_max_radius(W / 2.0, H / 2.0)
     d = max(d_min, rib_depth(q, s, R, E, t_rib, sf))
-    per = ellipse_perimeter(W / 2.0, H / 2.0)
+    f = [1.0 if shape is None else float(shape(k * s)) for k in range(1, n_ribs + 1)]
+    area = [ring_area(fk * W / 2.0, fk * H / 2.0, t_skin, d) for fk in f]
     sig, w = clamped_strip(q, s, t_skin, E, nu)
     return {"spacing": s, "spacing_max": s_max, "governs": gov, "n_ribs": n_ribs, "depth": d, "t_rib": t_rib,
-            "R_max": R, "sigma_skin": sig, "w_skin": w, "SF_skin": sigma_allow / sig,
-            "m_ribs": n_ribs * per * d * t_rib * rho}
+            "R_max": R, "sigma_skin": sig, "w_skin": w, "SF_skin": sigma_allow / sig, "f_ribs": f,
+            "m_ribs": sum(area) * t_rib * rho}

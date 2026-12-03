@@ -316,6 +316,11 @@ def _evaluate(opt: tr.Option, n_bays: int, h_root: float, taper: float, b_root: 
     m_can, D_can = (can["m"], can["D"]) if can["ok"] else (0.0, 0.0)
     D_ff = n * q_c * ta.forward_drag_area(T.nodes, T.members, d.sections, math.pi / 4, env.rho, env.nu, a.V_c,
                                           x_min=a.r_wall - r_root) * (1 + IF_ARMS)
+    # worst margin of the checks that can fail (1 when all pass): ranks rows when none passes every check
+    f1 = float(d.freqs[0])
+    f_need = max(a.f_min, a.band[1]) if a.band[0] <= f1 <= a.band[1] else a.f_min
+    margin = min(1.0, f1 / f_need, a.delta_max / max(d.delta_tip, 1e-12), hub["SF_min"] / a.sf,
+                 float(np.min(d.sf_member)) / a.sf)
     J = (n * d.mass + hub["m_webs"] + m_plates + m_can + a.w_hover * n * D + a.w_cruise * (D_ff + D_can))
     return {"option": opt.name, "key": [k for k, v in OPT_KEYS.items() if v == opt.name][0], "n_bays": n_bays,
             "h_root": h_root, "taper": taper, "b_root": b_root, "hub_side": side, "r_root": r_root, "L": L,
@@ -326,7 +331,7 @@ def _evaluate(opt: tr.Option, n_bays: int, h_root: float, taper: float, b_root: 
             "f1": float(d.freqs[0]), "ok": d.ok and hub["ok"] and can["ok"],
             "fail": "; ".join(d.fail + ([] if can["ok"] else ["no canopy closes around this hub within the tail limit"])),
             "node_r": c_node,
-            "c0": c0, "_design": d, "_hub": hub, "_k_leg": k_leg, "_h_leg": h_leg, "_plate": plate}
+            "margin": margin, "c0": c0, "_design": d, "_hub": hub, "_k_leg": k_leg, "_h_leg": h_leg, "_plate": plate}
 
 
 GRID_DIMS = ("n_bays", "h_root", "taper", "b_root")
@@ -372,9 +377,11 @@ def on_grid_edge(ctx: Context, row: dict) -> list[str]:
 
 
 def fallback_key(r: dict) -> tuple:
-    """Ranking: the lowest J; when no row passes every check, rows whose canopy closes come first (a row
-    without a canopy carries no canopy cost and would otherwise look cheapest), then the lowest J."""
-    return (not r["ok"], not r["canopy_ok"], r["J"])
+    """Ranking: the lowest J of the rows that pass every check.  When none passes, rows whose canopy closes
+    come first (a row without a canopy carries no canopy cost and would otherwise look cheapest), then the
+    row closest to passing (largest worst margin), then J.  Taking the cheapest failing row instead would
+    drop the mass of the next iteration for a design that does not work, and the loop would not settle."""
+    return (not r["ok"], not r["canopy_ok"], -r["margin"], r["J"])
 
 
 def trade(opts: dict[str, tr.Option], a: ArmInputs, ctx: Context, hk: dict) -> list[dict]:
@@ -414,7 +421,7 @@ def truss_record(d: tr.Design, opt: tr.Option, row: dict, a: ArmInputs, D_member
     rec = tr.to_record(d, opt)
     rec.update({"key": row["key"], "r_root": row["r_root"], "hub_side": row["hub_side"], "node_r": row["node_r"],
                 "download": row["download"], "download_members": D_members.tolist(), "leg_station": row["_k_leg"],
-                "plate": row["_plate"]})
+                "plate": row["_plate"], "m_tip": a.m_tip})
     return rec
 
 
@@ -515,7 +522,9 @@ def run(state: DesignState, ctx: Context) -> dict:
     if cp:
         ribs = box.size_ribs(L=cp["L"], W=cp["W"], H=cp["H"], t_skin=cp["t_shell"], q=q_can, E=mat_can.E,
                              nu=mat_can.nu, sigma_allow=mat_can.sigma_t * knock, rho=mat_rib.rho, t_rib=fd.rib_t,
-                             d_min=fd.rib_depth_min, sf=di.sf_static)
+                             d_min=fd.rib_depth_min, sf=di.sf_static,
+                             shape=lambda s: float(cn.Canopy(cp["L"], cp["W"], cp["H"], cp["x_max_frac"], cp["n_nose"],
+                                                             cp["n_tail"]).f(s)))
         sf_items["canopy skin between ribs"] = ribs["SF_skin"]
         state.set("rib_params", dict(ribs, q=q_can), "m, Pa", S, "ring ribs: clamped-strip skin, ring buckling")
         state.set("m_canopy_ribs", ribs["m_ribs"], "kg", S)
@@ -526,8 +535,9 @@ def run(state: DesignState, ctx: Context) -> dict:
     sf_items["motor pod (screw bearing)"] = (mat_pod.bearing or mat_pod.sigma_t) * knock / (a.F / 4 / (fd.bolt_d * t_floor))
     mo_d = float(state["motor_outer_d"])
     # floor disc under the motor + two saddles over the tip top-chord nodes
-    pod_vol = (math.pi * (mo_d / 2 + 2e-3) ** 2 * t_floor
-               + 2 * (2 * rec["node_r"] + 2 * di.printed_wall_min) * 2 * rec["node_r"] * mo_d * 0.5)
+    pod_vol = (math.pi * (mo_d / 2 + fd.pod_rim_to_wall * di.printed_wall_min) ** 2 * t_floor
+               + 2 * (2 * rec["node_r"] + 2 * di.printed_wall_min) * 2 * rec["node_r"]
+               * mo_d * fd.pod_saddle_len_to_motor_d)
     state.set("m_motor_pods", n * pod_vol * mat_pod.rho, "kg", S)
     if cp:
         q2 = 0.5 * env.rho * (2 * di.cruise_speed) ** 2

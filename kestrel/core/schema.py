@@ -174,6 +174,8 @@ class Frame(BaseModel):
     rib_t: float = Field(gt=0)
     rib_depth_min: float = Field(gt=0)
     cruise_fraction: float = Field(0.5, ge=0, le=1, description="share of flight time at cruise speed")
+    pod_rim_to_wall: float = Field(gt=0, description="motor-pod floor rim beyond the motor radius / printed wall")
+    pod_saddle_len_to_motor_d: float = Field(gt=0, description="pod saddle length along the arm / motor diameter")
 
 
 class DesignInputs(BaseModel):
@@ -201,6 +203,7 @@ class DesignInputs(BaseModel):
     printed_knockdown: float = Field(gt=0, le=1)
     arm_thrust_loss_target: float = Field(gt=0)
     fea_tolerance: float = Field(gt=0)
+    fea_solver_tolerance: float = Field(1e-3, gt=0, description="same model, CalculiX vs the M4 DSM")
     cfd_tolerance: float = Field(gt=0)
     bemt_tolerance: float = Field(gt=0)
     cad_mass_tolerance: float = Field(gt=0)

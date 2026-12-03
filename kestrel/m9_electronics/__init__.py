@@ -144,6 +144,7 @@ def size_power(state: DesignState, ctx: Context, cat: pd.DataFrame) -> dict:
         "w_5v_fc": eq.ipc2221_width(i_bec, dT, k, t1),
         "w_3v3_fc": eq.ipc2221_width(el.fc_3v3_load, dT, k, t1),
         "w_signal": el.fab_min_track,
+        **via_rules(el),
     }
     checks = [
         _check("ESC branch current vs ESC rating", i_esc, float(_esc_rating(state, ctx)), "<=", "A"),
@@ -169,6 +170,19 @@ def size_power(state: DesignState, ctx: Context, cat: pd.DataFrame) -> dict:
     return {"V_max": v_max, "V_min": v_min, "n_cells": n_s, "I_batt": i_batt, "I_esc": i_esc, "I_grip": i_grip,
             "I_hover": i_hover, "bec": bec, "sense": sense, "gripper": grip, "conductors": cond,
             "tvs": _part(tvs)}, checks
+
+
+def via_rules(el) -> dict:
+    """The fab via and the current one via carries (``conductors`` keys, read by scripts/build_pcb.py).
+
+    Layer-change vias of the pour-only PDB nets are counted from this: IPC-2221 applied to the plated
+    barrel with the inner-layer constant (the barrel is buried in laminate; IPC-2152 rates a via like
+    a conductor of equal cross-section, so this is the conservative value), plating per IPC-6012 Class 2.
+    """
+    t = eq.PLATING_IPC6012_CLASS2
+    return {"k_ext": el.ipc_k_external, "k_int": el.ipc_k_internal, "via_drill": el.fab_via_drill,
+            "via_pad": el.fab_via_pad, "via_plating": t,
+            "I_via": eq.via_current(el.fab_via_drill, t, el.dT_conductor, el.ipc_k_internal)}
 
 
 def _esc_rating(state: DesignState, ctx: Context) -> float:

@@ -166,12 +166,47 @@ def test_joint_mass_socket_tripod():
     secs = [tr.rod(0.002)] * 3
     m, info = tr.joint_mass(T, secs, np.full(3, 300.0), rule, 2.0)
     l_e, w = 0.0190986, 0.00171407
-    ring = math.pi * ((0.001 + w) ** 2 - 0.001**2) * l_e
-    sphere = 4 / 3 * math.pi * (0.001 + w) ** 3
-    assert m[0] == pytest.approx(1200.0 * (3 * ring + sphere), rel=1e-4)    # apex: 3 sockets
-    assert m[1] == pytest.approx(1200.0 * (ring + sphere), rel=1e-4)        # foot: 1 socket
+    R = 0.001 + w
+    ring = math.pi * (R**2 - 0.001**2) * l_e
+    sphere = 4 / 3 * math.pi * R**3
+    # apex: the legs leave it 75.5 deg apart (cos = 0.25), so each rod is set back to
+    # 2 R / sin 75.5 deg = 5.4281 / 0.96825 = 5.6062 mm; a plug of radius R fills the node from the
+    # core (the sleeve's outer radius equals the core radius, so it leaves the sphere at s0 = 0) to there
+    s_end = 2 * R / math.sqrt(1 - 0.25**2)
+    assert s_end == pytest.approx(0.0056062, rel=1e-4)
+    plug = math.pi * R**2 * s_end
+    assert m[0] == pytest.approx(1200.0 * (3 * ring + sphere + 3 * plug), rel=1e-4)    # apex: 3 sockets
+    assert m[1] == pytest.approx(1200.0 * (ring + sphere), rel=1e-4)                   # foot: 1 socket
+    apex = [j for j in info["detail"] if j["node"] == 0]
+    assert all(j["s_end"] == pytest.approx(s_end, rel=1e-4) for j in apex)
     m0, _ = tr.joint_mass(T, secs, np.full(3, 300.0), tr.JointRule("integral"), 2.0)
     assert not m0.any()
+
+
+def test_pair_setback():
+    # two 3 mm sockets 30 deg apart separate 6 mm / sin 30 = 12 mm from the node centre
+    assert tr.pair_setback(0.003, 0.003, math.cos(math.radians(30))) == pytest.approx(0.012)
+    # unequal radii at 60 deg: (2 + 4) / 0.866025 = 6.928 mm
+    assert tr.pair_setback(0.002, 0.004, 0.5) == pytest.approx(0.0069282, rel=1e-5)
+    # at 90 deg or more they only meet inside the core; in line they never part
+    assert tr.pair_setback(0.003, 0.003, 0.0) == 0.0
+    assert tr.pair_setback(0.003, 0.003, -0.5) == 0.0
+    assert tr.pair_setback(0.003, 0.003, 1.0) == math.inf
+
+
+def test_gusset_setback_lengthens_cheeks():
+    # two strips 30 deg apart in a node: cheeks run 2 (w/2 + t) / sin 30 past the node, then l_ov
+    nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(math.radians(30)), 0.1 * 0.5, 0.0]])
+    T = tr.Truss(nodes, np.array([[0, 1], [0, 2]]), ["a", "a"], np.array([0.0, 0.1]), np.ones(2), np.ones(2),
+                 np.array([1, 2]))
+    g = tr.JointRule("gusset", tau_adh=5e6, rho_node=1500.0, embed_min=3.0)
+    secs = [tr.strip(0.001, 0.006)] * 2
+    m, info = tr.joint_mass(T, secs, np.full(2, 100.0), g, 2.0, t_cheek=0.001)
+    sb = 2 * (0.003 + 0.001) / 0.5                     # 16 mm
+    l_ov = 0.018                                        # 3 w governs (200 / (2 5e6 0.006) = 3.3 mm)
+    vol = 2 * (2 * 0.001 * (sb + l_ov) * (0.006 + 0.002))
+    assert m[0] == pytest.approx(1500.0 * vol, rel=1e-9)
+    assert [j["setback"] for j in info["detail"] if j["node"] == 0] == pytest.approx([sb, sb])
 
 
 def test_thrust_and_leg_load_resultants():

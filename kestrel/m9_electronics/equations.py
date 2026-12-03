@@ -9,6 +9,8 @@ import math
 from typing import Iterable, Sequence
 
 MIL = 25.4e-6  # [m]
+# [m] copper in plated through-holes: IPC-6012 Class 2 minimum average (Table 3-4, 20 um; Class 3: 25 um)
+PLATING_IPC6012_CLASS2 = 20e-6
 
 E12 = (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2)
 E24 = (1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0,
@@ -62,6 +64,26 @@ def ipc2221_current(width: float, t_cu: float, dT: float, k: float) -> float:
     """Inverse: current [A] a conductor of width x t_cu [m] carries at dT."""
     area = (width / MIL) * (t_cu / MIL)
     return k * dT**0.44 * area**0.725
+
+
+# ---------------------------------------------------------------- vias (IPC-2221 on the plated barrel)
+def via_barrel_area(drill: float, plating: float) -> float:
+    """Copper cross-section [m^2] of a plated via barrel: the annulus between the drilled hole (diameter
+    ``drill``) and the plated bore (drill - 2 plating), pi t (d - t)."""
+    return math.pi * plating * (drill - plating)
+
+
+def via_current(drill: float, plating: float, dT: float, k: float) -> float:
+    """Current [A] one via barrel carries at a temperature rise dT: the IPC-2221 conductor formula
+    I = k dT^0.44 A^0.725 with A the barrel cross-section [mil^2].  Pass the inner-layer k: the barrel
+    is buried in laminate (IPC-2152 rates a via like a conductor of the same cross-section, so the
+    inner-layer IPC-2221 value is the conservative one)."""
+    return k * dT**0.44 * (via_barrel_area(drill, plating) / MIL**2) ** 0.725
+
+
+def via_count(current: float, i_via: float) -> int:
+    """Vias in parallel that carry ``current`` [A] at ``i_via`` [A] each; at least one."""
+    return max(1, math.ceil(current / i_via - 1e-9))
 
 
 # ---------------------------------------------------------------- sensing

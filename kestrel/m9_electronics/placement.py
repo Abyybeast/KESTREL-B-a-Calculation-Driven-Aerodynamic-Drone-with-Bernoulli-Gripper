@@ -8,7 +8,9 @@ no rectangle already placed on the same side (through-hole parts and holes block
 Order: fixed parts (stack holes), edge parts (connectors, wire pads; each edge slot holds what
 fits between two stack holes), free parts by courtyard area, then parts anchored to a pad of a
 placed part (decoupling next to its pin).  Each part
-takes the free grid position closest to its anchor over four rotations.  When a part does not
+takes the free grid position closest to its anchor over four rotations; of rotations that place
+it equally well, a part with an ``orient`` hint takes the one that puts its named pad nearest
+the pad it connects to (a series power part with its source side towards the source).  When a part does not
 fit, the board grows in steps up to ``side_max`` and placement restarts; parts that still do
 not fit are reported, never squeezed.
 
@@ -56,6 +58,7 @@ class Item:
     pads: dict                       # number -> (x, y) footprint coordinates [mm]
     both: bool
     single_pad_long_axis: Optional[float] = None   # rotation [deg] that puts a lone pad's long side along x
+    orient: tuple = ()               # (own pad, ref, pad): tie-break between equally good rotations
     x: float = 0.0
     y: float = 0.0
     rot: float = 0.0
@@ -86,7 +89,8 @@ def items_from(b: Board) -> list[Item]:
             lone = 0.0 if p.w >= p.h else 90.0
         fx = None if c.fixed_xy is None else (c.fixed_xy[0] * 1e3, c.fixed_xy[1] * 1e3)
         out.append(Item(c.ref, c.footprint, c.side, c.anchor, c.block, fx, kl.courtyard(c.footprint),
-                        {p.number: (p.x, p.y) for p in ps if p.number}, kl.both_sides(c.footprint), lone))
+                        {p.number: (p.x, p.y) for p in ps if p.number}, kl.both_sides(c.footprint), lone,
+                        tuple(c.orient)))
     return out
 
 
@@ -108,6 +112,19 @@ def _edge_rotation(it: Item, edge: str) -> float:
         if e < err - 1e-9:
             best, err = rot, e
     return best
+
+
+def _orient_distance(it: Item, by_ref: dict, x: float, y: float, rot: float) -> float:
+    """Distance from the part's ``orient`` pad (at x, y, rot) to the pad it should face; 0 without a hint."""
+    if not it.orient:
+        return 0.0
+    own, ref, num = it.orient
+    tgt = by_ref.get(ref)
+    if tgt is None or not tgt.placed or own not in it.pads or num not in tgt.pads:
+        return 0.0
+    dx, dy = rotate(*it.pads[own], rot, it.side)
+    tx, ty = tgt.pad_world(num)
+    return math.hypot(x + dx - tx, y + dy - ty)
 
 
 def place(b: Board, side0: float, side_max: float, edge_margin: float, gap: float, step: float = 0.25,
@@ -199,8 +216,9 @@ def _attempt(items: list[Item], side: float, margin: float, gap: float, step: fl
             cx, cy = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2
             c = np.where(m, cost(GX + cx, GY + cy), np.inf)
             k = int(np.argmin(c))
-            if best is None or c[k] < best[0] - 1e-9:
-                best = (c[k], GX[k], GY[k], rot)
+            tie = _orient_distance(it, by_ref, GX[k], GY[k], rot)
+            if best is None or c[k] < best[0] - 1e-9 or (c[k] <= best[0] + 1e-9 and tie < best[4] - 1e-9):
+                best = (c[k], GX[k], GY[k], rot, tie)
         if best is None:
             failed.append(it.ref)
             continue

@@ -274,37 +274,83 @@ def gusset_overlap(w: float, N: float, rule: JointRule, sf: float) -> float:
     return max(rule.embed_min * w, sf * abs(N) / (2.0 * rule.tau_adh * w))
 
 
+def pair_setback(R_a: float, R_b: float, cos_ab: float) -> float:
+    """Distance from the node centre beyond which two members of outer radii R_a, R_b, whose axes leave the
+    node at an angle theta (cos_ab = cos theta), stay clear of each other: a point of member a at distance s
+    lies at s sin(theta) from the axis of b, so s >= (R_a + R_b) / sin(theta) keeps a outside the cylinder of
+    b.  Members at 90 deg or more only meet inside the core (0 here)."""
+    if cos_ab <= 0.0:
+        return 0.0
+    sin_ab = math.sqrt(max(1.0 - cos_ab * cos_ab, 0.0))
+    return math.inf if sin_ab < 1e-9 else (R_a + R_b) / sin_ab
+
+
+def node_members(truss: Truss) -> dict[int, list[tuple[int, np.ndarray]]]:
+    """For every node: (member, unit vector from the node along the member)."""
+    out: dict[int, list[tuple[int, np.ndarray]]] = {}
+    for i, (a, c) in enumerate(truss.members):
+        d = truss.nodes[c] - truss.nodes[a]
+        u = d / np.linalg.norm(d)
+        out.setdefault(int(a), []).append((i, u))
+        out.setdefault(int(c), []).append((i, -u))
+    return out
+
+
+def setbacks(rays: list[tuple[int, np.ndarray]], R: dict[int, float]) -> dict[int, float]:
+    """Setback of each member end at one node: the largest pair_setback with any other member there."""
+    out = {i: 0.0 for i, _ in rays}
+    for k, (i, ui) in enumerate(rays):
+        for j, uj in rays[k + 1:]:
+            s = pair_setback(R[i], R[j], float(ui @ uj))
+            out[i] = max(out[i], s)
+            out[j] = max(out[j], s)
+    return out
+
+
 def joint_mass(truss: Truss, secs: list[Section], N_abs: np.ndarray, rule: JointRule, sf: float,
                t_cheek: float = 0.0) -> tuple[np.ndarray, dict]:
-    """Mass at every node [kg] for the joint rule, and joint details (embedment, walls, overlaps)."""
+    """Mass at every node [kg] for the joint rule, and joint details (embedment, walls, overlaps, setbacks).
+
+    socket: core sphere of radius R_c = max(d/2 + w) over the rods at the node; each rod ends where it is clear
+            of every other rod's socket and of the core, s_end = max(sqrt(R_c^2 - (d/2)^2), setback); a solid
+            plug of the socket's outer radius fills the node from the core to the rod end, and the sleeve runs
+            l_e past it.  The sleeve starts outside the core, so core + sleeves is the union; plugs of members
+            at an acute angle overlap each other next to the core (counted twice, conservative).
+    gusset: two cheeks per strip, from the node to the strip end (setback, strips as cylinders of radius
+            deep/2 + t_cheek) and l_ov past it.
+    """
     m = np.zeros(len(truss.nodes))
     info: dict = {"kind": rule.kind}
     if rule.kind == "integral":
         return m, info
-    ends: dict[int, list[int]] = {}
-    for i, (a, c) in enumerate(truss.members):
-        ends.setdefault(int(a), []).append(i)
-        ends.setdefault(int(c), []).append(i)
     detail = []
-    for node, mids in ends.items():
+    for node, rays in node_members(truss).items():
         if rule.kind == "socket":
-            r_out = 0.0
-            vol = 0.0
-            for i in mids:
-                d = secs[i].deep
-                l_e, w = socket_size(d, N_abs[i], rule, sf)
-                vol += math.pi * ((d / 2 + w) ** 2 - (d / 2) ** 2) * l_e
-                r_out = max(r_out, d / 2 + w)
-                detail.append({"node": node, "member": i, "l_e": l_e, "wall": w})
-            vol += 4.0 / 3.0 * math.pi * r_out**3  # core sphere joining the sockets
+            size = {i: socket_size(secs[i].deep, N_abs[i], rule, sf) for i, _ in rays}
+            R = {i: secs[i].deep / 2 + size[i][1] for i, _ in rays}
+            R_c = max(R.values())
+            sb = setbacks(rays, R)
+            vol = 4.0 / 3.0 * math.pi * R_c**3
+            for i, _ in rays:
+                r = secs[i].deep / 2
+                l_e, w = size[i]
+                s_core = math.sqrt(max(R_c * R_c - r * r, 0.0))
+                s_end = max(s_core, sb[i])
+                s0 = math.sqrt(max(R_c * R_c - R[i] ** 2, 0.0))       # plug leaves the core sphere
+                plug = math.pi * R[i] ** 2 * (s_end - s0) if s_end > s_core else 0.0
+                vol += plug + math.pi * (R[i] ** 2 - r * r) * l_e
+                detail.append({"node": node, "member": i, "l_e": l_e, "wall": w, "R_core": R_c,
+                               "s_end": s_end, "setback": sb[i]})
             m[node] = rule.rho_node * vol
         elif rule.kind == "gusset":
+            R = {i: secs[i].deep / 2 + t_cheek for i, _ in rays}
+            sb = setbacks(rays, R)
             vol = 0.0
-            for i in mids:
+            for i, _ in rays:
                 w = secs[i].deep
                 l_ov = gusset_overlap(w, N_abs[i], rule, sf)
-                vol += 2.0 * t_cheek * l_ov * (w + 2.0 * t_cheek)
-                detail.append({"node": node, "member": i, "l_ov": l_ov})
+                vol += 2.0 * t_cheek * (sb[i] + l_ov) * (w + 2.0 * t_cheek)
+                detail.append({"node": node, "member": i, "l_ov": l_ov, "setback": sb[i]})
             m[node] = rule.rho_node * vol
     info["detail"] = detail
     return m, info

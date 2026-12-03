@@ -121,7 +121,8 @@ design_inputs:
   drop_height: 1.0              # [m] R11
   printed_knockdown: 0.5        # across-layer strength factor
   arm_thrust_loss_target: 0.03  # per arm
-  fea_tolerance: 0.15           # beam vs FEA
+  fea_tolerance: 0.15           # pin-jointed sizing model vs the rigid-jointed frame (CalculiX beams)
+  fea_solver_tolerance: 1.0e-3  # same pin-jointed model, two solvers (CalculiX T3D2 vs the M4 DSM)
   cfd_tolerance: 0.25           # drag build-up vs CFD
   bemt_tolerance: 0.15          # momentum vs BEMT on hover power
   cad_mass_tolerance: 0.05      # CAD structure mass vs the sizing-module estimates (total)
@@ -165,6 +166,8 @@ design_inputs:
     rib_depth_min: 0.004        # [m] smallest rib depth (bonding land)
     cruise_fraction: 0.5        # share of flight time at cruise speed, ASSUMPTION (pick-and-place transits);
                                 # weighs forward-flight drag against hover download in the arm trade
+    pod_rim_to_wall: 2.5        # motor-pod floor rim beyond the motor radius, in printed walls (design rule)
+    pod_saddle_len_to_motor_d: 0.5  # pod saddle over each tip top node, length along the arm / motor diameter
   gripper_model:                # M5 assumptions — replace with bench data (PLAN §11)
     k_turn: 0.2                 # loss at the axial-to-radial turn, on 1/2 rho u(r0)^2
     k_duct: 1.0                 # blower outlet to disc duct, on 1/2 rho v_duct^2

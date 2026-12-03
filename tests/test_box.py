@@ -77,8 +77,19 @@ def test_size_ribs():
     # spacing 102.6 mm max -> 3 bays of 100 mm, 2 ribs
     assert r["n_ribs"] == 2 and r["spacing"] == pytest.approx(0.1)
     assert r["depth"] == pytest.approx(0.004)                   # d_min governs (2.46 mm from buckling)
-    assert r["m_ribs"] == pytest.approx(2 * 0.255270 * 0.004 * 0.0016 * 1270, rel=1e-5)
+    # ring between (49.2, 29.2) and (45.2, 25.2) mm: pi (1436.64 - 1139.04) = 934.94 mm^2, x 1.6 mm x 1270
+    assert box.ring_area(0.05, 0.03, 0.0008, 0.004) == pytest.approx(9.3494e-4, rel=1e-4)
+    assert r["m_ribs"] == pytest.approx(2 * 9.3494e-4 * 0.0016 * 1270, rel=1e-4)
     assert r["w_skin"] <= 0.0008
+    # ribs at s = 0.1 and 0.2 m with the section scaled by 0.8 and 0.5: the second ring is the smaller
+    r2 = box.size_ribs(L=0.30, W=0.10, H=0.06, t_skin=0.0008, q=276.0, E=2e9, nu=0.38, sigma_allow=45e6,
+                       rho=1270.0, t_rib=0.0016, d_min=0.004, sf=2.0, shape=lambda s: 0.8 if s < 0.15 else 0.5)
+    assert r2["f_ribs"] == [0.8, 0.5]
+    a1 = box.ring_area(0.04, 0.024, 0.0008, 0.004)
+    a2 = box.ring_area(0.025, 0.015, 0.0008, 0.004)
+    assert r2["m_ribs"] == pytest.approx((a1 + a2) * 0.0016 * 1270)
+    # a section too small for the ring holds none: 15 x 9 mm minus skin and depth leaves a negative axis
+    assert box.ring_area(0.0075, 0.0045, 0.0008, 0.004) == 0.0
 
 
 def test_hub_geometry():

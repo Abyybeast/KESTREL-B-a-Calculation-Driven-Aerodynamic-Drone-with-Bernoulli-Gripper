@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import sys
 import time
 from pathlib import Path
@@ -71,7 +72,8 @@ def run_cfd(state: DesignState, ctx: Context) -> dict:
     """Run CFD cases 1 (body drag at cruise) and 2 (arm section in the slipstream) on the final design.
 
     Writes ``cfd_report`` with the case-1 drag next to the M3 build-up (rotors excluded on both
-    sides) and the case-2 download on one arm next to the M3 fairing-trade estimate.
+    sides) and the case-2 drag area per length of the governing truss member in the slipstream next to
+    the M3 cross-flow model (and the arm download scaled by the same ratio).
     """
     from kestrel.m3_aero import cfd
 
@@ -83,20 +85,24 @@ def run_cfd(state: DesignState, ctx: Context) -> dict:
         return rep
     br = dict(state.get("drag_breakdown_cruise") or {})
     br.pop("rotor_H", None)
-    res = {}
+    res, dirs = {}, {}
     for case in (1, 2):
-        d = cfd.write_case(state, ctx, case=case, level="coarse")
-        res[case] = cfd.run_case(d, ctx)
+        dirs[case] = cfd.write_case(state, ctx, case=case, level="coarse")
+        res[case] = cfd.run_case(dirs[case], ctx)
     r1, r2 = res[1], res[2]
     rep.update({"ran": bool(r1.get("ran")), "case1": r1, "case2": r2, "level": "coarse",
                 "D_model": sum(br.values()) if br else None,
                 "D_cfd": float(-r1["force"][0]) if r1.get("ran") else None,
                 "reason": r1.get("reason", "")})
-    if r2.get("ran") and r2.get("force_arm") is not None:
-        rep["arm_download_cfd"] = float(r2["force_arm"])
-        rep["arm_download_model"] = float(state["thrust_loss_arm"]) * float(state["T_hover"])
+    if r2.get("ran") and r2.get("cdl_cfd") is not None:
+        info2 = json.loads((Path(dirs[2]) / "case.json").read_text())
+        rep.update({"case2_member": info2.get("member"), "cdl_cfd": float(r2["cdl_cfd"]),
+                    "cdl_model": float(info2["cdl_model"]), "member_download_cfd": float(r2["force_member"]),
+                    "member_download_model": float(info2["D_member_model"]),
+                    "arm_download_cfd": float(r2["force_arm"]), "arm_download_model": float(info2["D_arm_model"])})
     state.set("cfd_report", rep, "-", "m3_aero", "OpenFOAM simpleFoam k-omega SST, rotors not modelled in case 1")
-    return {k: rep.get(k) for k in ("ran", "D_cfd", "D_model", "arm_download_cfd", "arm_download_model", "reason")}
+    return {k: rep.get(k) for k in ("ran", "D_cfd", "D_model", "cdl_cfd", "cdl_model", "arm_download_cfd",
+                                    "arm_download_model", "reason")}
 
 
 def main(argv: list[str] | None = None) -> int:

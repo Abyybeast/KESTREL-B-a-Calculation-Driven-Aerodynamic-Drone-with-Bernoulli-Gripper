@@ -71,6 +71,12 @@ class Comp:
     fields: dict[str, str] = field(default_factory=dict)
     nc_rest: bool = False                     # unlisted visible pins become no-connects (MCU)
     fixed_xy: Optional[tuple[float, float]] = None   # [m] board coordinates, for mounting holes
+    # [A] current of a pour-only (battery-class) pad that leaves its pour layer: sizes its layer-change
+    # vias (kicad_build.pour_links); pads not listed carry signal or sense current only (one via)
+    pad_current: dict[str, float] = field(default_factory=dict)
+    # (own pad, ref, pad): of the rotations that place the part equally well, take the one that puts
+    # its own pad nearest the other part's pad (series power path: source side towards the source)
+    orient: tuple = ()
 
 
 @dataclass
@@ -141,13 +147,14 @@ def pdb(p: dict) -> Board:
     bec, sn, gr, cond = pw["bec"], pw["sense"], pw["gripper"], pw["conductors"]
     b = Board("kestrel_pdb", "KESTREL-B power distribution and gripper board", layers=2)
     # battery input, protection, battery current and voltage sense (BAT- on the bottom, in the ground pour)
-    _pad(b, PAD_BIG, "BAT+", "VBAT_IN", block="battery", anchor=("xy", -0.55, -0.55))
+    bat = _pad(b, PAD_BIG, "BAT+", "VBAT_IN", block="battery", anchor=("xy", -0.55, -0.55))
     _pad(b, PAD_BIG, "BAT-", "GND", block="battery", side="B", anchor=("xy", -0.55, -0.55))
     b.add("D", "Diode:SMAJ20A", pw["tvs"]["kicad_footprint"], "SMAJ20A", {"1": "VBAT_IN", "2": "GND"},
           block="battery", part=pw["tvs"], anchor=("xy", -0.4, -0.4))
     s = sn["battery"]
+    # the shunt's VBAT_IN pad faces BAT+, so the VBAT_IN pour between them does not enclose its VBAT pad
     b.add("R", "Device:R", s["shunt"]["kicad_footprint"], R(s["R"]), {"1": "VBAT_IN", "2": "VBAT"}, block="battery",
-          part=s["shunt"], anchor=("xy", -0.3, -0.3))
+          part=s["shunt"], anchor=("xy", -0.3, -0.3), orient=("1", bat.ref, "1"))
     amp = b.add("U", s["amp"]["kicad_symbol"], s["amp"]["kicad_footprint"], s["amp"]["mpn"],
                 {"2": "VBAT_IN", "3": "VBAT", "5": "+5V", "4": "GND", "6": "GND", "7": "GND", "8": "ISENSE"},
                 block="battery", part=s["amp"], anchor=("xy", -0.2, -0.45), side="B")
@@ -156,21 +163,26 @@ def pdb(p: dict) -> Board:
     _rc(b, "R", "R0603", R(vb["R_top"]), "VBAT", "VSENSE", block="battery", side="B", anchor=("pad", amp.ref, "8"))
     _rc(b, "R", "R0603", R(vb["R_bottom"]), "VSENSE", "GND", block="battery", side="B", anchor=("pad", amp.ref, "8"))
 
-    # 5 V buck converter
+    # 5 V buck converter.  Ground currents that leave the top layer for the bottom ground pour (they size
+    # the layer-change vias): the power ground pin carries the low-side switch current, at most the
+    # design output current; each input capacitor the whole input ripple current; each output
+    # capacitor at most the inductor ripple (peak to peak, above its RMS value)
     u = b.add("U", "Regulator_Switching:LMR33630ADDA", bec["part"]["kicad_footprint"], "LMR33630ADDA",
               {"2": "VBAT", "3": "BEC_EN", "6": "BEC_VCC", "1": "GND", "7": "BEC_BOOT", "8": "BEC_SW", "5": "BEC_FB",
-               "4": None}, block="bec", part=bec["part"], anchor=("xy", -0.45, 0.45))
+               "4": None}, block="bec", part=bec["part"], anchor=("xy", -0.45, 0.45),
+              pad_current={"1": bec["i_design"]})
     for _ in range(bec["n_cin"]):
         _rc(b, "C", "C1210", C(bec["C_in_unit"]), "VBAT", "GND", block="bec", anchor=("pad", u.ref, "2"),
-            fields={"Rating": "50 V X7R"})
-    _rc(b, "C", "C0603", "100nF", "VBAT", "GND", block="bec", anchor=("pad", u.ref, "2"), fields={"Rating": "50 V X7R"})
+            fields={"Rating": "50 V X7R"}, pad_current={"2": bec["I_cin_rms"]})
+    _rc(b, "C", "C0603", "100nF", "VBAT", "GND", block="bec", anchor=("pad", u.ref, "2"), fields={"Rating": "50 V X7R"},
+        pad_current={"2": bec["I_cin_rms"]})
     _rc(b, "C", "C0603", "100nF", "BEC_BOOT", "BEC_SW", block="bec", anchor=("pad", u.ref, "7"))
     _rc(b, "C", "C0603", "1uF", "BEC_VCC", "GND", block="bec", anchor=("pad", u.ref, "6"))
     b.add("L", "Device:L", bec["inductor"]["kicad_footprint"], fmt(bec["L"], "H"), {"1": "BEC_SW", "2": "+5V"},
           block="bec", part=bec["inductor"], anchor=("pad", u.ref, "8"))
     for _ in range(bec["n_cout"]):
         _rc(b, "C", "C1206", C(bec["C_out_unit"]), "+5V", "GND", block="bec", anchor=("xy", -0.6, 0.3),
-            fields={"Rating": "25 V X5R"})
+            fields={"Rating": "25 V X5R"}, pad_current={"2": bec["ripple"]})
     _rc(b, "R", "R0603", R(bec["R_fb_top"]), "+5V", "BEC_FB", block="bec", side="B", anchor=("pad", u.ref, "5"),
         fields={"Tolerance": "1 %"})
     _rc(b, "R", "R0603", R(bec["R_fb_bottom"]), "BEC_FB", "GND", block="bec", side="B", anchor=("pad", u.ref, "5"),
@@ -218,10 +230,12 @@ def pdb(p: dict) -> Board:
         _pad(b, PAD_SIG, f"{m}_G", "GND", block=f"esc_{m}", anchor=("edge", edge))
 
     # FC connectors (Pixhawk power-connector pinout, then the PDB signal connector); vertical, because
-    # the cables run up the stack to the FC above
+    # the cables run up the stack to the FC above.  Each POWER ground pin is sized for the whole 5 V
+    # design current returning from the FC (one of the two pins may be all that makes contact)
     b.add("J", "Connector:Conn_01x06_Pin", "Connector_JST:JST_GH_BM06B-GHS-TBT_1x06-1MP_P1.25mm_Vertical", "POWER",
           {"1": "+5V", "2": "+5V", "3": "ISENSE", "4": "VSENSE", "5": "GND", "6": "GND"}, block="conn",
-          anchor=("xy", 0.1, -0.15), fields={"MPN": "BM06B-GHS-TBT", "Manufacturer": "JST"})
+          anchor=("xy", 0.1, -0.15), fields={"MPN": "BM06B-GHS-TBT", "Manufacturer": "JST"},
+          pad_current={"5": bec["i_design"], "6": bec["i_design"]})
     b.add("J", "Connector:Conn_01x08_Pin", "Connector_JST:JST_GH_BM08B-GHS-TBT_1x08-1MP_P1.25mm_Vertical", "FC_SIG",
           {"1": "M1", "2": "M2", "3": "M3", "4": "M4", "5": "GRIP_PWM", "6": "GRIP_EN", "7": "GRIP_ISENSE", "8": "GND"},
           block="conn", anchor=("xy", 0.1, 0.15), fields={"MPN": "BM08B-GHS-TBT", "Manufacturer": "JST"})
