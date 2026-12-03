@@ -182,7 +182,21 @@
   "drc": {
    "report": "kestrel_fc_drc.json",
    "errors": 0,
+   "warnings": 1,
+   "by_type": {
+    "lib_footprint_mismatch": {
+     "n": 1,
+     "severity": "warning",
+     "example": "Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'."
+    }
+   },
+   "unconnected": 3,
+   "parity": {}
+  },
+  "drc_before_routing": {
+   "errors": 0,
    "warnings": 2,
+   "unconnected": 137,
    "by_type": {
     "lib_footprint_mismatch": {
      "n": 1,
@@ -194,12 +208,71 @@
      "severity": "warning",
      "example": "Isolated copper fill"
     }
-   },
-   "unconnected": 137,
-   "parity": {}
+   }
   },
   "routing": {
-   "skipped": "--no-route given"
+   "tool": {
+    "jar": "/root/.kicad-mcp/freerouting.jar",
+    "version": "2.6.0",
+    "sha256": "6d9ade5f0389df9a1f5825e938566d233a79f17e0f8696cb8048cc401cd85088"
+   },
+   "passes_max": 100,
+   "job_timeout_s": 600,
+   "freerouting": {
+    "unrouted": 0,
+    "violations": 16,
+    "preexisting_violations": 16,
+    "kicad_rules_used": [
+     "kestrel_fc.kicad_pro"
+    ],
+    "state": "TIMED_OUT"
+   },
+   "exit_code": 0,
+   "pour_only_classes": {},
+   "dsn": "route/kestrel_fc.dsn",
+   "ses": "route/kestrel_fc.ses",
+   "board": {
+    "tracks": 954,
+    "vias": 171,
+    "track_length_mm": 1408.06,
+    "pour_links": {
+     "pads": 0,
+     "vias": 0,
+     "before_routing": [],
+     "missing": [],
+     "missing_pads": []
+    },
+    "unrouted_before_stitching": 3,
+    "stitching": {
+     "/GND": {
+      "vias": 0,
+      "fanouts": 0,
+      "groups_apart": 0,
+      "via_mm": [
+       0.6,
+       0.3
+      ]
+     }
+    },
+    "unrouted_connections": 3,
+    "via_drills_restored": {}
+   },
+   "attempts": [
+    {
+     "links_before_routing": [],
+     "freerouting": {
+      "unrouted": 0,
+      "violations": 16,
+      "preexisting_violations": 16,
+      "kicad_rules_used": [
+       "kestrel_fc.kicad_pro"
+      ],
+      "state": "TIMED_OUT"
+     },
+     "unrouted": 3,
+     "links_missing": []
+    }
+   ]
   }
  }
 }

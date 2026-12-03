@@ -2,24 +2,19 @@
   (base_design "kestrel_pdb")
   (placement
     (resolution um 10)
-    (component "Connector_Wire:SolderWirePad_1x01_SMD_3x6mm"
-      (place J15 1000500 -1140500 front 0)
-      (place J16 1000500 -1140500 back 180)
-      (place J3 1135500 -1080500 front 0)
-      (place J4 1095500 -1128000 back 180)
-      (place J7 1000500 -860500 front 0)
-      (place J8 1000500 -860500 back 180)
+    (component "Connector_JST:JST_GH_BM08B-GHS-TBT_1x08-1MP_P1.25mm_Vertical"
+      (place J24 1018000 -1028000 front 0)
+    )
+    (component "Connector_JST:JST_GH_BM06B-GHS-TBT_1x06-1MP_P1.25mm_Vertical"
+      (place J23 1018000 -958000 front 0)
+    )
+    (component "Capacitor_SMD:C_1210_3225Metric"
+      (place C2 908000 -1138000 front 0)
     )
     (component "Capacitor_SMD:C_1206_3216Metric"
       (place C6 870500 -1070500 front 90)
       (place C7 843000 -1070500 front 90)
       (place C8 955500 -1088000 front 90)
-    )
-    (component "MountingHole:MountingHole_3.2mm_M3"
-      (place H1 847500 -847500 front 0)
-      (place H2 1152500 -847500 front 0)
-      (place H3 1152500 -1152500 front 0)
-      (place H4 847500 -1152500 front 0)
     )
     (component "Connector_Wire:SolderWirePad_1x01_SMD_1.5x3mm"
       (place J13 845500 -968000 front 90)
@@ -28,15 +23,24 @@
       (place J22 1155500 -1033000 front 90)
       (place J5 1113000 -1033000 front 90)
     )
-    (component "Capacitor_SMD:C_0603_1608Metric"
-      (place C3 865500 -1105500 front 0)
-      (place C4 885500 -1030500 front 0)
+    (component "Inductor_SMD:L_Coilcraft_XAL5050-XXX"
+      (place L1 1128000 -920500 front 0)
     )
-    (component "Capacitor_SMD:C_0603_1608Metric::1"
-      (place C5 978000 -1080500 front 90)
+    (component "Connector_Wire:SolderWirePad_1x01_SMD_5x10mm"
+      (place J1 913000 -900500 front 0)
+      (place J2 913000 -900500 back 180)
     )
-    (component "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias"
-      (place U2 913000 -1080500 front 90)
+    (component "MountingHole:MountingHole_3.2mm_M3"
+      (place H1 847500 -847500 front 0)
+      (place H2 1152500 -847500 front 0)
+      (place H3 1152500 -1152500 front 0)
+      (place H4 847500 -1152500 front 0)
+    )
+    (component "Connector_Wire:SolderWirePad_1x01_SMD_3x6mm"
+      (place J11 860500 -1000500 front 90)
+      (place J12 860500 -1000500 back 270)
+      (place J19 1140500 -1000500 front 90)
+      (place J20 1140500 -1000500 back 270)
     )
     (component "Connector_Wire:SolderWirePad_1x01_SMD_1.5x3mm::1"
       (place J10 1033000 -845500 front 0)
@@ -45,49 +49,41 @@
       (place J6 1093000 -973000 front 0)
       (place J9 968000 -845500 front 0)
     )
-    (component "Fuse:Fuse_1206_3216Metric"
-      (place F1 1013000 -1075500 front 0)
-    )
     (component "Diode_SMD:D_SMA"
       (place D1 1058000 -903000 front 0)
     )
-    (component "Connector_JST:JST_GH_BM06B-GHS-TBT_1x06-1MP_P1.25mm_Vertical"
-      (place J23 1018000 -958000 front 0)
+    (component "Fuse:Fuse_1206_3216Metric"
+      (place F1 1013000 -1075500 front 0)
     )
-    (component "Connector_Wire:SolderWirePad_1x01_SMD_5x10mm"
-      (place J1 913000 -900500 front 0)
-      (place J2 913000 -900500 back 180)
-    )
-    (component "Connector_Wire:SolderWirePad_1x01_SMD_3x6mm::1"
-      (place J11 860500 -1000500 front 90)
-      (place J12 860500 -1000500 back 270)
-      (place J19 1140500 -1000500 front 90)
-      (place J20 1140500 -1000500 back 270)
-    )
-    (component "Capacitor_SMD:C_1210_3225Metric"
-      (place C2 908000 -1138000 front 0)
-    )
-    (component "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
-      (place Q1 1078000 -1098000 front 0)
-    )
-    (component "Connector_JST:JST_GH_BM08B-GHS-TBT_1x08-1MP_P1.25mm_Vertical"
-      (place J24 1018000 -1028000 front 0)
-    )
-    (component "Inductor_SMD:L_Coilcraft_XAL5050-XXX"
-      (place L1 1128000 -920500 front 0)
-    )
-    (component "Resistor_SMD:R_2512_6332Metric"
-      (place R1 923000 -995500 front 270)
+    (component "Capacitor_SMD:C_0603_1608Metric"
+      (place C5 978000 -1080500 front 90)
     )
     (component "Resistor_SMD:R_1206_3216Metric"
       (place R9 1080500 -1140500 front 0)
     )
-    (component "Package_TO_SOT_SMD:SOT-23"
-      (place Q2 1053000 -1118000 back 180)
+    (component "Connector_Wire:SolderWirePad_1x01_SMD_3x6mm::1"
+      (place J15 1000500 -1140500 front 0)
+      (place J16 1000500 -1140500 back 180)
+      (place J3 1135500 -1080500 front 0)
+      (place J4 1095500 -1128000 back 180)
+      (place J7 1000500 -860500 front 0)
+      (place J8 1000500 -860500 back 180)
     )
-    (component "Capacitor_SMD:C_0603_1608Metric::2"
-      (place C1 958000 -868000 back 180)
-      (place C9 1108000 -1043000 back 180)
+    (component "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias"
+      (place U2 913000 -1080500 front 90)
+    )
+    (component "Capacitor_SMD:C_0603_1608Metric::1"
+      (place C3 865500 -1105500 front 0)
+      (place C4 885500 -1030500 front 0)
+    )
+    (component "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+      (place Q1 1078000 -1098000 front 0)
+    )
+    (component "Resistor_SMD:R_2512_6332Metric"
+      (place R1 923000 -995500 front 270)
+    )
+    (component "Package_SO:TSSOP-8_4.4x3mm_P0.65mm"
+      (place U3 1080500 -1073000 back 180)
     )
     (component "Resistor_SMD:R_0603_1608Metric"
       (place R10 1053000 -1145500 back 180)
@@ -98,19 +94,23 @@
       (place R6 910500 -1130500 back 180)
       (place R7 910500 -1150500 back 180)
     )
+    (component "LED_SMD:LED_0603_1608Metric"
+      (place D2 945500 -1135500 back 180)
+    )
     (component "Resistor_SMD:R_0603_1608Metric::1"
       (place R2 990500 -913000 back 270)
       (place R4 953000 -1053000 back 270)
       (place R8 953000 -1108000 back 270)
     )
-    (component "Package_SO:TSSOP-8_4.4x3mm_P0.65mm"
-      (place U3 1080500 -1073000 back 180)
+    (component "Capacitor_SMD:C_0603_1608Metric::2"
+      (place C1 958000 -868000 back 180)
+      (place C9 1108000 -1043000 back 180)
+    )
+    (component "Package_TO_SOT_SMD:SOT-23"
+      (place Q2 1053000 -1118000 back 180)
     )
     (component "Package_SO:TSSOP-8_4.4x3mm_P0.65mm::1"
       (place U1 960500 -918000 back 270)
-    )
-    (component "LED_SMD:LED_0603_1608Metric"
-      (place D2 945500 -1135500 back 180)
     )
   )
   (was_is

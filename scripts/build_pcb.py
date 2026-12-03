@@ -16,9 +16,12 @@ refilled), then DRC again. A net class whose track is wider than every pad it mu
 PDB battery trunk) is left to its copper pours and reported, never narrowed: each of its pads that
 sits on a layer without its net's pour gets vias to that pour (counted from the pad current, M9),
 placed by kicad_board.py on the unrouted board and, when routing runs, left out of the router's
-job and placed again after the import in the copper the routes left free. After the import every
-pour island of a net poured on several layers is stitched to the net's main copper
-(kicad_route.stitch_islands). Gerber, drill,
+job and placed again after the import in the copper the routes left free. The outer pours of a net
+that also has an inner plane (the FC ground) are left out of the router's job too, so it takes each
+pad of that net to the plane itself. After the import every pour island is stitched to its net's main
+copper (kicad_route.stitch_islands), and connections a plane's fill still leaves open (the router
+counts a plane as solid even where its own routes split it) go to short repair jobs that give the
+router the fills as they are. Gerber, drill,
 placement and BOM files are written to <board>/gerbers/ only when routing is complete and the
 DRC has no errors.
 
@@ -100,46 +103,100 @@ def route(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: in
     return rep
 
 
-def route_once(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: int,
-               keep: list[str]) -> dict:
-    """DSN export -> Freerouting -> SES import + zone refill + pour-only links + stitching. ``keep``:
-    pads ("REF.PAD") whose pre-routing pour-only link goes into the DSN as fixed copper (the other
-    links are placed after the import). Writes <out>/route/<name>.dsn/.ses and the Freerouting log;
-    returns the routing report."""
-    pcb = out / f"{name}.kicad_pcb"
+def _freerouting(name: str, out: Path, java: str, jar: Path, dsn: Path, ses: Path, passes: int, timeout_s: int,
+                 pour_only: dict, optimize: bool, log_name: str) -> tuple[int, str]:
+    """One headless Freerouting job on ``dsn``; writes its console log to <out>/route/<log_name>."""
     rdir = out / "route"
-    dsn, ses = rdir / f"{name}.dsn", rdir / f"{name}.ses"
-    for f in (dsn, ses):
-        f.unlink(missing_ok=True)
-    r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "export", str(pcb), str(dsn),
-                 ",".join(keep)])
-    classes = json.loads(r.stdout.strip().splitlines()[-1])["netclasses"]
-    pour_only = pcb_route.pour_only_classes(classes)
     # the .kicad_pro next to the DSN carries KiCad's own rules (hole clearance, edge, min track)
     pro = rdir / f"{name}.kicad_pro"
     shutil.copy(out / f"{name}.kicad_pro", pro)
     cmd = pcb_route.freerouting_cmd(java, jar, dsn, ses, [pro], passes=passes, threads=1,
-                                    ignore_classes=pour_only, job_timeout_s=timeout_s)
+                                    ignore_classes=pour_only, job_timeout_s=timeout_s, optimize=optimize)
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s + 600)
     log = "\n".join(ln for ln in (p.stdout + p.stderr).splitlines()
                     if not ln.startswith(("Picked up", "NOTE: Picked up")) and "Analytics" not in ln)
     # Freerouting's console log (INFO level, a few hundred lines): kept whole, it holds the
     # pre-routing design warnings as well as the pass history
-    (rdir / "freerouting_tail.log").unlink(missing_ok=True)
-    (rdir / "freerouting.log").write_text(log + "\n")
+    (rdir / log_name).write_text(log + "\n")
     pro.unlink()
+    return p.returncode, log
+
+
+def route_once(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: int,
+               keep: list[str]) -> dict:
+    """DSN export -> Freerouting -> SES import + zone refill + pour-only links + stitching, then repair
+    jobs while connections stay open. ``keep``: pads ("REF.PAD") whose pre-routing pour-only link goes
+    into the DSN as fixed copper (the other links are placed after the import). Writes
+    <out>/route/<name>.dsn/.ses and the Freerouting log; returns the routing report."""
+    pcb = out / f"{name}.kicad_pcb"
+    rdir = out / "route"
+    dsn, ses = rdir / f"{name}.dsn", rdir / f"{name}.ses"
+    for f in (dsn, ses, rdir / f"{name}.repair.dsn", rdir / f"{name}.repair.ses", rdir / "freerouting_tail.log",
+              rdir / "freerouting_repair.log"):
+        f.unlink(missing_ok=True)
+    r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "export", str(pcb), str(dsn),
+                 ",".join(keep)])
+    exp = json.loads(r.stdout.strip().splitlines()[-1])
+    classes = exp["netclasses"]
+    pour_only = pcb_route.pour_only_classes(classes)
+    code, log = _freerouting(name, out, java, jar, dsn, ses, passes, timeout_s, pour_only, True, "freerouting.log")
     rep = {"tool": pcb_route.jar_info(jar), "passes_max": passes, "job_timeout_s": timeout_s,
-           "freerouting": pcb_route.log_summary(log), "exit_code": p.returncode,
+           "freerouting": pcb_route.log_summary(log), "exit_code": code,
            "pour_only_classes": {k: {"nets": classes[k]["nets"], "reason": v} for k, v in pour_only.items()},
+           "outer_pours_left_out": exp.get("outer_pours_left_out", {}),
            "dsn": f"route/{dsn.name}", "ses": f"route/{ses.name}"}
-    if p.returncode != 0 or not ses.exists():
-        rep["error"] = f"Freerouting exited {p.returncode} without a session file"
+    if code != 0 or not ses.exists():
+        rep["error"] = f"Freerouting exited {code} without a session file"
         return rep
     # the layout spec carries the pour-only links, placed again after the import (kicad_route.py)
     r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "import", str(pcb), str(ses),
                  str(out / f"{name}.layout.json"), ",".join(keep)])
     rep["board"] = json.loads(r.stdout.strip().splitlines()[-1])
+    # the router takes a plane for solid copper, so a plane its own routes have split still looks
+    # connected to it: repair jobs give it the fills as they are and route what they left open, as
+    # long as each job leaves fewer connections open (a job that does not is undone)
+    rep["board"]["unrouted_after_stitching"] = rep["board"]["unrouted_connections"]
+    rep["repairs"] = []
+    while rep["board"]["unrouted_connections"] > 0:
+        rr = repair(name, out, java, jar, passes, timeout_s, pour_only, rep["board"]["unrouted_connections"])
+        rep["repairs"].append(rr)
+        if not rr.get("kept"):
+            break
+        rep["board"].update({k: rr["board"][k] for k in ("tracks", "vias", "track_length_mm",
+                                                          "unrouted_connections")})
     return rep
+
+
+def repair(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: int, pour_only: dict,
+           before: int) -> dict:
+    """One repair job (kicad_route.py export-repair / import-repair, Freerouting without the
+    optimiser): kept if it leaves fewer than ``before`` connections open, else the board is restored."""
+    pcb = out / f"{name}.kicad_pcb"
+    rdir = out / "route"
+    dsn, ses = rdir / f"{name}.repair.dsn", rdir / f"{name}.repair.ses"
+    backup = rdir / f"{name}.prerepair.kicad_pcb"
+    shutil.copy(pcb, backup)
+    try:
+        r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "export-repair",
+                     str(pcb), str(dsn)])
+        islands = json.loads(r.stdout.strip().splitlines()[-1])["fill_islands"]
+        code, log = _freerouting(name, out, java, jar, dsn, ses, passes, timeout_s, pour_only, False,
+                                 "freerouting_repair.log")
+        rr = {"fill_islands": islands, "freerouting": pcb_route.log_summary(log), "exit_code": code,
+              "unrouted_before": before}
+        if code != 0 or not ses.exists():
+            rr["error"] = f"Freerouting exited {code} without a session file"
+            shutil.copy(backup, pcb)
+            return rr
+        r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "import-repair",
+                     str(pcb), str(ses)])
+        rr["board"] = json.loads(r.stdout.strip().splitlines()[-1])
+        rr["kept"] = rr["board"]["unrouted_connections"] < before
+        if not rr["kept"]:
+            shutil.copy(backup, pcb)
+        return rr
+    finally:
+        backup.unlink(missing_ok=True)
 
 
 def fabrication(name: str, out: Path, layers: int) -> dict:
@@ -238,10 +295,15 @@ def main(argv=None) -> int:
                              if pl.get("before_routing") else "")
                           + (f"; missing: {'; '.join(pl['missing'])}" if pl["missing"] else ""))
                 for net, sv in rr["board"].get("stitching", {}).items():
-                    print(f"[{key}] {net} pour islands: {sv['vias']} stitching vias "
-                          f"({sv['via_mm'][0]}/{sv['via_mm'][1]} mm), {sv['groups_apart']} groups still apart "
-                          f"({rr['board']['unrouted_before_stitching']} -> {rr['board']['unrouted_connections']} "
-                          "unrouted)")
+                    print(f"[{key}] {net} pour islands: {sv['vias']} stitching vias ({sv.get('fanouts', 0)} of them "
+                          f"fan-outs, {sv['via_mm'][0]}/{sv['via_mm'][1]} mm), {sv['groups_apart']} groups still apart "
+                          f"({rr['board']['unrouted_before_stitching']} -> "
+                          f"{rr['board'].get('unrouted_after_stitching', rr['board']['unrouted_connections'])} unrouted)")
+                for i, rp in enumerate(rr.get("repairs", []), 1):
+                    print(f"[{key}] repair job {i} (the fills as {rp.get('fill_islands')} islands, no optimiser): "
+                          f"{rp['unrouted_before']} -> "
+                          f"{rp.get('board', {}).get('unrouted_connections', '?')} unrouted, "
+                          + ("kept" if rp.get("kept") else f"undone {rp.get('error', '')}".rstrip()))
             else:
                 print(f"[{key}] routing failed: {rr.get('error')}")
         else:

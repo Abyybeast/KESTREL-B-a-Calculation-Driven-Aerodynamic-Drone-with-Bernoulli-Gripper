@@ -50,6 +50,8 @@ def test_hms_and_command():
     assert "--router.job_timeout=00:10:00" in cmd and "--gui.enabled=false" in cmd
     plain = pr.freerouting_cmd("java", Path("fr.jar"), Path("b.dsn"), Path("b.ses"))
     assert not any(c.startswith("--router.") for c in plain)
+    repair = pr.freerouting_cmd("java", Path("fr.jar"), Path("b.dsn"), Path("b.ses"), optimize=False)
+    assert repair[-1] == "--router.optimizer.enabled=false"
 
 
 def test_log_summary():
