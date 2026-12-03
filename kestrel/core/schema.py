@@ -100,6 +100,7 @@ class DesignInputs(BaseModel):
     cfd_tolerance: float = Field(gt=0)
     bemt_tolerance: float = Field(gt=0)
     cad_mass_tolerance: float = Field(gt=0)
+    cad_part_mass_tolerance: float = Field(0.25, gt=0, description="CAD vs sizing-module mass, per part group")
     a_z_seed: float = Field(ge=0, description="vertical acceleration seed before M6 [m/s^2]")
     a_xy_seed: float = Field(ge=0, description="lateral acceleration seed before M6 [m/s^2]")
     blower_power_seed: float = Field(25.0, ge=0, description="gripper blower power before M5 [W]")

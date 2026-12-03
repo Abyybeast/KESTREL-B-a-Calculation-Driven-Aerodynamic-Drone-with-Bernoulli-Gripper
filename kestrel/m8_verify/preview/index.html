@@ -60,7 +60,7 @@ dialog form{display:flex;justify-content:space-between;align-items:center;paddin
 pre{overflow-x:auto;background:var(--axes);border:1px solid var(--line);padding:12px;font:14px/1.5 Menlo,Consolas,monospace;margin:0}
 .note{font-size:13px;color:var(--mute)}a{color:var(--blue)}
 @media(max-width:900px){.fbody{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line);max-height:none}.grid2{grid-template-columns:1fr}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(max-width:600px){#fnote{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -84,7 +84,7 @@ pre{overflow-x:auto;background:var(--axes);border:1px solid var(--line);padding:
   <div><div class="fig" id="fig"><canvas id="cv"></canvas><div id="ov"></div><div class="stat" id="stat">Rotate</div></div>
    <div class="play"><button id="pp" aria-label="Play">▶ Play</button><input type="range" id="ts" min="0" max="1" step="0.05" value="0" aria-label="Mission time"><output id="tout">t = 0.00 s</output>
     <select id="spd" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
-    <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="fol"> follow</label></div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="fol"> follow the drone</label></div>
    <div class="trace"><canvas id="tc"></canvas></div></div>
   <aside class="side"><h3>Legend</h3><div class="lg" id="lg"></div>
    <dl class="insp" id="insp"><dt>Property inspector</dt><dd>Click a part in the figure.</dd></dl></aside>
@@ -137,7 +137,9 @@ const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r
 function text(){
  const n=S.requirements.filter(r=>r.pass).length,N=S.requirements.length,it=S.meta.iterations,conv=S.meta.converged;
  const bad=S.requirements.filter(r=>!r.pass).map(r=>r.id);
- $('#finding').innerHTML=`The design loop ${conv?'converged':'<b>did not converge</b>'} in <b>${esc(it)} iterations</b> at <b>${f(V('m_auw'),3)} kg</b> all-up mass, and <b>${n} of ${N}</b> requirements are met${bad.length?' (open: '+esc(bad.join(', '))+')':''}. Every number below comes from the pipeline: real catalog parts, BEMT, a canopy optimiser, beam and laminate theory, a radial-flow gripper model and a 6-DOF simulation.`;
+ const fails=S.cross_checks.filter(c=>c.status==='fail');
+ const closure=fails.length?` The design is <b>not closed yet</b>: ${fails.length} cross-method check${fails.length>1?'s disagree':' disagrees'} beyond tolerance (${esc(fails.map(c=>c.check.split(':')[0].toLowerCase()).join('; '))}), reported below and not tuned away.`:' Every cross-method check agrees within tolerance.';
+ $('#finding').innerHTML=`The design loop ${conv?'converged':'<b>did not converge</b>'} in <b>${esc(it)} iterations</b> at <b>${f(V('m_auw'),3)} kg</b> all-up mass, and <b>${n} of ${N}</b> requirements are met${bad.length?' (open: '+esc(bad.join(', '))+')':''}.${closure}`;
  const K=[['All-up mass',f(V('m_auw'),3)+' kg','R1 ≤ 2.0 kg'],['Hover endurance',f(V('t_hover')/60,1)+' min','gripper on '+f(V('t_hover_gripper')/60,1)+' min'],['Thrust / weight',f(V('tw_ratio'),2),'hover throttle '+f(V('throttle_hover'),2)],
   ['Gripper capacity',f(V('gripper_payload_capacity')*1000,0)+' g',esc(V('gripper_type'))+', need 100 g'],['Min-power speed',f(V('V_min_power'),2)+' m/s','R7: 10 ± 2 m/s'],['Arm f1 / f_rotor',f(V('f1_ratio'),2),'R9 ≥ 1.3']];
  $('#kf').innerHTML=K.map(k=>`<div><small>${k[0]}</small><b>${k[1]}</b><br><i>${k[2]}</i></div>`).join('');
@@ -155,7 +157,7 @@ function text(){
   ['Min. safety factor',`${f(V('SF_min'),2)} (${S.values.SF_min?.note||''})`],['Gripper',`${V('gripper_type')}, R_g ${f(V('R_g')*1000,1)} mm, peak ${f(V('F_peak'),2)} N vs ${f(V('F_required'),2)} N required`],
   ['Lift per watt','Bernoulli '+f(gc.bernoulli?.lift_per_watt,3)+' N/W, vortex '+f(gc.vortex?.lift_per_watt,3)+' N/W'],
   ['Roll loop margins',`GM ${f(rl.GM_dB,1)} dB, PM ${f(rl.PM_deg,0)}°, f_c ${f(rl.f_c_hz,1)} Hz`],['Peak accelerations (M6 → M5)',`a_z ${f(V('a_z_max'),2)}, a_xy ${f(V('a_xy_max'),2)} m/s²`],
-  ['CAD mass vs budget',V('m_cad')?`${f(V('m_cad'),3)} kg vs ${f(V('m_auw'),3)} kg`:'—']];
+  ['CAD structure (FreeCAD solids)',V('m_cad_structure')?`${f(V('m_cad_structure')*1000,0)} g; M1 uses these masses after M7`:'—']];
  $('#ds tbody').innerHTML=D.map(d=>`<tr><td>${esc(d[0])}</td><td>${esc(d[1])}</td></tr>`).join('');
  const fx=[S.fea?.ran?'CalculiX FEA ran':'FEA not run'+(S.fea?.reason?': '+S.fea.reason:''),S.cfd?.ran?'OpenFOAM CFD ran':'CFD not run'+(S.cfd?.reason?': '+S.cfd.reason:'')];
  $('#ccnote').textContent=fx.join(' · ')+'. Where two methods disagree beyond tolerance the model is reported, not tuned.';
@@ -204,8 +206,10 @@ function fig(){
  const B={asm:{lo:[bb.min.x,bb.min.y,bb.min.z],hi:[bb.max.x,bb.max.y,bb.max.z],u:'mm'}};
  if(tr){const mm=k=>[Math.min(...MIS[k]),Math.max(...MIS[k])];const X=mm('x'),Y=mm('y'),Z=mm('z');B.mis={lo:[X[0]-.6,Math.min(Y[0],-.8)-.2,0],hi:[X[1]+.6,Math.max(Y[1],.8)+.2,Z[1]+.5],u:'m'}}
  let mode='asm',az=50,el=22,zoom=1,pan=new T.Vector3(),ax=null,tnow=0,play=false,last=0,need=true;
- const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
- const col=v=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=css(v)||'#fff';return new T.Color(c.fillStyle)};
+ // resolve a colour variable (light-dark()) to rgb through a probe element: canvas and WebGL need a plain colour
+ const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+ const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};
+ const col=v=>{const m=css(v).match(/[\d.]+/g)||[255,255,255];return new T.Color(m[0]/255,m[1]/255,m[2]/255)};
  function axes(){const b=B[mode],X=nice(b.lo[0],b.hi[0]),Y=nice(b.lo[1],b.hi[1]),Z=nice(b.lo[2],b.hi[2],4);ax={X,Y,Z,u:b.u}}
  function dir(){const a=az*Math.PI/180,e=Math.max(-89.6,Math.min(89.6,el))*Math.PI/180;return new T.Vector3(Math.sin(a)*Math.cos(e),-Math.cos(a)*Math.cos(e),Math.sin(e))}
  function grid(){axg.clear();const{X,Y,Z}=ax,d=dir(),g=[],k=[];
@@ -221,13 +225,18 @@ function fig(){
   const yn=ax.yw===Y.hi?Y.lo:Y.hi,xn=ax.xw===X.hi?X.lo:X.hi,oy=(yn-ax.yw)*.09,ox=(xn-ax.xw)*.09,s=[],small=w<520;
   const lab=(p,t,c='')=>s.push(`<span class="${c}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px">${t}</span>`);
   const fmt=v=>Math.abs(v)<1e-9?'0':+v.toPrecision(4);
-  if(!(el>80))X.t.forEach((x,i)=>{if(!small||i%2==0)lab(P(x,yn+oy,ax.zf),fmt(x))});if(!(el>80&&Math.abs(Math.sin(az*Math.PI/180))<.2))Y.t.forEach((y,i)=>{if(!small||i%2==0)lab(P(xn+ox,y,ax.zf),fmt(y))});
-  const c1=P(xn,ax.yw,0),c2=P(ax.xw,yn,0),zl=c1[0]<c2[0]?[xn,ax.yw]:[ax.xw,yn];
-  if(Math.abs(el)<80){Z.t.forEach(z=>{const p=P(zl[0],zl[1],z);lab([p[0]-22,p[1]],fmt(z))});const p=P(zl[0],zl[1],(Z.lo+Z.hi)/2);lab([p[0]-54,p[1]],`z [${ax.u}]`,'al')}
-  lab(P((X.lo+X.hi)/2,yn+oy*2.6,ax.zf),`x [${ax.u}]`,'al');lab(P(xn+ox*2.6,(Y.lo+Y.hi)/2,ax.zf),`y [${ax.u}]`,'al');ov.innerHTML=s.join('');
+  const c1=P(xn,ax.yw,0),c2=P(ax.xw,yn,0),zl=c1[0]<c2[0]?[xn,ax.yw]:[ax.xw,yn],zOn=Math.abs(el)<80;
+  // skip the tick label that sits on the z-axis corner (MATLAB leaves that corner to the z ticks)
+  const onZ=(a,b)=>zOn&&Math.abs(a-b)<1e-9;
+  if(!(el>80))X.t.forEach((x,i)=>{if((!small||i%2==0)&&!(zl[1]===yn&&onZ(x,zl[0])))lab(P(x,yn+oy,ax.zf),fmt(x))});
+  if(!(el>80&&Math.abs(Math.sin(az*Math.PI/180))<.2))Y.t.forEach((y,i)=>{if((!small||i%2==0)&&!(zl[0]===xn&&onZ(y,zl[1])))lab(P(xn+ox,y,ax.zf),fmt(y))});
+  if(zOn){Z.t.forEach(z=>{const p=P(zl[0],zl[1],z);lab([p[0]-22,p[1]],fmt(z))});const p=P(zl[0],zl[1],(Z.lo+Z.hi)/2);lab([p[0]-54,p[1]],`z [${ax.u}]`,'al')}
+  // axis labels a fixed pixel step outside the tick labels (a data offset collapses when a range is short)
+  const dn=el>=0?14:-14,lx=P((X.lo+X.hi)/2,yn+oy*2.6,ax.zf),ly=P(xn+ox*2.6,(Y.lo+Y.hi)/2,ax.zf);
+  lab([lx[0],lx[1]+dn],`x [${ax.u}]`,'al');lab([ly[0],ly[1]+dn],`y [${ax.u}]`,'al');ov.innerHTML=s.join('');
   $('#stat').textContent=`Rotate   Az: ${(+az).toFixed(1)}  El: ${(+el).toFixed(1)}`+(mode==='mis'?`   t = ${tnow.toFixed(2)} s`:'')}
  function view(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);const{X,Y,Z}=ax;
-  let c=new T.Vector3((X.lo+X.hi)/2,(Y.lo+Y.hi)/2,(Z.lo+Z.hi)/2),r=Math.hypot(X.hi-X.lo,Y.hi-Y.lo,Z.hi-Z.lo)/2*1.12;
+  let c=new T.Vector3((X.lo+X.hi)/2,(Y.lo+Y.hi)/2,(Z.lo+Z.hi)/2),r=Math.hypot(X.hi-X.lo,Y.hi-Y.lo,Z.hi-Z.lo)/2*1.02;
   if(mode==='mis'&&$('#fol').checked){c=drone.position.clone();r=.55}
   c.add(pan);const hh=r/zoom,a=w/h;cam.left=-hh*Math.max(a,1);cam.right=hh*Math.max(a,1);cam.top=hh/Math.min(a,1);cam.bottom=-hh/Math.min(a,1);
   const d=dir();cam.position.copy(c).addScaledVector(d,r*6);cam.up.set(0,0,1);cam.lookAt(c);cam.updateProjectionMatrix();head.position.copy(cam.position);head.target.position.copy(c);
@@ -262,7 +271,7 @@ function fig(){
  // mission traces: two MATLAB-style subplots
  function traces(){const c=$('#tc');if(!tr||mode!=='mis'||!c.clientWidth)return;const W=c.clientWidth,H=c.clientHeight,dp=Math.min(devicePixelRatio||1,2);c.width=W*dp;c.height=H*dp;const g=c.getContext('2d');g.setTransform(dp,0,0,dp,0,0);
   g.fillStyle=css('--axes');g.fillRect(0,0,W,H);const ink=css('--ink'),gr=css('--grid'),bx=css('--box');g.font='11px Helvetica,Arial,sans-serif';
-  const L=52,R=12,rows=[['z','z_sp','Altitude [m]'],['power_total',null,'Power [W]']],h=(H-34)/2;
+  const L=52,R=12,rows=[['z','z_sp','Altitude [m]'],['power_total',null,'Power [W]']],h=(H-48)/2;
   rows.forEach(([k,k2,lab],j)=>{const top=8+j*(h+6),ys=MIS[k].concat(k2?MIS[k2]:[]),Y=nice(Math.min(...ys),Math.max(...ys),3),X=nice(0,tr.T,6);
    const px=t=>L+(t-X.lo)/(X.hi-X.lo)*(W-L-R),py=v=>top+h-(v-Y.lo)/(Y.hi-Y.lo)*h;
    g.fillStyle='rgba(119,172,48,.14)';let s0=null;MIS.gripper_on.forEach((v,i)=>{if(v&&s0==null)s0=i;if((!v||i===tr.n-1)&&s0!=null){g.fillRect(px(tr.t[s0]),top,px(tr.t[i])-px(tr.t[s0]),h);s0=null}});

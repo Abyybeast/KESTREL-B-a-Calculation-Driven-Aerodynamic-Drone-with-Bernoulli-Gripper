@@ -73,6 +73,51 @@ def _check(name, a_label, a, b_label, b, tol, kind="rel", note="") -> dict:
             "tolerance": tol, "kind": kind, "status": "pass" if err <= tol else "fail", "note": note}
 
 
+# CAD part group -> mass estimate written by the sizing module before any CAD exists
+SIZING_MASS = {"canopy": "m_canopy", "arm_tubes": "m_arm_tubes", "arm_fairings": "m_arm_fairings", "plates": "m_plates",
+               "leg_fins": "m_leg_fins", "arm_clamps": "m_arm_clamps", "motor_pods": "m_motor_pods"}
+
+
+def cad_mass_pairs(state: DesignState) -> dict[str, tuple[float, float]]:
+    """{group: (CAD solid mass, sizing-module estimate)} for every group both methods give [kg]."""
+    cad = state.get("cad_parts") or {}
+    pairs = {g: (float(cad[g]["mass"]), float(state.get(k))) for g, k in SIZING_MASS.items()
+             if g in cad and state.get(k) is not None and float(state.get(k)) > 0}
+    if "gripper_structure" in cad and state.get("m_gripper") is not None and state.get("blower_mass") is not None:
+        pairs["gripper_structure"] = (float(cad["gripper_structure"]["mass"]),
+                                      float(state.get("m_gripper")) - float(state.get("blower_mass")))
+    return pairs
+
+
+def cad_mass_checks(state: DesignState, di) -> list[dict]:
+    """CAD solids (M7) vs the analytic part masses of M3/M4/M5: total and the worst part group.
+
+    Once M7 has run, M1 uses the CAD masses, so comparing m_cad with m_auw would be circular;
+    the independent comparison is CAD geometry vs the sizing modules' own volume models.
+    """
+    pairs = cad_mass_pairs(state)
+    if not pairs:
+        return [_check("Structure mass: CAD solids vs sizing estimates", "CAD", None, "M3/M4/M5", None,
+                       di.cad_mass_tolerance, note="M7 not run")]
+    a, b = sum(p[0] for p in pairs.values()), sum(p[1] for p in pairs.values())
+    detail = ", ".join(f"{g} {pa * 1e3:.0f}/{pb * 1e3:.0f} g" for g, (pa, pb) in pairs.items())
+    worst = max(pairs, key=lambda g: abs(pairs[g][0] / pairs[g][1] - 1.0))
+    wa, wb = pairs[worst]
+    return [_check("Structure mass: CAD solids vs sizing estimates (total)", "CAD", a, "M3/M4/M5", b,
+                   di.cad_mass_tolerance, note=f"CAD/sizing per group: {detail}"),
+            _check(f"Worst part group: {worst.replace('_', ' ')}, CAD vs sizing estimate", "CAD", wa, "sizing", wb,
+                   di.cad_part_mass_tolerance, note="the design uses the CAD mass (M1 after M7)")]
+
+
+def _cfd_note(case: dict, level: str) -> str:
+    """Honest qualifiers of one CFD run: mesh level, residuals, unsteadiness of C_D."""
+    parts = [f"{level} mesh, mesh independence (< 3 %) not verified",
+             "residuals reached the target" if case.get("converged") else "residuals did not reach the target"]
+    if case.get("CD_unsteadiness") is not None:
+        parts.append(f"C_D scatter {case['CD_unsteadiness']:.1%}")
+    return "; ".join(parts)
+
+
 def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
     di = ctx.di
     out = []
@@ -91,16 +136,17 @@ def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
     cfd = state.get("cfd_report") or {}
     if cfd.get("ran") and cfd.get("D_cfd"):
         out.append(_check(f"Body drag at {cfd.get('V', di.cruise_speed):g} m/s: build-up vs CFD (OpenFOAM)", "CFD",
-                          cfd.get("D_cfd"), "build-up", cfd.get("D_model"), di.cfd_tolerance, note=cfd.get("note", "")))
+                          cfd.get("D_cfd"), "build-up", cfd.get("D_model"), di.cfd_tolerance,
+                          note="rotors not modelled; " + _cfd_note(cfd.get("case1") or {}, cfd.get("level", "coarse"))))
         if cfd.get("arm_download_cfd") is not None:
             out.append(_check("Arm download in the rotor slipstream: strip model vs CFD case 2", "CFD",
                               cfd.get("arm_download_cfd"), "strip model", cfd.get("arm_download_model"),
-                              di.cfd_tolerance, note="2-D section, steady RANS averaged; " + cfd.get("note", "")))
+                              di.cfd_tolerance, note="2-D section, steady RANS averaged over the last writes; "
+                              + _cfd_note(cfd.get("case2") or {}, cfd.get("level", "coarse"))))
     else:
         out.append(_check("Body drag: build-up vs CFD (OpenFOAM)", "CFD", None, "build-up", state.get("D_total_cruise"),
                           di.cfd_tolerance, note=cfd.get("reason", "CFD not run (pipeline option --cfd)")))
-    out.append(_check("Mass: CAD solids + bought parts vs mass budget", "CAD", state.get("m_cad"), "M1", state.get("m_auw"),
-                      di.cad_mass_tolerance, note="" if state.get("m_cad") else "M7 not run"))
+    out.extend(cad_mass_checks(state, di))
     if state.get("F_lift_curve") and state.get("gripper_type") == "bernoulli" and state.get("Q_blower"):
         from kestrel.m5_gripper import radial as rd  # noqa: PLC0415
 

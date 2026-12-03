@@ -1,0 +1,6023 @@
+{
+ "meta": {
+  "project": "KESTREL-B",
+  "iteration": 3,
+  "written": "2026-12-03T04:21:33+00:00",
+  "catalog": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/config/catalog",
+  "fast": false,
+  "cfd": true,
+  "until": "m8",
+  "converged": true,
+  "iterations": 3,
+  "timing": [
+   {
+    "iteration": 1,
+    "module": "m1",
+    "seconds": 0.17520976066589355
+   },
+   {
+    "iteration": 1,
+    "module": "m2",
+    "seconds": 4.309732675552368
+   },
+   {
+    "iteration": 1,
+    "module": "m3",
+    "seconds": 30.15910053253174
+   },
+   {
+    "iteration": 1,
+    "module": "m4",
+    "seconds": 2.916999578475952
+   },
+   {
+    "iteration": 1,
+    "module": "m5",
+    "seconds": 1.5148468017578125
+   },
+   {
+    "iteration": 1,
+    "module": "m6",
+    "seconds": 31.758986949920654
+   },
+   {
+    "iteration": 1,
+    "module": "m7",
+    "seconds": 12.861746072769165
+   },
+   {
+    "iteration": 1,
+    "module": "m1",
+    "seconds": 0.1492633819580078
+   },
+   {
+    "iteration": 2,
+    "module": "m1",
+    "seconds": 0.14641809463500977
+   },
+   {
+    "iteration": 2,
+    "module": "m2",
+    "seconds": 3.7539443969726562
+   },
+   {
+    "iteration": 2,
+    "module": "m3",
+    "seconds": 12.977034568786621
+   },
+   {
+    "iteration": 2,
+    "module": "m4",
+    "seconds": 3.026758909225464
+   },
+   {
+    "iteration": 2,
+    "module": "m5",
+    "seconds": 1.477158784866333
+   },
+   {
+    "iteration": 2,
+    "module": "m6",
+    "seconds": 33.07354402542114
+   },
+   {
+    "iteration": 2,
+    "module": "m7",
+    "seconds": 13.258848905563354
+   },
+   {
+    "iteration": 2,
+    "module": "m1",
+    "seconds": 0.3140890598297119
+   },
+   {
+    "iteration": 3,
+    "module": "m1",
+    "seconds": 0.1463453769683838
+   },
+   {
+    "iteration": 3,
+    "module": "m2",
+    "seconds": 3.813286542892456
+   },
+   {
+    "iteration": 3,
+    "module": "m3",
+    "seconds": 15.115865468978882
+   },
+   {
+    "iteration": 3,
+    "module": "m4",
+    "seconds": 2.936922311782837
+   },
+   {
+    "iteration": 3,
+    "module": "m5",
+    "seconds": 1.430201768875122
+   },
+   {
+    "iteration": 3,
+    "module": "m6",
+    "seconds": 32.71130847930908
+   },
+   {
+    "iteration": 3,
+    "module": "m7",
+    "seconds": 13.294276714324951
+   },
+   {
+    "iteration": 3,
+    "module": "m1",
+    "seconds": 0.14270329475402832
+   },
+   {
+    "iteration": 3,
+    "module": "cfd",
+    "seconds": 268.43463587760925
+   },
+   {
+    "iteration": 3,
+    "module": "m8",
+    "seconds": 14.751338720321655
+   },
+   {
+    "iteration": 3,
+    "module": "m8",
+    "seconds": 15.713308811187744
+   },
+   {
+    "iteration": 3,
+    "module": "m8",
+    "seconds": 15.901906967163086
+   }
+  ],
+  "report_pdf_engine": "chromium",
+  "runtime_s": 505.67879605293274
+ },
+ "history": [
+  {
+   "iteration": 1,
+   "m_auw": 1.87927280149118,
+   "dm_rel": 0.04404044527287771,
+   "prop_id": "tm_ms1302",
+   "motor_id": "ss_v3508_kv580",
+   "battery_id": "molicel_p45b_4s2p",
+   "L_wheelbase": 0.529915158060044,
+   "t_hover": 2009.3933286833094,
+   "gripper_type": "vortex",
+   "P_blower": 33.806301419520004
+  },
+  {
+   "iteration": 2,
+   "m_auw": 1.6839869493173845,
+   "dm_rel": -0.10391564865879958,
+   "prop_id": "tm_p13x4_4",
+   "motor_id": "ss_v3508_kv580",
+   "battery_id": "tattu_4s_5200_35c",
+   "L_wheelbase": 0.5236706501251556,
+   "t_hover": 1514.5785954257672,
+   "gripper_type": "vortex",
+   "P_blower": 33.806301419520004
+  },
+  {
+   "iteration": 3,
+   "m_auw": 1.6844843844145798,
+   "dm_rel": 0.00029539130181323087,
+   "prop_id": "tm_p13x4_4",
+   "motor_id": "ss_v3508_kv580",
+   "battery_id": "tattu_4s_5200_35c",
+   "L_wheelbase": 0.5236706501251556,
+   "t_hover": 1517.2691581667161,
+   "gripper_type": "vortex",
+   "P_blower": 33.806301419520004
+  }
+ ],
+ "values": {
+  "CD_body": {
+   "value": 0.08491163760758906,
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "canopy, on frontal area"
+  },
+  "CP_hover": {
+   "value": 0.019997283848420578,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "CT_hover": {
+   "value": 0.068720996557613,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "CdA_x": {
+   "value": 0.01950625114687483,
+   "unit": "m^2",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "CdA_y": {
+   "value": 0.04022511319372892,
+   "unit": "m^2",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "CdA_z": {
+   "value": 0.054708538655714505,
+   "unit": "m^2",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "D_total_V": {
+   "value": {
+    "V": [
+     0.0,
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     11.0,
+     12.0,
+     13.0,
+     14.0,
+     15.0,
+     16.0,
+     17.0,
+     18.0,
+     19.0,
+     20.0
+    ],
+    "D_body": [
+     0.0,
+     0.012448424498315343,
+     0.04902902824230608,
+     0.10947761136851013,
+     0.19368053034751093,
+     0.3015659441065466,
+     0.43308215117361804,
+     0.5881892083133657,
+     0.7668548243032477,
+     0.9690520543816988,
+     1.1947578827460834,
+     1.4439522921918106,
+     1.7166176224871406,
+     2.01273811032041,
+     2.3322995489065,
+     2.6752890295115006,
+     3.0416947408586488,
+     3.4315058105369216,
+     3.8447121775931707,
+     4.281304488737391,
+     4.7412740127401705
+    ],
+    "H_rotors": [
+     4.163336342344337e-17,
+     0.07370008516253199,
+     0.1425004540728349,
+     0.202800444015034,
+     0.2538884265640027,
+     0.29831476252708455,
+     0.3398489367532619,
+     0.3823471291659746,
+     0.4288518274873746,
+     0.4815827463955228,
+     0.5434700827400821,
+     0.6172506650500091,
+     0.7060803584375152,
+     0.8134455421933902,
+     0.9423894855055033,
+     1.0961644404439463,
+     1.2779770770845693,
+     1.4876689786798298,
+     1.7220583171250141,
+     1.979881196459365,
+     2.2626661077657193
+    ]
+   },
+   "unit": "m/s, N",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "D_total_cruise": {
+   "value": 1.7382279654861654,
+   "unit": "N",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "FM_bemt": {
+   "value": 0.7187919811896313,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "F_downwash": {
+   "value": 0.0010032419399537925,
+   "unit": "N",
+   "source": "m5_gripper",
+   "iteration": 3,
+   "note": "spill estimate outside the disks \u2014 confirm with CFD case 3"
+  },
+  "F_impact": {
+   "value": 1965.157364675624,
+   "unit": "N",
+   "source": "m4_structure",
+   "iteration": 3,
+   "note": "1 m drop, all legs, energy method"
+  },
+  "F_lateral_capacity": {
+   "value": 2.010226453309884,
+   "unit": "N",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "F_lateral_required": {
+   "value": 0.3882006662273296,
+   "unit": "N",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "F_leg_break": {
+   "value": 28.866643767263493,
+   "unit": "N",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "F_lift_curve": {
+   "value": {
+    "h": [
+     3e-05,
+     3.088160552408319e-05,
+     3.178911865816944e-05,
+     3.2723300745328704e-05,
+     3.3684935502105873e-05,
+     3.467482967600728e-05,
+     3.5693813722307586e-05,
+     3.6742742500747e-05,
+     3.782249599270107e-05,
+     3.893398003942705e-05,
+     4.007812710200374e-05,
+     4.125589704360488e-05,
+     4.246827793475976e-05,
+     4.371628688227923e-05,
+     4.500097088253989e-05,
+     4.6323407699845005e-05,
+     4.7684706770596265e-05,
+     4.9086010134037744e-05,
+     5.052849339035e-05,
+     5.20133666869011e-05,
+     5.354187573347886e-05,
+     5.51153028473592e-05,
+     5.673496802908406e-05,
+     5.840223006985483e-05,
+     6.011848769146674e-05,
+     6.18851807197442e-05,
+     6.370379129245782e-05,
+     6.557584510274025e-05,
+     6.750291267904007e-05,
+     6.948661070269161e-05,
+     7.152860336420182e-05,
+     7.363060375939632e-05,
+     7.579437532659162e-05,
+     7.802173332600352e-05,
+     8.031454636262835e-05,
+     8.267473795387928e-05,
+     8.510428814328808e-05,
+     8.760523516163107e-05,
+     9.017967713686755e-05,
+     9.282977385433089e-05,
+     9.555774856864305e-05,
+     9.836588986887863e-05,
+     0.00010125655359853712,
+     0.00010423216483194019,
+     0.00010729521990870631,
+     0.00011044828852801405,
+     0.00011369401590440827,
+     0.00011703512498695906,
+     0.00012047441874363456,
+     0.0001240147825128045,
+     0.00012765918642384635,
+     0.00013141068788888725,
+     0.00013527243416776744,
+     0.00013924766500838351,
+     0.00014333971536461905,
+     0.00014755201819415103,
+     0.00015188810733847023,
+     0.0001563516204875414,
+     0.00016094630223158018,
+     0.00016567600720251757,
+     0.00017054470330777672,
+     0.0001755564750590855,
+     0.00018071552699910713,
+     0.00018602618722877434,
+     0.0001914929110382746,
+     0.000197120284644745,
+     0.0002029130290397998,
+     0.00020887600395013109,
+     0.00021501421191449252,
+     0.00022133280248049945,
+     0.000227837076524753,
+     0.0002345324906999258,
+     0.0002414246620125267,
+     0.00024851937253519865,
+     0.00025582257425748873,
+     0.00026334039407917477,
+     0.0002710791389503223,
+     0.0002790453011623995,
+     0.00028724556379487314,
+     0.0002956868063218714,
+     0.00030437611038359997,
+     0.00031332076572737107,
+     0.00032252827632321115,
+     0.0003320063666591968,
+     0.00034176298822178057,
+     0.00035180632616656384,
+     0.00036214480618509146,
+     0.0003727871015734518,
+     0.0003837421405085881,
+     0.00039501911353845065,
+     0.00040662748129224776,
+     0.0004185769824172903,
+     0.00043087764174906115,
+     0.00044353977872139136,
+     0.00045657401602377075,
+     0.0004699912885130841,
+     0.0004838028523872205,
+     0.0004980202946282791,
+     0.0005126555427232727,
+     0.0005277208746704954,
+     0.0005432289292799454,
+     0.0005591927167764446,
+     0.0005756256297143505,
+     0.0005925414542130176,
+     0.0006099543815224329,
+     0.0006278790199287295,
+     0.0006463304070095656,
+     0.0006653240222496504,
+     0.0006848758000270007,
+     0.0007050021429808231,
+     0.0007257199357722349,
+     0.0007470465592493705,
+     0.0007689999050287556,
+     0.0007915983905051813,
+     0.0008148609743026712,
+     0.0008388071721795049,
+     0.0008634570734006388,
+     0.0008888313575912613,
+     0.0009149513120856207,
+     0.0009418388497856809,
+     0.0009695165275445868,
+     0.0009980075650903608,
+     0.0010273358645057087,
+     0.0010575260302802744,
+     0.0010886033899521683,
+     0.001120594015356084,
+     0.0011535247444958321,
+     0.0011874232040596363,
+     0.001222317832597086,
+     0.0012582379043771838,
+     0.001295213553947508,
+     0.001333275801415091,
+     0.0013724565784702222,
+     0.001412788755175009,
+     0.0014543061675391705,
+     0.0014970436459061948,
+     0.0015410370441736774,
+     0.0015863232698723536,
+     0.0016329403151290572,
+     0.0016809272885395857,
+     0.001730324447978206,
+     0.00178117323437133,
+     0.0018335163064636902,
+     0.0018873975766061878,
+     0.0019428622475954266,
+     0.001999956850595851,
+     0.0020587292841762923,
+     0.002119228854493678,
+     0.002181506316657612,
+     0.0022456139173105336,
+     0.0023116054384591657,
+     0.0023795362425940406,
+     0.0024494633191349396,
+     0.00252144533224122,
+     0.0025955426700271377,
+     0.002671817495223453,
+     0.0027503337973278194,
+     0.0028311574462877125,
+     0.0029143562477609254,
+     0.003
+    ],
+    "F": [
+     5.6144002089208564,
+     5.61215298855627,
+     5.60984160770828,
+     5.607464290457121,
+     5.605019215009164,
+     5.60250451270613,
+     5.599918267024782,
+     5.597258512567874,
+     5.5945232340471645,
+     5.591710365259375,
+     5.588817788056084,
+     5.5858433313085945,
+     5.58278476986891,
+     5.579639823528068,
+     5.576406155973148,
+     5.573081373744382,
+     5.569663025193924,
+     5.566148599447892,
+     5.562535525373498,
+     5.558821170553097,
+     5.555002840267227,
+     5.551077776488754,
+     5.5470431568904175,
+     5.54289609386824,
+     5.538633633583333,
+     5.534252755024907,
+     5.529750369097334,
+     5.5251233177343835,
+     5.520368373043853,
+     5.515482236486039,
+     5.510461538089673,
+     5.5053028357091085,
+     5.5000026143268075,
+     5.494557285405308,
+     5.488963186293112,
+     5.48321657968913,
+     5.477313653170539,
+     5.47125051878912,
+     5.4650232127414204,
+     5.458627695118219,
+     5.452059849739136,
+     5.445315484078326,
+     5.438390329287552,
+     5.431280040323095,
+     5.423980196183222,
+     5.416486300263179,
+     5.408793780834896,
+     5.4008979916588125,
+     5.392794212735507,
+     5.384477651204959,
+     5.375943442401553,
+     5.367186651073112,
+     5.358202272772418,
+     5.348985235429901,
+     5.339530401116318,
+     5.329832568004369,
+     5.319886472538408,
+     5.309686791821376,
+     5.29922814622834,
+     5.288505102255905,
+     5.277512175616927,
+     5.266243834589866,
+     5.254694503632113,
+     5.242858567266538,
+     5.230730374250368,
+     5.218304242035345,
+     5.205574461527924,
+     5.1925353021579035,
+     5.179181017263708,
+     5.165505849801981,
+     5.151504038388854,
+     5.137169823679595,
+     5.122497455092886,
+     5.107481197885202,
+     5.092115340580098,
+     5.076394202756346,
+     5.060312143197991,
+     5.04386356840838,
+     5.027042941489139,
+     5.009844791383927,
+     4.992263722485499,
+     4.974294424603285,
+     4.95593168328721,
+     4.937170390501968,
+     4.918005555644303,
+     4.8984323168941195,
+     4.8784459528884385,
+     4.858041894705285,
+     4.837215738142636,
+     4.815963256275441,
+     4.794280412271622,
+     4.772163372445731,
+     4.7496085195267,
+     4.726612466113733,
+     4.703172068292155,
+     4.679284439378513,
+     4.654946963761935,
+     4.63015731080629,
+     4.604913448775349,
+     4.5792136587407555,
+     4.553056548430348,
+     4.526441065972112,
+     4.499366513486896,
+     4.471832560480974,
+     4.443839256987635,
+     4.41538704640519,
+     4.386476777977183,
+     4.357109718859228,
+     4.327287565715641,
+     4.297012455788146,
+     4.2662869773781935,
+     4.235114179684053,
+     4.203497581933704,
+     4.1714411817548065,
+     4.138949462723511,
+     4.10602740103487,
+     4.072680471238786,
+     4.038914650987187,
+     4.004736424740081,
+     3.970152786380658,
+     3.9351712406923824,
+     3.8997998036543344,
+     3.8640470015146304,
+     3.827921868605828,
+     3.7914339438706035,
+     3.75459326607077,
+     3.717410367657795,
+     3.6798962672884428,
+     3.6420624609748438,
+     3.60392091186433,
+     3.5654840386505375,
+     3.526764702623726,
+     3.487776193374778,
+     3.4485322131740164,
+     3.4090468600526767,
+     3.3693346096215926,
+     3.3294102956683314,
+     3.2892890895805746,
+     3.2489864786500178,
+     3.208518243317229,
+     3.16790043342396,
+     3.127149343545036,
+     3.0862814874772884,
+     3.0453135719679527,
+     3.004262469769419,
+     2.963145192111248,
+     2.921978860683853,
+     2.880780679231199,
+     2.839567904852253,
+     2.7983578191126477,
+     2.7571676990692353,
+     2.7160147883107024,
+     2.6749162681173133,
+     2.633889228842168,
+     2.592950641614953,
+     2.5521173304672393,
+     2.5114059449758304,
+     2.4708329335175225,
+     2.430414517224997,
+     2.390166664729402
+    ]
+   },
+   "unit": "m, N",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "F_peak": {
+   "value": 5.001102455791985,
+   "unit": "N",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "F_required": {
+   "value": 2.181833651366406,
+   "unit": "N",
+   "source": "m5_gripper",
+   "iteration": 3,
+   "note": "SF_g m_p (g + a_z,max), a_z = 1.10 m/s^2"
+  },
+  "I_batt_max": {
+   "value": 58.811733448626555,
+   "unit": "A",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "I_motor_hover": {
+   "value": 4.433064696728496,
+   "unit": "A",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "I_motor_max": {
+   "value": 13.285635102076409,
+   "unit": "A",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "I_motor_peak": {
+   "value": 5.254772066482566,
+   "unit": "A",
+   "source": "m6_dynamics",
+   "iteration": 3,
+   "note": "peak single-motor current over all scenarios (feeds M2)"
+  },
+  "I_tensor": {
+   "value": [
+    [
+     0.02121346321918479,
+     -6.335806445462167e-20,
+     6.631756795963448e-20
+    ],
+    [
+     -6.335806445462167e-20,
+     0.022334227722723893,
+     -5.0714911305980026e-20
+    ],
+    [
+     5.886367802379664e-20,
+     -2.835324149846649e-20,
+     0.042102643630453664
+    ]
+   ],
+   "unit": "kg m^2",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "I_tensor_payload": {
+   "value": [
+    [
+     0.02178356572387895,
+     -6.522153693858113e-19,
+     1.7305289105541734e-19
+    ],
+    [
+     -6.522153693858113e-19,
+     0.022904330227418047,
+     1.4173608353349235e-19
+    ],
+    [
+     1.6627662747738294e-19,
+     1.4851234711152675e-19,
+     0.042231675630453686
+    ]
+   ],
+   "unit": "kg m^2",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "J_rotor": {
+   "value": 9.22424479e-05,
+   "unit": "kg m^2",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "L_arm": {
+   "value": 0.19492476514379875,
+   "unit": "m",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "L_wheelbase": {
+   "value": 0.5236706501251556,
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "L_wheelbase_canopy": {
+   "value": 0.5236706501251556,
+   "unit": "m",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "minimum wheelbase for canopy-disk clearance"
+  },
+  "L_wheelbase_prop": {
+   "value": 0.5136706501251556,
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3,
+   "note": "tip-clearance minimum for this prop"
+  },
+  "P_blower": {
+   "value": 33.806301419520004,
+   "unit": "W",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "P_cruise": {
+   "value": 96.57725907699933,
+   "unit": "W",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "P_forward_V": {
+   "value": {
+    "V": [
+     0.0,
+     1.0,
+     2.0,
+     3.0,
+     4.0,
+     5.0,
+     6.0,
+     7.0,
+     8.0,
+     9.0,
+     10.0,
+     11.0,
+     12.0,
+     13.0,
+     14.0,
+     15.0,
+     16.0,
+     17.0,
+     18.0,
+     19.0,
+     20.0
+    ],
+    "P_elec": [
+     133.38620714896282,
+     131.97877112882105,
+     128.31387716922066,
+     122.77890665204747,
+     116.21468160541824,
+     109.63004998757926,
+     103.9264776113595,
+     99.64853021396588,
+     97.00926937210147,
+     95.99867809875542,
+     96.57725907699933,
+     98.70187939749405,
+     102.3815055434924,
+     107.65811374224845,
+     114.65600182479817,
+     123.5159957545982,
+     134.51208313102444,
+     147.9844353491038,
+     164.28991228408054,
+     183.90981740616883,
+     207.29882007236938
+    ],
+    "P_shaft": [
+     96.17401560631322,
+     95.02772205012478,
+     92.03654279395647,
+     87.5187806469632,
+     82.15959747375103,
+     76.78115940275072,
+     72.11979248909716,
+     68.62283285115207,
+     66.46743234483411,
+     65.64724963056221,
+     66.12899523420374,
+     67.87435952317914,
+     70.88649688096737,
+     75.19611612834181,
+     80.90318779375137,
+     88.12541069289013,
+     97.09550371083208,
+     108.10803756529046,
+     121.47737924384403,
+     137.62594168693315,
+     156.96126180744892
+    ],
+    "theta": [
+     2.5210537231833405e-18,
+     0.005216623428774218,
+     0.011597876958535614,
+     0.01890952982902712,
+     0.027100961901620892,
+     0.03632093111190704,
+     0.04679219744541703,
+     0.05874189929718549,
+     0.0723460723850709,
+     0.0877281127221345,
+     0.10505039499444506,
+     0.12445818336479052,
+     0.14611501426634707,
+     0.17019537431708984,
+     0.19683598747126965,
+     0.22617295342363677,
+     0.25832415744487736,
+     0.2931895475531818,
+     0.330473338159548,
+     0.36997895200131675,
+     0.411658184837402
+    ]
+   },
+   "unit": "m/s, W, rad",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "P_hover": {
+   "value": 140.22413549045237,
+   "unit": "W",
+   "source": "m2_propulsion",
+   "iteration": 3,
+   "note": "electrical, all rotors + avionics"
+  },
+  "P_hover_gripper": {
+   "value": 184.4380585634178,
+   "unit": "W",
+   "source": "m2_propulsion",
+   "iteration": 3,
+   "note": "with payload and blower"
+  },
+  "P_hover_ideal": {
+   "value": 73.25782965920531,
+   "unit": "W",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "P_hover_momentum": {
+   "value": 140.4346578732231,
+   "unit": "W",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "P_hover_sim": {
+   "value": 133.51292871592972,
+   "unit": "W",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "P_shaft_bemt": {
+   "value": 101.5721917598726,
+   "unit": "W",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "P_shaft_momentum": {
+   "value": 112.70435332185433,
+   "unit": "W",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "Q_blower": {
+   "value": 0.0,
+   "unit": "m^3/s",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "Q_hover": {
+   "value": 0.06310874417331486,
+   "unit": "N m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "Q_max": {
+   "value": 0.20886015856091597,
+   "unit": "N m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "R_g": {
+   "value": 0.04826,
+   "unit": "m",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "SF_drop_frame": {
+   "value": 229.95778820367363,
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3,
+   "note": "arm/plate under the load the legs let through"
+  },
+  "SF_items": {
+   "value": {
+    "arm tube (bending, k_dyn T_max)": 61.00482426391184,
+    "arm tube (torsion, Q_max)": 249.95542682721614,
+    "base plate (clamp couple)": 123.04794866597845,
+    "plate bolt bearing": 15.7753780340998,
+    "clamp bolt (preload)": 113.48893314385617,
+    "clamp (printed, washer bearing)": 62.19887451222521,
+    "tube crush (clamp contact)": 1487.2683794130319,
+    "motor pod (screw bearing)": 98.40037946724945,
+    "canopy (aero suction, membrane)": 2239.2288070982036,
+    "leg fin (3 g landing)": 2.6619364062060114
+   },
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "SF_min": {
+   "value": 2.6619364062060114,
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3,
+   "note": "leg fin (3 g landing)"
+  },
+  "T_hover": {
+   "value": 4.128567654130832,
+   "unit": "N",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "T_hover_payload": {
+   "value": 4.373733904130832,
+   "unit": "N",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "T_max": {
+   "value": 14.634089906932468,
+   "unit": "N",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "V_best_range": {
+   "value": 14.0,
+   "unit": "m/s",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "V_min_power": {
+   "value": 9.135923055122092,
+   "unit": "m/s",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "a_xy_max": {
+   "value": 1.9405935673727726,
+   "unit": "m/s^2",
+   "source": "m6_dynamics",
+   "iteration": 3,
+   "note": "peak horizontal acceleration while carrying the payload (feeds M5)"
+  },
+  "a_z_max": {
+   "value": 1.10219330623334,
+   "unit": "m/s^2",
+   "source": "m6_dynamics",
+   "iteration": 3,
+   "note": "peak upward acceleration while carrying the payload (feeds M5)"
+  },
+  "arm_chord": {
+   "value": 0.025,
+   "unit": "m",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "arm_fairing": {
+   "value": false,
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "tube 32.1 g-eq vs best fairing 79.9 g-eq (n (dT/g + m))"
+  },
+  "arm_tc": {
+   "value": 1.0,
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "avionics_ids": {
+   "value": "matek_h7a3_slim,holybro_m10_gps,matek_elrs_r24_d,holybro_sik_v3_100mw,holybro_pm02_v3",
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "avionics_mass": {
+   "value": 0.0903,
+   "unit": "kg",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "battery_capacity": {
+   "value": 5.2,
+   "unit": "Ah",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "battery_cells": {
+   "value": [
+    4,
+    1
+   ],
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "battery_dims": {
+   "value": [
+    0.133,
+    0.045,
+    0.0335
+   ],
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3,
+   "note": "[L, W, H], longest first, lying flat"
+  },
+  "battery_i_max": {
+   "value": 182.0,
+   "unit": "A",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "battery_id": {
+   "value": "tattu_4s_5200_35c",
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "battery_mass": {
+   "value": 0.4365,
+   "unit": "kg",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "battery_r_pack": {
+   "value": 0.016,
+   "unit": "ohm",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "battery_v_nom": {
+   "value": 14.8,
+   "unit": "V",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "bemt_momentum_agreement": {
+   "value": 0.10959851677021344,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3,
+   "note": "|P_mom(FM seed) - P_BEMT| / P_BEMT"
+  },
+  "blower_id": {
+   "value": "vortex_impeller",
+   "unit": "-",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "blower_mass": {
+   "value": 0.035,
+   "unit": "kg",
+   "source": "m5_gripper",
+   "iteration": 3,
+   "note": "drive + misc_mass; M1 adds the CAD gripper solids to this once M7 has run"
+  },
+  "cad_files": {
+   "value": {
+    "canopy": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/canopy.stl",
+    "arm_tube": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/arm_tube.stl",
+    "motor_pod": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/motor_pod.stl",
+    "arm_clamp": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/arm_clamp.stl",
+    "base_plate": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/base_plate.stl",
+    "top_plate": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/top_plate.stl",
+    "leg_fin": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/leg_fin.stl",
+    "gripper_fairing": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/gripper_fairing.stl",
+    "gripper_disc": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/stl/gripper_disc.stl",
+    "combined": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b_combined.stl",
+    "preview": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b_preview.json",
+    "macro": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b.FCMacro",
+    "params": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/cad_params.json",
+    "step": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b_assembly.step",
+    "fcstd": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b.FCStd",
+    "combined_freecad": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cad/kestrel_b_combined_freecad.stl",
+    "three_view": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/plots/m7_cad/assembly_three_view.png"
+   },
+   "unit": "-",
+   "source": "m7_cad",
+   "iteration": 3
+  },
+  "cad_notes": {
+   "value": [],
+   "unit": "-",
+   "source": "m7_cad",
+   "iteration": 3
+  },
+  "cad_parts": {
+   "value": {
+    "canopy": {
+     "mass": 0.06582702276845251,
+     "volume": 5.1832301392482296e-05,
+     "cg": [
+      -0.02129272446561396,
+      1.4665651637269054e-16,
+      0.014508398062666359
+     ],
+     "count": 1,
+     "members": [
+      "canopy"
+     ],
+     "material": "petg",
+     "source": "freecad"
+    },
+    "arm_tubes": {
+     "mass": 0.12192748864102454,
+     "volume": 7.866289589743519e-05,
+     "cg": [
+      5.919706896055453e-17,
+      3.551824137633272e-17,
+      -6.748358349672762e-19
+     ],
+     "count": 4,
+     "members": [
+      "arm_tube"
+     ],
+     "material": "cf_tube",
+     "source": "freecad"
+    },
+    "motor_pods": {
+     "mass": 0.029958249385527422,
+     "volume": 2.5388346936887647e-05,
+     "cg": [
+      -3.6683072628975554e-17,
+      -9.170768157243888e-18,
+      -0.0019060458758404439
+     ],
+     "count": 4,
+     "members": [
+      "motor_pod"
+     ],
+     "material": "pa_cf",
+     "source": "freecad"
+    },
+    "arm_clamps": {
+     "mass": 0.14145510672404493,
+     "volume": 0.00011987720908817367,
+     "cg": [
+      -5.826728335390632e-18,
+      -3.398924862311202e-18,
+      -5.188663085146907e-20
+     ],
+     "count": 4,
+     "members": [
+      "arm_clamp"
+     ],
+     "material": "pa_cf",
+     "source": "freecad"
+    },
+    "plates": {
+     "mass": 0.04506922075575373,
+     "volume": 2.907691661661531e-05,
+     "cg": [
+      -0.017750640456271744,
+      -3.8757873480855006e-07,
+      4.811275430570166e-18
+     ],
+     "count": 2,
+     "members": [
+      "base_plate",
+      "top_plate"
+     ],
+     "material": "cf_plate",
+     "source": "freecad"
+    },
+    "leg_fins": {
+     "mass": 0.012236741092510958,
+     "volume": 9.635229206701541e-06,
+     "cg": [
+      -0.0023611477612297525,
+      -6.0411288268038856e-18,
+      -0.03718927543197499
+     ],
+     "count": 4,
+     "members": [
+      "leg_fin"
+     ],
+     "material": "petg",
+     "source": "freecad"
+    },
+    "gripper_structure": {
+     "mass": 0.03427561100957672,
+     "volume": 2.8548500224147496e-05,
+     "cg": [
+      1.459320757760019e-17,
+      -5.257004646208985e-18,
+      -0.04589490844633208
+     ],
+     "count": 2,
+     "members": [
+      "gripper_fairing",
+      "gripper_disc"
+     ],
+     "material": "pa_cf,petg",
+     "source": "freecad"
+    }
+   },
+   "unit": "kg, m^3, m",
+   "source": "m7_cad",
+   "iteration": 3,
+   "note": "M1 cad keys; members in cad_parts_detail"
+  },
+  "cad_parts_detail": {
+   "value": {
+    "canopy": {
+     "volume": 5.1832301392482296e-05,
+     "mass": 0.06582702276845251,
+     "mass_each": 0.06582702276845251,
+     "cg": [
+      -0.02129272446561396,
+      1.4665651637269054e-16,
+      0.014508398062666359
+     ],
+     "material": "petg",
+     "count": 1,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 5.1586406892881534e-05,
+     "freecad_vs_mesh": 0.00476665296948009
+    },
+    "arm_tube": {
+     "volume": 7.866289589743519e-05,
+     "mass": 0.12192748864102454,
+     "mass_each": 0.030481872160256135,
+     "cg": [
+      5.919706896055453e-17,
+      3.551824137633272e-17,
+      -6.748358349672762e-19
+     ],
+     "material": "cf_tube",
+     "count": 4,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 7.8536594247243e-05,
+     "freecad_vs_mesh": 0.001608188531763588
+    },
+    "motor_pod": {
+     "volume": 2.5388346936887647e-05,
+     "mass": 0.029958249385527422,
+     "mass_each": 0.0074895623463818554,
+     "cg": [
+      -3.6683072628975554e-17,
+      -9.170768157243888e-18,
+      -0.0019060458758404439
+     ],
+     "material": "pa_cf",
+     "count": 4,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 2.5347583231260853e-05,
+     "freecad_vs_mesh": 0.00160818904330573
+    },
+    "arm_clamp": {
+     "volume": 0.00011987720908817367,
+     "mass": 0.14145510672404493,
+     "mass_each": 0.03536377668101123,
+     "cg": [
+      -5.826728335390632e-18,
+      -3.398924862311202e-18,
+      -5.188663085146907e-20
+     ],
+     "material": "pa_cf",
+     "count": 4,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 0.00011981478757050598,
+     "freecad_vs_mesh": 0.0005209834189370266
+    },
+    "base_plate": {
+     "volume": 1.4538458308307655e-05,
+     "mass": 0.022534610377876865,
+     "mass_each": 0.022534610377876865,
+     "cg": [
+      -0.017750640456271744,
+      -3.8757873480905045e-07,
+      -0.012999999999999996
+     ],
+     "material": "cf_plate",
+     "count": 1,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 1.450356889304321e-05,
+     "freecad_vs_mesh": 0.0024055744845794536
+    },
+    "top_plate": {
+     "volume": 1.4538458308307655e-05,
+     "mass": 0.022534610377876865,
+     "mass_each": 0.022534610377876865,
+     "cg": [
+      -0.017750640456271744,
+      -3.8757873480804957e-07,
+      0.013000000000000006
+     ],
+     "material": "cf_plate",
+     "count": 1,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 1.45035688930432e-05,
+     "freecad_vs_mesh": 0.0024055744845801197
+    },
+    "leg_fin": {
+     "volume": 9.635229206701541e-06,
+     "mass": 0.012236741092510958,
+     "mass_each": 0.0030591852731277395,
+     "cg": [
+      -0.0023611477612297525,
+      -6.041128826803885e-18,
+      -0.03718927543197499
+     ],
+     "material": "petg",
+     "count": 4,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 9.635229190086655e-06,
+     "freecad_vs_mesh": 1.7243892980189912e-09
+    },
+    "gripper_fairing": {
+     "volume": 6.5375638342518904e-06,
+     "mass": 0.0083027060694999,
+     "mass_each": 0.0083027060694999,
+     "cg": [
+      6.371617684703921e-17,
+      -2.1706246425869177e-17,
+      -0.033039016756794555
+     ],
+     "material": "petg",
+     "count": 1,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 6.5270670762296e-06,
+     "freecad_vs_mesh": 0.0016081890839634294
+    },
+    "gripper_disc": {
+     "volume": 2.2010936389895606e-05,
+     "mass": 0.025972904940076817,
+     "mass_each": 0.025972904940076817,
+     "cg": [
+      -1.1098328041439632e-18,
+      1.2912539896962925e-21,
+      -0.05000452538004889
+     ],
+     "material": "pa_cf",
+     "count": 1,
+     "watertight": true,
+     "source": "freecad",
+     "volume_mesh": 2.1975692405051242e-05,
+     "freecad_vs_mesh": 0.001603771303072321
+    }
+   },
+   "unit": "kg, m^3, m",
+   "source": "m7_cad",
+   "iteration": 3
+  },
+  "campbell_ok": {
+   "value": true,
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "canopy_S_wet": {
+   "value": 0.0720545330996557,
+   "unit": "m^2",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "canopy_candidates": {
+   "value": [
+    {
+     "L": 0.2630356028840658,
+     "W": 0.11097323274127702,
+     "H": 0.13124051909694814,
+     "x_max_frac": 0.3159269835367005,
+     "n_nose": 2.5509960385564527,
+     "n_tail": 1.2812897592505694,
+     "t_shell": 0.0008,
+     "x_center": 0.0,
+     "z_center": 0.01675,
+     "incidence_deg": 0.0,
+     "objective": 9.738783335860541,
+     "CD": 0.08491163760758906,
+     "mass": 0.0732074056292502,
+     "fineness": 2.179573140710354
+    },
+    {
+     "L": 0.26400228899002937,
+     "W": 0.11100318980015139,
+     "H": 0.13121287119485764,
+     "x_max_frac": 0.31851915947318477,
+     "n_nose": 2.4892472884295453,
+     "n_tail": 1.281383874670932,
+     "t_shell": 0.0008,
+     "x_center": 0.0,
+     "z_center": 0.0,
+     "incidence_deg": 0.0,
+     "objective": 9.739264283548321,
+     "CD": 0.08448103838439475,
+     "mass": 0.07323512902042754,
+     "fineness": 2.187518545043559
+    },
+    {
+     "L": 0.2669891709637717,
+     "W": 0.11171743783087575,
+     "H": 0.13088640937339804,
+     "x_max_frac": 0.3280402029933304,
+     "n_nose": 2.2995314651946717,
+     "n_tail": 1.2810251797395675,
+     "t_shell": 0.0008,
+     "x_center": 0.0,
+     "z_center": 0.0,
+     "incidence_deg": 0.0,
+     "objective": 9.74873876333916,
+     "CD": 0.08312417859645674,
+     "mass": 0.073368770405702,
+     "fineness": 2.2079329793311553
+    }
+   ],
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "canopy_params": {
+   "value": {
+    "L": 0.2630356028840658,
+    "W": 0.11097323274127702,
+    "H": 0.13124051909694814,
+    "x_max_frac": 0.3159269835367005,
+    "n_nose": 2.5509960385564527,
+    "n_tail": 1.2812897592505694,
+    "t_shell": 0.0008,
+    "x_center": 0.0,
+    "z_center": 0.01675,
+    "incidence_deg": 6.0189442693639315
+   },
+   "unit": "m",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "incidence_deg > 0: canopy nose raised relative to body x"
+  },
+  "canopy_tail_limit_deg": {
+   "value": 25.0,
+   "unit": "deg",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "canopy_volume": {
+   "value": 0.001550830059997282,
+   "unit": "m^3",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "cfd_cases": {
+   "value": [
+    "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cfd_results/case1_canopy_arms_cruise/coarse",
+    "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cfd_results/case2_arm_in_downwash/coarse"
+   ],
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "cfd_report": {
+   "value": {
+    "ran": true,
+    "V": 10.0,
+    "case1": {
+     "ran": true,
+     "CD": 1.4783001916290508,
+     "force": [
+      -1.0357257760952128,
+      -0.0010678667233587288,
+      0.11644279568294731
+     ],
+     "reason": "ok",
+     "case_dir": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cfd_results/case1_canopy_arms_cruise/coarse",
+     "seconds": 118.6,
+     "groups": {
+      "canopy": [
+       -0.22220829287516625,
+       -0.0005450621240191165,
+       0.28707707805465066
+      ],
+      "arms": [
+       -0.42822420541554507,
+       -0.00010752025458304283,
+       0.012465062459106193
+      ],
+      "pods": [
+       -0.19508664540795523,
+       -0.0002533301654416268,
+       -0.13176255749687893
+      ],
+      "motors": [
+       -0.11817589839271606,
+       -0.0002791479923398862,
+       0.16223635043134985
+      ],
+      "legs": [
+       -0.019649610146156266,
+       7.928496010912681e-05,
+       -0.0018087877357666066
+      ],
+      "gripper": [
+       -0.052381123857674,
+       3.79088529158167e-05,
+       -0.21176435002951383
+      ]
+     },
+     "converged": false,
+     "iterations": 500,
+     "cells": 111340,
+     "mesh_ok": true,
+     "times_averaged": [
+      320.0,
+      340.0,
+      360.0,
+      380.0,
+      400.0,
+      420.0,
+      440.0,
+      460.0,
+      480.0,
+      500.0
+     ],
+     "groups_detail": {
+      "canopy": {
+       "pressure": [
+        -0.21138610391311446,
+        -0.0005489116557901907,
+        0.2857420959938148
+       ],
+       "viscous": [
+        -0.01082218896205175,
+        3.849531771074321e-06,
+        0.0013349820608358227
+       ],
+       "total": [
+        -0.22220829287516625,
+        -0.0005450621240191165,
+        0.28707707805465066
+       ],
+       "area": 0.06295676300257123
+      },
+      "arms": {
+       "pressure": [
+        -0.41345343176174654,
+        -0.00010939390099560702,
+        0.012554440108938154
+       ],
+       "viscous": [
+        -0.014770773653798603,
+        1.8736464125641495e-06,
+        -8.937764983196232e-05
+       ],
+       "total": [
+        -0.42822420541554507,
+        -0.00010752025458304283,
+        0.012465062459106193
+       ],
+       "area": 0.05858297085258896
+      },
+      "pods": {
+       "pressure": [
+        -0.19091079766576602,
+        -0.0002554512134492613,
+        -0.13062519864271266
+       ],
+       "viscous": [
+        -0.004175847742189172,
+        2.1210480076346114e-06,
+        -0.0011373588541662633
+       ],
+       "total": [
+        -0.19508664540795523,
+        -0.0002533301654416268,
+        -0.13176255749687893
+       ],
+       "area": 0.018814777255759006
+      },
+      "motors": {
+       "pressure": [
+        -0.11428075238513888,
+        -0.0002763880077905493,
+        0.16143167813968073
+       ],
+       "viscous": [
+        -0.003895146007577133,
+        -2.7599845493368917e-06,
+        0.000804672291669106
+       ],
+       "total": [
+        -0.11817589839271606,
+        -0.0002791479923398862,
+        0.16223635043134985
+       ],
+       "area": 0.015693062583799773
+      },
+      "legs": {
+       "pressure": [
+        -0.01673053915231534,
+        7.942735705756018e-05,
+        -0.0014066291982750803
+       ],
+       "viscous": [
+        -0.002919070993840925,
+        -1.4239694843336003e-07,
+        -0.00040215853749152607
+       ],
+       "total": [
+        -0.019649610146156266,
+        7.928496010912681e-05,
+        -0.0018087877357666066
+       ],
+       "area": 0.008135779563440597
+      },
+      "gripper": {
+       "pressure": [
+        -0.05162970514064373,
+        2.3014337004170013e-05,
+        -0.21155678818061047
+       ],
+       "viscous": [
+        -0.000751418717030277,
+        1.4894515911646703e-05,
+        -0.00020756184890337242
+       ],
+       "total": [
+        -0.052381123857674,
+        3.79088529158167e-05,
+        -0.21176435002951383
+       ],
+       "area": 0.01238365024522485
+      }
+     },
+     "CD_history": [
+      1.5203891904174187,
+      1.4686837347694819,
+      1.4438953703980588,
+      1.5114059919606904,
+      1.4509523283154546,
+      1.4900138997710421,
+      1.4810469080001216,
+      1.4360741842835278,
+      1.5201592660624175,
+      1.4603810423122943
+     ],
+     "CD_unsteadiness": 0.02017215272882854,
+     "CD_by_patch": {
+      "canopy": 0.3171597825607508,
+      "arms": 0.6112080432261092,
+      "pods": 0.2784488249178584,
+      "motors": 0.16867346287211404,
+      "legs": 0.028046055350686383,
+      "gripper": 0.07476402270153218
+     },
+     "CD_viscous_share": 0.036046651476843966,
+     "CdA": 0.016909808589309596
+    },
+    "case2": {
+     "ran": true,
+     "CD": 1.2195277395511186,
+     "force": [
+      -1.3162727877632022e-05,
+      1.709407429761881e-06,
+      -0.008051284144306056
+     ],
+     "reason": "ok",
+     "case_dir": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/cfd_results/case2_arm_in_downwash/coarse",
+     "seconds": 137.5,
+     "groups": {
+      "arm": [
+       -1.3162727877632022e-05,
+       1.709407429761881e-06,
+       -0.008051284144306056
+      ]
+     },
+     "converged": false,
+     "iterations": 2000,
+     "cells": 47658,
+     "mesh_ok": true,
+     "times_averaged": [
+      1280.0,
+      1360.0,
+      1440.0,
+      1520.0,
+      1600.0,
+      1680.0,
+      1760.0,
+      1840.0,
+      1920.0,
+      2000.0
+     ],
+     "groups_detail": {
+      "arm": {
+       "pressure": [
+        -1.2057608488249931e-05,
+        -3.6822052508385146e-10,
+        -0.007857217916076471
+       ],
+       "viscous": [
+        -1.105119389381984e-06,
+        1.7097756502869647e-06,
+        -0.00019406622822958522
+       ],
+       "total": [
+        -1.3162727877632022e-05,
+        1.709407429761881e-06,
+        -0.008051284144306056
+       ],
+       "area": 0.0009811546532257646
+      }
+     },
+     "CD_history": [
+      1.1247896517094815,
+      1.2610530404135092,
+      1.2414624910072205,
+      1.2537440635857118,
+      1.181444366014724,
+      1.2369430547676517,
+      1.193175692620028,
+      1.2888789391756164,
+      1.128603003400078,
+      1.2851830928171675
+     ],
+     "CD_unsteadiness": 0.046521046632066104,
+     "CD_by_patch": {
+      "arm": 1.2195277395511186
+     },
+     "CD_viscous_share": 0.02410376093443811,
+     "CdA": 0.00038110241860972465,
+     "force_per_m": 0.6441027315444844,
+     "force_arm": 0.10634136097799438
+    },
+    "level": "coarse",
+    "D_model": 1.1947578827460834,
+    "D_cfd": 1.0357257760952128,
+    "reason": "ok",
+    "arm_download_cfd": 0.10634136097799438,
+    "arm_download_model": 0.07858929163806165,
+    "note": "coarse mesh only; mesh independence (< 3 %) not verified; case 1 residuals did not reach the target"
+   },
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "OpenFOAM simpleFoam k-omega SST, rotors not modelled in case 1"
+  },
+  "cg_below_rotor": {
+   "value": 0.02817558420548166,
+   "unit": "m",
+   "source": "m1_mass",
+   "iteration": 3,
+   "note": "positive = CG below the rotor plane"
+  },
+  "cg_offset_xy": {
+   "value": 7.712639090324709e-18,
+   "unit": "m",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "clamp_params": {
+   "value": {
+    "bolt_d": 0.003,
+    "wall": 0.0025,
+    "length": 0.045000000000000005,
+    "preload": 21.274321055953163,
+    "n_bolts": 4,
+    "mu": 0.25
+   },
+   "unit": "m, N",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "controller_comparison": {
+   "value": {
+    "step_x_1m": {
+     "PID (Euler att.)": {
+      "rise_s": 0.7300000000000001,
+      "overshoot_pct": 0.0,
+      "settling_s": 2.4899999999999998,
+      "tilt_max_deg": 28.336224392878165,
+      "effort_N2s": 2.8396574586011663
+     },
+     "PID (SO(3) att.)": {
+      "rise_s": 0.7300000000000001,
+      "overshoot_pct": 0.0,
+      "settling_s": 2.4899999999999998,
+      "tilt_max_deg": 28.33308169517912,
+      "effort_N2s": 2.8368133554078154
+     },
+     "LQR": {
+      "rise_s": 0.84,
+      "overshoot_pct": 0.4373440791486827,
+      "settling_s": 1.44,
+      "tilt_max_deg": 27.79768608426466,
+      "effort_N2s": 5.609781026439106
+     }
+    },
+    "large_tilt": {
+     "PID (Euler att.)": {
+      "recovery_to_5deg_s": 3.56,
+      "altitude_loss_m": 0.8985929843802216,
+      "final_pos_err_m": 0.18532426091807616,
+      "max_rate_deg_s": 223.69535058885
+     },
+     "PID (SO(3) att.)": {
+      "recovery_to_5deg_s": 2.37,
+      "altitude_loss_m": 1.3034626590431042,
+      "final_pos_err_m": 0.013003627441320309,
+      "max_rate_deg_s": 222.6689119458422
+     },
+     "LQR": {
+      "recovery_to_5deg_s": null,
+      "altitude_loss_m": 3.0893837073431136,
+      "final_pos_err_m": 3.7848213106989856,
+      "max_rate_deg_s": 2612.7638286943366
+     }
+    }
+   },
+   "unit": "s, %, deg, N^2 s, m",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "cross_checks": {
+   "value": [
+    {
+     "check": "Hover shaft power: momentum (FM seed) vs BEMT",
+     "a": "momentum",
+     "b": "BEMT",
+     "value_a": 112.70435332185433,
+     "value_b": 101.5721917598726,
+     "error": 0.10959851677021344,
+     "tolerance": 0.15,
+     "kind": "rel",
+     "status": "pass",
+     "note": "Phase 2 gate"
+    },
+    {
+     "check": "Arm tip deflection: beam vs FEA (CalculiX)",
+     "a": "FEA",
+     "b": "beam",
+     "value_a": 0.0001473682,
+     "value_b": 0.00014236125290023531,
+     "error": 0.03517071532991835,
+     "tolerance": 0.15,
+     "kind": "rel",
+     "status": "pass",
+     "note": ""
+    },
+    {
+     "check": "Arm first mode: Rayleigh vs FEA (CalculiX)",
+     "a": "FEA",
+     "b": "Rayleigh",
+     "value_a": 174.3467,
+     "value_b": 168.5906065207093,
+     "error": 0.03414243295093459,
+     "tolerance": 0.15,
+     "kind": "rel",
+     "status": "pass",
+     "note": ""
+    },
+    {
+     "check": "Body drag at 10 m/s: build-up vs CFD (OpenFOAM)",
+     "a": "CFD",
+     "b": "build-up",
+     "value_a": 1.0357257760952128,
+     "value_b": 1.1947578827460834,
+     "error": 0.1331082296651974,
+     "tolerance": 0.25,
+     "kind": "rel",
+     "status": "pass",
+     "note": "rotors not modelled; coarse mesh, mesh independence (< 3 %) not verified; residuals did not reach the target; C_D scatter 2.0%"
+    },
+    {
+     "check": "Arm download in the rotor slipstream: strip model vs CFD case 2",
+     "a": "CFD",
+     "b": "strip model",
+     "value_a": 0.10634136097799438,
+     "value_b": 0.07858929163806165,
+     "error": 0.3531278722773485,
+     "tolerance": 0.25,
+     "kind": "rel",
+     "status": "fail",
+     "note": "2-D section, steady RANS averaged over the last writes; coarse mesh, mesh independence (< 3 %) not verified; residuals did not reach the target; C_D scatter 4.7%"
+    },
+    {
+     "check": "Structure mass: CAD solids vs sizing estimates (total)",
+     "a": "CAD",
+     "b": "M3/M4/M5",
+     "value_a": 0.4507494403768908,
+     "value_b": 0.43422182782347374,
+     "error": 0.03806260186472272,
+     "tolerance": 0.05,
+     "kind": "rel",
+     "status": "pass",
+     "note": "CAD/sizing per group: canopy 66/73 g, arm_tubes 122/118 g, plates 45/43 g, leg_fins 12/12 g, arm_clamps 141/59 g, motor_pods 30/84 g, gripper_structure 34/44 g"
+    },
+    {
+     "check": "Worst part group: arm clamps, CAD vs sizing estimate",
+     "a": "CAD",
+     "b": "sizing",
+     "value_a": 0.14145510672404493,
+     "value_b": 0.05861910672404497,
+     "error": 1.4131228643581748,
+     "tolerance": 0.25,
+     "kind": "rel",
+     "status": "fail",
+     "note": "the design uses the CAD mass (M1 after M7)"
+    },
+    {
+     "check": "Hover throttle: 6-DOF simulation vs M2 operating point",
+     "a": "M6",
+     "b": "M2",
+     "value_a": 0.5176398838737679,
+     "value_b": 0.49096076552924134,
+     "error": 0.026679118344526576,
+     "tolerance": 0.03,
+     "kind": "abs",
+     "status": "pass",
+     "note": ""
+    },
+    {
+     "check": "Hover power: 6-DOF simulation vs M2",
+     "a": "M6",
+     "b": "M2",
+     "value_a": 133.51292871592972,
+     "value_b": 140.22413549045237,
+     "error": 0.04786056801883158,
+     "tolerance": 0.1,
+     "kind": "rel",
+     "status": "pass",
+     "note": ""
+    },
+    {
+     "check": "Endurance: battery model (Peukert, sag) vs 0.8 C V / P",
+     "a": "model",
+     "b": "formula",
+     "value_a": 1517.2691581667161,
+     "value_b": 1580.6465785990988,
+     "error": 0.040095883096494,
+     "tolerance": 0.15,
+     "kind": "rel",
+     "status": "pass",
+     "note": "different fidelity, informative"
+    }
+   ],
+   "unit": "-",
+   "source": "m8_verify",
+   "iteration": 3
+  },
+  "delta_tip": {
+   "value": 0.00014236125290023531,
+   "unit": "m",
+   "source": "m4_structure",
+   "iteration": 3,
+   "note": "k_dyn T_max at the tip, beam theory"
+  },
+  "design_closed": {
+   "value": false,
+   "unit": "-",
+   "source": "m8_verify",
+   "iteration": 3
+  },
+  "downwash_ratio": {
+   "value": 0.000200603536786414,
+   "unit": "-",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "dp_blower": {
+   "value": 0.0,
+   "unit": "Pa",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "drag_breakdown_cruise": {
+   "value": {
+    "canopy": 0.062465276586961896,
+    "arms": 0.557188379505812,
+    "motor_pods": 0.44159192,
+    "leg_fins": 0.00832888290330947,
+    "gripper": 0.12518342375000005,
+    "rotor_H": 0.5434700827400821
+   },
+   "unit": "N",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "drop_ok": {
+   "value": true,
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "dz_cg_payload": {
+   "value": -0.004097789615486467,
+   "unit": "m",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "esc_id": {
+   "value": "hobbywing_xrotor_40a",
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "esc_mass": {
+   "value": 0.0185,
+   "unit": "kg",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "eta_motor_hover": {
+   "value": 0.7980240374693075,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "f1_arm": {
+   "value": 168.5906065207093,
+   "unit": "Hz",
+   "source": "m4_structure",
+   "iteration": 3,
+   "note": "tip-mass corrected"
+  },
+  "f1_ratio": {
+   "value": 1.4297340790260102,
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "f_rotor_max": {
+   "value": 117.91745681515802,
+   "unit": "Hz",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "fairing_options": {
+   "value": [
+    {
+     "kind": "tube",
+     "chord": 0.025,
+     "tc": 1.0,
+     "thickness": 0.025,
+     "cd_t": 1.1,
+     "dT": 0.07858929163806165,
+     "loss_frac": 0.019035485965557392,
+     "mass": 0.0,
+     "objective": 0.03205550993991288
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.10640000000000001,
+     "tc": 0.25,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.12529166791624183,
+     "dT": 0.009524331608353434,
+     "loss_frac": 0.0023069336404900327,
+     "mass": 0.032486646827193176,
+     "objective": 0.13383143345229917
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.09672727272727273,
+     "tc": 0.275,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.12672132496564223,
+     "dT": 0.009633010246375973,
+     "loss_frac": 0.002333257210097473,
+     "mass": 0.029821874543234237,
+     "objective": 0.12321667286414179
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.08866666666666667,
+     "tc": 0.3,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.13024123123622885,
+     "dT": 0.009900583941490335,
+     "loss_frac": 0.002398067506919578,
+     "mass": 0.027613860128248856,
+     "objective": 0.11449375489823008
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.08184615384615385,
+     "tc": 0.325,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.1358313022257699,
+     "dT": 0.010325525924497673,
+     "loss_frac": 0.002500994724929961,
+     "mass": 0.025756514562602806,
+     "objective": 0.1072377007275049
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.07600000000000001,
+     "tc": 0.35,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.1435201036860908,
+     "dT": 0.010910007686108858,
+     "loss_frac": 0.0026425648312176425,
+     "mass": 0.024174131379824635,
+     "objective": 0.10114657020779415
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.07093333333333333,
+     "tc": 0.375,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.15336972898028225,
+     "dT": 0.011658749394796285,
+     "loss_frac": 0.0028239211202294684,
+     "mass": 0.02281124686487302,
+     "objective": 0.09600043377186024
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.0665,
+     "tc": 0.4,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.1654661803771994,
+     "dT": 0.012578288708979481,
+     "loss_frac": 0.003046647109293291,
+     "mass": 0.02162630537310418,
+     "objective": 0.09163573546364216
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.06258823529411764,
+     "tc": 0.42500000000000004,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.1799130367886137,
+     "dT": 0.01367649941563685,
+     "loss_frac": 0.0033126499457875784,
+     "mass": 0.02058756226919393,
+     "objective": 0.08792870835313894
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.059111111111111114,
+     "tc": 0.45,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.1968271584943205,
+     "dT": 0.014962264915198191,
+     "loss_frac": 0.0036240813203648778,
+     "mass": 0.019670353851477567,
+     "objective": 0.08478432105266964
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.05600000000000001,
+     "tc": 0.475,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.216335695905947,
+     "dT": 0.016445250835910107,
+     "loss_frac": 0.003983282390796197,
+     "mass": 0.018855230333716628,
+     "objective": 0.08212871689641306
+    },
+    {
+     "kind": "fairing",
+     "chord": 0.053200000000000004,
+     "tc": 0.5,
+     "thickness": 0.026600000000000002,
+     "cd_t": 0.2385739571239712,
+     "dT": 0.018135742931324153,
+     "loss_frac": 0.004392744518350926,
+     "mass": 0.01812664960660489,
+     "objective": 0.079903922867008
+    }
+   ],
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "fea_report": {
+   "value": {
+    "ran": true,
+    "delta_tip": 0.0001473682,
+    "sigma_max": 10891560.0,
+    "sigma_vm_max": 9954151.429817418,
+    "f1": 174.3467,
+    "freqs": [
+     174.3467,
+     174.3709,
+     2327.788,
+     3297.007,
+     3315.236,
+     5350.603
+    ],
+    "reason": "ok",
+    "m_tip": 0.1186896566843343,
+    "F": 21.951134860398703,
+    "Q": 0.20886015856091597,
+    "mesh": [
+     32,
+     2,
+     48
+    ],
+    "files": {
+     "static": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/fea_results/arm/arm_static.inp",
+     "modal": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/fea_results/arm/arm_modal.inp"
+    },
+    "u_tip": [
+     2.376758e-18,
+     1.422385e-15,
+     0.0001473682
+    ],
+    "seconds": 2.4,
+    "delta_ratio": 1.0351707153299183,
+    "f1_ratio": 1.0341424329509346
+   },
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "flight_logs": {
+   "value": {
+    "hover": "outputs/logs/m6_hover.csv",
+    "wind": "outputs/logs/m6_wind.csv",
+    "cruise": "outputs/logs/m6_cruise.csv",
+    "pickup": "outputs/logs/m6_pickup.csv",
+    "release": "outputs/logs/m6_release.csv",
+    "motor70": "outputs/logs/m6_motor70.csv",
+    "mission": "outputs/logs/m6_mission.csv"
+   },
+   "unit": "path",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "freecad_ran": {
+   "value": true,
+   "unit": "-",
+   "source": "m7_cad",
+   "iteration": 3
+  },
+  "gripper_compare": {
+   "value": {
+    "bernoulli": {
+     "F": 2.633505630302719,
+     "P": 42.0,
+     "ok": true,
+     "lift_per_watt": 0.0627025150072076
+    },
+    "vortex": {
+     "F": 5.001102455791985,
+     "P": 33.806301419520004,
+     "ok": true,
+     "lift_per_watt": 0.14793403140233236
+    }
+   },
+   "unit": "N, W",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "gripper_designs": {
+   "value": [
+    {
+     "blower_id": "delta_bfb0512hh",
+     "r0": 0.003,
+     "F_peak": 0.05566049558006552,
+     "h_peak": 0.0016329403151290572,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 3.84,
+     "m_blower": 0.028,
+     "score": 7.337303641804536
+    },
+    {
+     "blower_id": "delta_bfb0512hh",
+     "r0": 0.005,
+     "F_peak": 0.11323145345149663,
+     "h_peak": 0.0014970436459061948,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 3.84,
+     "m_blower": 0.028,
+     "score": 7.337303641804536
+    },
+    {
+     "blower_id": "delta_bfb0512hh",
+     "r0": 0.007,
+     "F_peak": 0.1344582147564985,
+     "h_peak": 0.0013724565784702222,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 3.84,
+     "m_blower": 0.028,
+     "score": 7.337303641804536
+    },
+    {
+     "blower_id": "delta_bfb0512hh",
+     "r0": 0.009000000000000001,
+     "F_peak": 0.13829536425419797,
+     "h_peak": 0.001333275801415091,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 3.84,
+     "m_blower": 0.028,
+     "score": 7.337303641804536
+    },
+    {
+     "blower_id": "delta_bfb0512hh",
+     "r0": 0.011,
+     "F_peak": 0.13332756043211827,
+     "h_peak": 0.001295213553947508,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 3.84,
+     "m_blower": 0.028,
+     "score": 7.337303641804536
+    },
+    {
+     "blower_id": "delta_bfb0512hh",
+     "r0": 0.013000000000000001,
+     "F_peak": 0.1236905110899118,
+     "h_peak": 0.0012582379043771838,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 3.84,
+     "m_blower": 0.028,
+     "score": 7.337303641804536
+    },
+    {
+     "blower_id": "delta_bfb0512hh",
+     "r0": 0.015,
+     "F_peak": 0.11056337733111632,
+     "h_peak": 0.001222317832597086,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 3.84,
+     "m_blower": 0.028,
+     "score": 7.337303641804536
+    },
+    {
+     "blower_id": "delta_bfb0712hh_awph",
+     "r0": 0.003,
+     "F_peak": 0.07722891059049045,
+     "h_peak": 0.0016809272885395857,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 5.04,
+     "m_blower": 0.09,
+     "score": 16.281333134371724
+    },
+    {
+     "blower_id": "delta_bfb0712hh_awph",
+     "r0": 0.005,
+     "F_peak": 0.1848280818287661,
+     "h_peak": 0.001730324447978206,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 5.04,
+     "m_blower": 0.09,
+     "score": 16.281333134371724
+    },
+    {
+     "blower_id": "delta_bfb0712hh_awph",
+     "r0": 0.007,
+     "F_peak": 0.2645444191892642,
+     "h_peak": 0.0016809272885395857,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 5.04,
+     "m_blower": 0.09,
+     "score": 16.281333134371724
+    },
+    {
+     "blower_id": "delta_bfb0712hh_awph",
+     "r0": 0.009000000000000001,
+     "F_peak": 0.3149071923277229,
+     "h_peak": 0.0015863232698723536,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 5.04,
+     "m_blower": 0.09,
+     "score": 16.281333134371724
+    },
+    {
+     "blower_id": "delta_bfb0712hh_awph",
+     "r0": 0.011,
+     "F_peak": 0.3419144351693849,
+     "h_peak": 0.0015410370441736774,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 5.04,
+     "m_blower": 0.09,
+     "score": 16.281333134371724
+    },
+    {
+     "blower_id": "delta_bfb0712hh_awph",
+     "r0": 0.013000000000000001,
+     "F_peak": 0.35180808100581495,
+     "h_peak": 0.0014970436459061948,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 5.04,
+     "m_blower": 0.09,
+     "score": 16.281333134371724
+    },
+    {
+     "blower_id": "delta_bfb0712hh_awph",
+     "r0": 0.015,
+     "F_peak": 0.3496891816848129,
+     "h_peak": 0.0014543061675391705,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 5.04,
+     "m_blower": 0.09,
+     "score": 16.281333134371724
+    },
+    {
+     "blower_id": "delta_bfb1012vh",
+     "r0": 0.003,
+     "F_peak": 0.2075370014676854,
+     "h_peak": 0.0015410370441736774,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 32.4,
+     "m_blower": 0.16,
+     "score": 52.38459223888306
+    },
+    {
+     "blower_id": "delta_bfb1012vh",
+     "r0": 0.005,
+     "F_peak": 0.5001149610859319,
+     "h_peak": 0.0016329403151290572,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 32.4,
+     "m_blower": 0.16,
+     "score": 52.38459223888306
+    },
+    {
+     "blower_id": "delta_bfb1012vh",
+     "r0": 0.007,
+     "F_peak": 0.7473243820158132,
+     "h_peak": 0.0015410370441736774,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 32.4,
+     "m_blower": 0.16,
+     "score": 52.38459223888306
+    },
+    {
+     "blower_id": "delta_bfb1012vh",
+     "r0": 0.009000000000000001,
+     "F_peak": 0.9180078970189326,
+     "h_peak": 0.0014543061675391705,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 32.4,
+     "m_blower": 0.16,
+     "score": 52.38459223888306
+    },
+    {
+     "blower_id": "delta_bfb1012vh",
+     "r0": 0.011,
+     "F_peak": 1.0252862998894554,
+     "h_peak": 0.0013724565784702222,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 32.4,
+     "m_blower": 0.16,
+     "score": 52.38459223888306
+    },
+    {
+     "blower_id": "delta_bfb1012vh",
+     "r0": 0.013000000000000001,
+     "F_peak": 1.0812670127024968,
+     "h_peak": 0.001333275801415091,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 32.4,
+     "m_blower": 0.16,
+     "score": 52.38459223888306
+    },
+    {
+     "blower_id": "delta_bfb1012vh",
+     "r0": 0.015,
+     "F_peak": 1.0979238630400185,
+     "h_peak": 0.001295213553947508,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 32.4,
+     "m_blower": 0.16,
+     "score": 52.38459223888306
+    },
+    {
+     "blower_id": "delta_bfb1012uh_ba40zyd",
+     "r0": 0.003,
+     "F_peak": 0.5300245003986279,
+     "h_peak": 0.0013724565784702222,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 44.73,
+     "m_blower": 0.175,
+     "score": 66.58814776127835
+    },
+    {
+     "blower_id": "delta_bfb1012uh_ba40zyd",
+     "r0": 0.005,
+     "F_peak": 1.1913649590170128,
+     "h_peak": 0.0013724565784702222,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 44.73,
+     "m_blower": 0.175,
+     "score": 66.58814776127835
+    },
+    {
+     "blower_id": "delta_bfb1012uh_ba40zyd",
+     "r0": 0.007,
+     "F_peak": 1.7462013321204986,
+     "h_peak": 0.001333275801415091,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 44.73,
+     "m_blower": 0.175,
+     "score": 66.58814776127835
+    },
+    {
+     "blower_id": "delta_bfb1012uh_ba40zyd",
+     "r0": 0.009000000000000001,
+     "F_peak": 2.1519682477656463,
+     "h_peak": 0.0012582379043771838,
+     "h_star": 0.0008347748166212086,
+     "mach": 0.20114332885875366,
+     "ok": false,
+     "P": 44.73,
+     "m_blower": 0.175,
+     "score": 66.58814776127835
+    },
+    {
+     "blower_id": "delta_bfb1012uh_ba40zyd",
+     "r0": 0.011,
+     "F_peak": 2.4172246704403646,
+     "h_peak": 0.0011874232040596363,
+     "h_star": 0.00074803770188566,
+     "mach": 0.18362752015645983,
+     "ok": true,
+     "P": 44.73,
+     "m_blower": 0.175,
+     "score": 66.58814776127835
+    },
+    {
+     "blower_id": "delta_bfb1012uh_ba40zyd",
+     "r0": 0.013000000000000001,
+     "F_peak": 2.5641279698507957,
+     "h_peak": 0.001120594015356084,
+     "h_star": 0.0007086932958731936,
+     "mach": 0.17023038533684356,
+     "ok": true,
+     "P": 44.73,
+     "m_blower": 0.175,
+     "score": 66.58814776127835
+    },
+    {
+     "blower_id": "delta_bfb1012uh_ba40zyd",
+     "r0": 0.015,
+     "F_peak": 2.6190585051886988,
+     "h_peak": 0.0010886033899521683,
+     "h_star": 0.0006888582848448515,
+     "mach": 0.15966311102161662,
+     "ok": true,
+     "P": 44.73,
+     "m_blower": 0.175,
+     "score": 66.58814776127835
+    },
+    {
+     "blower_id": "sunon_ef50151bx",
+     "r0": 0.003,
+     "F_peak": 0.05511845387794061,
+     "h_peak": 0.0016329403151290572,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 1.8,
+     "m_blower": 0.031,
+     "score": 5.672014746283594
+    },
+    {
+     "blower_id": "sunon_ef50151bx",
+     "r0": 0.005,
+     "F_peak": 0.11533191581176716,
+     "h_peak": 0.0015863232698723536,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 1.8,
+     "m_blower": 0.031,
+     "score": 5.672014746283594
+    },
+    {
+     "blower_id": "sunon_ef50151bx",
+     "r0": 0.007,
+     "F_peak": 0.14127134923277843,
+     "h_peak": 0.0013724565784702222,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 1.8,
+     "m_blower": 0.031,
+     "score": 5.672014746283594
+    },
+    {
+     "blower_id": "sunon_ef50151bx",
+     "r0": 0.009000000000000001,
+     "F_peak": 0.1473556006290463,
+     "h_peak": 0.001333275801415091,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 1.8,
+     "m_blower": 0.031,
+     "score": 5.672014746283594
+    },
+    {
+     "blower_id": "sunon_ef50151bx",
+     "r0": 0.011,
+     "F_peak": 0.14364469344005745,
+     "h_peak": 0.001295213553947508,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 1.8,
+     "m_blower": 0.031,
+     "score": 5.672014746283594
+    },
+    {
+     "blower_id": "sunon_ef50151bx",
+     "r0": 0.013000000000000001,
+     "F_peak": 0.13484646090441416,
+     "h_peak": 0.001295213553947508,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 1.8,
+     "m_blower": 0.031,
+     "score": 5.672014746283594
+    },
+    {
+     "blower_id": "sunon_ef50151bx",
+     "r0": 0.015,
+     "F_peak": 0.12346060488516339,
+     "h_peak": 0.001295213553947508,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 1.8,
+     "m_blower": 0.031,
+     "score": 5.672014746283594
+    },
+    {
+     "blower_id": "sunon_pf97331bx",
+     "r0": 0.003,
+     "F_peak": 0.6156883386005069,
+     "h_peak": 0.0013724565784702222,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 42.0,
+     "m_blower": 0.184,
+     "score": 64.98228107471553
+    },
+    {
+     "blower_id": "sunon_pf97331bx",
+     "r0": 0.005,
+     "F_peak": 1.4192174655534266,
+     "h_peak": 0.001412788755175009,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 42.0,
+     "m_blower": 0.184,
+     "score": 64.98228107471553
+    },
+    {
+     "blower_id": "sunon_pf97331bx",
+     "r0": 0.007,
+     "F_peak": 2.1250202924272346,
+     "h_peak": 0.001295213553947508,
+     "h_star": 0.0008824483878202446,
+     "mach": 0.2361734816313653,
+     "ok": false,
+     "P": 42.0,
+     "m_blower": 0.184,
+     "score": 64.98228107471553
+    },
+    {
+     "blower_id": "sunon_pf97331bx",
+     "r0": 0.009000000000000001,
+     "F_peak": 2.633505630302719,
+     "h_peak": 0.001222317832597086,
+     "h_star": 0.0007276196916224323,
+     "mach": 0.2112232958216587,
+     "ok": true,
+     "P": 42.0,
+     "m_blower": 0.184,
+     "score": 64.98228107471553
+    },
+    {
+     "blower_id": "sunon_pf97331bx",
+     "r0": 0.011,
+     "F_peak": 2.971121280810922,
+     "h_peak": 0.0011535247444958321,
+     "h_star": 0.0006693967105343282,
+     "mach": 0.19311756387087148,
+     "ok": true,
+     "P": 42.0,
+     "m_blower": 0.184,
+     "score": 64.98228107471553
+    },
+    {
+     "blower_id": "sunon_pf97331bx",
+     "r0": 0.013000000000000001,
+     "F_peak": 3.164407474126607,
+     "h_peak": 0.001120594015356084,
+     "h_star": 0.000639661480926002,
+     "mach": 0.17951449353229107,
+     "ok": true,
+     "P": 42.0,
+     "m_blower": 0.184,
+     "score": 64.98228107471553
+    },
+    {
+     "blower_id": "sunon_pf97331bx",
+     "r0": 0.015,
+     "F_peak": 3.2420590201803856,
+     "h_peak": 0.0010886033899521683,
+     "h_star": 0.0006228967753746138,
+     "mach": 0.1689573265310169,
+     "ok": true,
+     "P": 42.0,
+     "m_blower": 0.184,
+     "score": 64.98228107471553
+    },
+    {
+     "blower_id": "wonsmart_ws7040_24_v200",
+     "r0": 0.003,
+     "F_peak": 2.032061531773371,
+     "h_peak": 0.0008148609743026712,
+     "h_star": 0.0005917589372078529,
+     "mach": 0.5216456622461471,
+     "ok": false,
+     "P": 72.0,
+     "m_blower": 0.08,
+     "score": 81.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_24_v200",
+     "r0": 0.005,
+     "F_peak": 3.3280192004097193,
+     "h_peak": 0.0007257199357722349,
+     "h_star": 0.00043613996030936924,
+     "mach": 0.4373133749255442,
+     "ok": false,
+     "P": 72.0,
+     "m_blower": 0.08,
+     "score": 81.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_24_v200",
+     "r0": 0.007,
+     "F_peak": 4.016317146704936,
+     "h_peak": 0.0006653240222496504,
+     "h_star": 0.0004065498131996668,
+     "mach": 0.37521751354412736,
+     "ok": false,
+     "P": 72.0,
+     "m_blower": 0.08,
+     "score": 81.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_24_v200",
+     "r0": 0.009000000000000001,
+     "F_peak": 4.282345265319622,
+     "h_peak": 0.0006463304070095656,
+     "h_star": 0.0003966603756592716,
+     "mach": 0.33164853628226754,
+     "ok": false,
+     "P": 72.0,
+     "m_blower": 0.08,
+     "score": 81.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_24_v200",
+     "r0": 0.011,
+     "F_peak": 4.2809898930796715,
+     "h_peak": 0.0006278790199287295,
+     "h_star": 0.0003945268061774257,
+     "mach": 0.2988479914161124,
+     "ok": true,
+     "P": 72.0,
+     "m_blower": 0.08,
+     "score": 81.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_24_v200",
+     "r0": 0.013000000000000001,
+     "F_peak": 4.119532138783187,
+     "h_peak": 0.0006099543815224329,
+     "h_star": 0.0003966677737386669,
+     "mach": 0.27292762026289885,
+     "ok": true,
+     "P": 72.0,
+     "m_blower": 0.08,
+     "score": 81.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_24_v200",
+     "r0": 0.015,
+     "F_peak": 3.8616201838355027,
+     "h_peak": 0.0005925414542130176,
+     "h_star": 0.00040169694020991887,
+     "mach": 0.25158421917212154,
+     "ok": true,
+     "P": 72.0,
+     "m_blower": 0.08,
+     "score": 81.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_12_x200",
+     "r0": 0.003,
+     "F_peak": 1.644903394165757,
+     "h_peak": 0.0008388071721795049,
+     "h_star": null,
+     "mach": null,
+     "ok": false,
+     "P": 60.0,
+     "m_blower": 0.08,
+     "score": 69.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_12_x200",
+     "r0": 0.005,
+     "F_peak": 2.680734269962053,
+     "h_peak": 0.0007470465592493705,
+     "h_star": 0.0004849143090485573,
+     "mach": 0.3998884383817852,
+     "ok": false,
+     "P": 60.0,
+     "m_blower": 0.08,
+     "score": 69.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_12_x200",
+     "r0": 0.007,
+     "F_peak": 3.211912225837933,
+     "h_peak": 0.0006848758000270007,
+     "h_star": 0.0004461428573779154,
+     "mach": 0.3417316697756835,
+     "ok": false,
+     "P": 60.0,
+     "m_blower": 0.08,
+     "score": 69.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_12_x200",
+     "r0": 0.009000000000000001,
+     "F_peak": 3.3926384177509274,
+     "h_peak": 0.0006653240222496504,
+     "h_star": 0.0004331528592023702,
+     "mach": 0.3012479533097016,
+     "ok": false,
+     "P": 60.0,
+     "m_blower": 0.08,
+     "score": 69.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_12_x200",
+     "r0": 0.011,
+     "F_peak": 3.3638754271204254,
+     "h_peak": 0.0006463304070095656,
+     "h_star": 0.0004305806640003235,
+     "mach": 0.27055467637718816,
+     "ok": true,
+     "P": 60.0,
+     "m_blower": 0.08,
+     "score": 69.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_12_x200",
+     "r0": 0.013000000000000001,
+     "F_peak": 3.212424247326294,
+     "h_peak": 0.0006278790199287295,
+     "h_star": 0.00043379983053417915,
+     "mach": 0.246104433908701,
+     "ok": true,
+     "P": 60.0,
+     "m_blower": 0.08,
+     "score": 69.99229611944153
+    },
+    {
+     "blower_id": "wonsmart_ws7040_12_x200",
+     "r0": 0.015,
+     "F_peak": 2.9958574660436224,
+     "h_peak": 0.0006278790199287295,
+     "h_star": 0.00044091555792355003,
+     "mach": 0.2258026132475447,
+     "ok": true,
+     "P": 60.0,
+     "m_blower": 0.08,
+     "score": 69.99229611944153
+    }
+   ],
+   "unit": "-",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "gripper_dims": {
+   "value": {
+    "disc_t": 0.003,
+    "blower_d": 0.0521208,
+    "blower_l": 0.025,
+    "duct_l": 0.01,
+    "fairing_h": 0.035,
+    "fairing_r": 0.04826,
+    "pad_h": 0.0003,
+    "duct_d": 0.02
+   },
+   "unit": "m",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "gripper_payload_capacity": {
+   "value": 0.2292155707040255,
+   "unit": "kg",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "gripper_type": {
+   "value": "vortex",
+   "unit": "-",
+   "source": "m5_gripper",
+   "iteration": 3,
+   "note": "lift/W Bernoulli 0.063 N/W, vortex 0.148 N/W"
+  },
+  "h_star": {
+   "value": 0.0003,
+   "unit": "m",
+   "source": "m5_gripper",
+   "iteration": 3,
+   "note": "pad height = operating gap on the stable branch"
+  },
+  "induced_velocity_profile": {
+   "value": {
+    "r": [
+     0.019881140991407524,
+     0.02015757334323076,
+     0.020709911842184153,
+     0.02153710508054208,
+     0.02263757844896072,
+     0.02400923713383648,
+     0.025649470104902726,
+     0.02755515508547427,
+     0.029722664495878556,
+     0.03214787235875969,
+     0.034826162153110865,
+     0.037752435602084494,
+     0.04092112237785196,
+     0.04432619070503921,
+     0.04796115884255399,
+     0.051819107421948465,
+     0.05589269261883031,
+     0.060174160132249785,
+     0.0646553599454524,
+     0.06932776183989901,
+     0.07418247163302152,
+     0.07921024810880509,
+     0.08440152060896793,
+     0.08974640725125332,
+     0.09523473374015418,
+     0.1008560527342628,
+     0.10659966373337904,
+     0.11245463344752052,
+     0.11840981660906169,
+     0.12445387718838405,
+     0.13057530997265293,
+     0.13676246246664395,
+     0.1430035570739301,
+     0.14928671351620568,
+     0.15559997144807164,
+     0.16193131322423251
+    ],
+    "v_i": [
+     2.2219699103244057,
+     2.245274647466132,
+     2.291317433277718,
+     2.3595944743344877,
+     2.4493691789322862,
+     2.5595102164083223,
+     2.6894103898599186,
+     2.8588335911279628,
+     3.00047532821428,
+     3.1584098554589777,
+     3.4806004866095908,
+     3.749076219029118,
+     3.919800892910541,
+     4.126863861580317,
+     4.299982841295125,
+     4.418268236868751,
+     4.485990725088242,
+     4.5522893890517215,
+     4.615255100579333,
+     4.680360032448834,
+     4.744893953927908,
+     4.802320415663922,
+     4.839907935732169,
+     4.862603454300496,
+     4.877320098688556,
+     4.891574740681017,
+     4.8963898086550355,
+     4.886498417418741,
+     4.864313415303267,
+     4.832282309268528,
+     4.795497042293531,
+     4.7521028153372,
+     4.69865834742212,
+     4.639090665662252,
+     4.5703823828081696,
+     4.791511452277834
+    ]
+   },
+   "unit": "m, m/s",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "k_H": {
+   "value": 0.013586752068502054,
+   "unit": "N s/m",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "per rotor, H ~ k_H V"
+  },
+  "k_Q": {
+   "value": 3.8837226626470446e-07,
+   "unit": "N m/(rad/s)^2",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "k_T": {
+   "value": 2.5407274336793766e-05,
+   "unit": "N/(rad/s)^2",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "k_gap": {
+   "value": -2030.449839517125,
+   "unit": "N/m",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "laminate": {
+   "value": {
+    "Ex": 44728957100.124954,
+    "Ey": 44728957100.12494,
+    "Gxy": 17011904761.90476,
+    "Ex_flex": 48600492767.79278,
+    "t": 0.002,
+    "B_norm": 7.958078640513122e-13
+   },
+   "unit": "Pa, m",
+   "source": "m4_structure",
+   "iteration": 3,
+   "note": "layup [0.0, 45.0, -45.0, 90.0, 90.0, -45.0, 45.0, 0.0]"
+  },
+  "leg_params": {
+   "value": {
+    "chord": 0.02,
+    "tc": 0.18,
+    "height": 0.04930000000000001,
+    "notch_depth": 0.00036951447105211055,
+    "z_bottom": -0.061800000000000015,
+    "z_top": -0.0125,
+    "r": 0.09441055991877903,
+    "xy": [
+     [
+      0.06675834713418752,
+      0.06675834713418752
+     ],
+     [
+      -0.06675834713418752,
+      0.06675834713418752
+     ],
+     [
+      -0.06675834713418753,
+      -0.06675834713418752
+     ],
+     [
+      0.0667583471341875,
+      -0.06675834713418753
+     ]
+    ]
+   },
+   "unit": "m",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "legs_break_on_drop": {
+   "value": true,
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "m2_feasible": {
+   "value": true,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "m6_missing_inputs": {
+   "value": [],
+   "unit": "-",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "m6_plots": {
+   "value": [
+    "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/plots/m6_dynamics/rate_loop_bode.png",
+    "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/plots/m6_dynamics/mission_3d.png",
+    "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/plots/m6_dynamics/mission_timeline.png",
+    "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/plots/m6_dynamics/pickup_transient.png",
+    "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/plots/m6_dynamics/wind_hold.png",
+    "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/plots/m6_dynamics/controller_comparison.png"
+   ],
+   "unit": "path",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "m_arm_clamps": {
+   "value": 0.05861910672404497,
+   "unit": "kg",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "m_arm_fairings": {
+   "value": 0.0,
+   "unit": "kg",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "m_arm_tubes": {
+   "value": 0.1184543010583102,
+   "unit": "kg",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "m_auw": {
+   "value": 1.6844843844145798,
+   "unit": "kg",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "m_cad": {
+   "value": 1.68448438441458,
+   "unit": "kg",
+   "source": "m7_cad",
+   "iteration": 3,
+   "note": "(1+k_margin)(CAD structure + bought); bought: mass_table rows outside structure/margin/payload (gripper: blower only)"
+  },
+  "m_cad_structure": {
+   "value": 0.4507494403768908,
+   "unit": "kg",
+   "source": "m7_cad",
+   "iteration": 3
+  },
+  "m_canopy": {
+   "value": 0.0732074056292502,
+   "unit": "kg",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "m_fixed": {
+   "value": 0.5760494403768908,
+   "unit": "kg",
+   "source": "m1_mass",
+   "iteration": 3,
+   "note": "structure + avionics + gripper, before margin"
+  },
+  "m_gripper": {
+   "value": 0.07911833108284756,
+   "unit": "kg",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "m_leg_fins": {
+   "value": 0.012353275060049374,
+   "unit": "kg",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "m_motor_pods": {
+   "value": 0.08408080013118642,
+   "unit": "kg",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "m_payload": {
+   "value": 0.1,
+   "unit": "kg",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "m_plates": {
+   "value": 0.043388608137784994,
+   "unit": "kg",
+   "source": "m4_structure",
+   "iteration": 3,
+   "note": "base plate + battery tray"
+  },
+  "m_total_payload": {
+   "value": 1.7844843844145801,
+   "unit": "kg",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "mach_r0": {
+   "value": 0.2112232958216587,
+   "unit": "-",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "margins": {
+   "value": {
+    "GM_dB": 10.628101155289762,
+    "PM_deg": 55.0,
+    "f_c_hz": 16.605648549194534,
+    "T_delay_s": 0.003,
+    "roll": {
+     "GM_dB": 10.628101155289762,
+     "PM_deg": 55.0,
+     "w_c": 104.33636698048711,
+     "f_c_hz": 16.605648549194534,
+     "w_180": 287.62031008829047
+    },
+    "pitch": {
+     "GM_dB": 10.628101155289762,
+     "PM_deg": 55.0,
+     "w_c": 104.33636698048711,
+     "f_c_hz": 16.605648549194534,
+     "w_180": 287.62031008829047
+    },
+    "yaw": {
+     "GM_dB": 27.218299824532348,
+     "PM_deg": 55.0,
+     "w_c": 12.576228246622449,
+     "f_c_hz": 2.0015688909018827,
+     "w_180": 90.2362913721548
+    }
+   },
+   "unit": "dB, deg, Hz",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "mass_table": {
+   "value": [
+    {
+     "part": "motor_0",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.097,
+     "x": 0.18514553390593275,
+     "y": 0.18514553390593272,
+     "z": 0.026500000000000003,
+     "origin": "ss_v3508_kv580"
+    },
+    {
+     "part": "prop_0",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.0142,
+     "x": 0.18514553390593275,
+     "y": 0.18514553390593272,
+     "z": 0.044500000000000005,
+     "origin": "tm_p13x4_4"
+    },
+    {
+     "part": "esc_0",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.0185,
+     "x": 0.047312910651557454,
+     "y": 0.04731291065155745,
+     "z": 0.0,
+     "origin": "hobbywing_xrotor_40a"
+    },
+    {
+     "part": "motor_1",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.097,
+     "x": -0.18514553390593272,
+     "y": 0.18514553390593275,
+     "z": 0.026500000000000003,
+     "origin": "ss_v3508_kv580"
+    },
+    {
+     "part": "prop_1",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.0142,
+     "x": -0.18514553390593272,
+     "y": 0.18514553390593275,
+     "z": 0.044500000000000005,
+     "origin": "tm_p13x4_4"
+    },
+    {
+     "part": "esc_1",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.0185,
+     "x": -0.04731291065155745,
+     "y": 0.047312910651557454,
+     "z": 0.0,
+     "origin": "hobbywing_xrotor_40a"
+    },
+    {
+     "part": "motor_2",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.097,
+     "x": -0.18514553390593277,
+     "y": -0.18514553390593272,
+     "z": 0.026500000000000003,
+     "origin": "ss_v3508_kv580"
+    },
+    {
+     "part": "prop_2",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.0142,
+     "x": -0.18514553390593277,
+     "y": -0.18514553390593272,
+     "z": 0.044500000000000005,
+     "origin": "tm_p13x4_4"
+    },
+    {
+     "part": "esc_2",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.0185,
+     "x": -0.04731291065155747,
+     "y": -0.04731291065155745,
+     "z": 0.0,
+     "origin": "hobbywing_xrotor_40a"
+    },
+    {
+     "part": "motor_3",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.097,
+     "x": 0.1851455339059327,
+     "y": -0.18514553390593277,
+     "z": 0.026500000000000003,
+     "origin": "ss_v3508_kv580"
+    },
+    {
+     "part": "prop_3",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.0142,
+     "x": 0.1851455339059327,
+     "y": -0.18514553390593277,
+     "z": 0.044500000000000005,
+     "origin": "tm_p13x4_4"
+    },
+    {
+     "part": "esc_3",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.0185,
+     "x": 0.04731291065155744,
+     "y": -0.04731291065155747,
+     "z": 0.0,
+     "origin": "hobbywing_xrotor_40a"
+    },
+    {
+     "part": "battery",
+     "category": "propulsion",
+     "material": "bought",
+     "mass": 0.4365,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.030250000000000003,
+     "origin": "tattu_4s_5200_35c"
+    },
+    {
+     "part": "avionics",
+     "category": "avionics",
+     "material": "bought",
+     "mass": 0.0903,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.0,
+     "origin": "matek_h7a3_slim,holybro_m10_gps,matek_elrs_r24_d,holybro_sik_v3_100mw,holybro_pm02_v3"
+    },
+    {
+     "part": "arm_tube_0",
+     "category": "structure",
+     "material": "cf_tube",
+     "mass": 0.030481872160256135,
+     "x": 0.09257276695296637,
+     "y": 0.09257276695296636,
+     "z": 0.0,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "arm_tube_1",
+     "category": "structure",
+     "material": "cf_tube",
+     "mass": 0.030481872160256135,
+     "x": -0.09257276695296636,
+     "y": 0.09257276695296637,
+     "z": 0.0,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "arm_tube_2",
+     "category": "structure",
+     "material": "cf_tube",
+     "mass": 0.030481872160256135,
+     "x": -0.09257276695296639,
+     "y": -0.09257276695296636,
+     "z": 0.0,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "arm_tube_3",
+     "category": "structure",
+     "material": "cf_tube",
+     "mass": 0.030481872160256135,
+     "x": 0.09257276695296635,
+     "y": -0.09257276695296639,
+     "z": 0.0,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "plate_base_plate",
+     "category": "structure",
+     "material": "cf_plate",
+     "mass": 0.022534610377876865,
+     "x": 0.0,
+     "y": 0.0,
+     "z": -0.013000000000000001,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "plate_top_plate",
+     "category": "structure",
+     "material": "cf_plate",
+     "mass": 0.022534610377876865,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.013000000000000001,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "arm_clamp_0",
+     "category": "structure",
+     "material": "pa_cf",
+     "mass": 0.03536377668101123,
+     "x": 0.047312910651557454,
+     "y": 0.04731291065155745,
+     "z": 0.0,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "arm_clamp_1",
+     "category": "structure",
+     "material": "pa_cf",
+     "mass": 0.03536377668101123,
+     "x": -0.04731291065155745,
+     "y": 0.047312910651557454,
+     "z": 0.0,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "arm_clamp_2",
+     "category": "structure",
+     "material": "pa_cf",
+     "mass": 0.03536377668101123,
+     "x": -0.04731291065155747,
+     "y": -0.04731291065155745,
+     "z": 0.0,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "arm_clamp_3",
+     "category": "structure",
+     "material": "pa_cf",
+     "mass": 0.03536377668101123,
+     "x": 0.04731291065155744,
+     "y": -0.04731291065155747,
+     "z": 0.0,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "motor_pod_0",
+     "category": "structure",
+     "material": "pa_cf",
+     "mass": 0.0074895623463818554,
+     "x": 0.18514553390593275,
+     "y": 0.18514553390593272,
+     "z": 0.0165,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "motor_pod_1",
+     "category": "structure",
+     "material": "pa_cf",
+     "mass": 0.0074895623463818554,
+     "x": -0.18514553390593272,
+     "y": 0.18514553390593275,
+     "z": 0.0165,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "motor_pod_2",
+     "category": "structure",
+     "material": "pa_cf",
+     "mass": 0.0074895623463818554,
+     "x": -0.18514553390593277,
+     "y": -0.18514553390593272,
+     "z": 0.0165,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "motor_pod_3",
+     "category": "structure",
+     "material": "pa_cf",
+     "mass": 0.0074895623463818554,
+     "x": 0.1851455339059327,
+     "y": -0.18514553390593277,
+     "z": 0.0165,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "leg_fin_0",
+     "category": "structure",
+     "material": "petg",
+     "mass": 0.0030591852731277395,
+     "x": 0.06675834713418752,
+     "y": 0.06675834713418752,
+     "z": -0.030900000000000007,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "leg_fin_1",
+     "category": "structure",
+     "material": "petg",
+     "mass": 0.0030591852731277395,
+     "x": -0.06675834713418752,
+     "y": 0.06675834713418752,
+     "z": -0.030900000000000007,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "leg_fin_2",
+     "category": "structure",
+     "material": "petg",
+     "mass": 0.0030591852731277395,
+     "x": -0.06675834713418753,
+     "y": -0.06675834713418752,
+     "z": -0.030900000000000007,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "leg_fin_3",
+     "category": "structure",
+     "material": "petg",
+     "mass": 0.0030591852731277395,
+     "x": 0.0667583471341875,
+     "y": -0.06675834713418753,
+     "z": -0.030900000000000007,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "canopy",
+     "category": "structure",
+     "material": "petg",
+     "mass": 0.06582702276845251,
+     "x": 0.0,
+     "y": 0.0,
+     "z": 0.01675,
+     "origin": "m7_cad"
+    },
+    {
+     "part": "gripper",
+     "category": "gripper",
+     "material": "mixed",
+     "mass": 0.06927561100957672,
+     "x": 0.0,
+     "y": 0.0,
+     "z": -0.03225000000000001,
+     "origin": "m7_cad+m5_gripper"
+    },
+    {
+     "part": "margin (wiring, fasteners, glue)",
+     "category": "margin",
+     "material": "-",
+     "mass": 0.1531349440376891,
+     "x": -4.8675303881022186e-18,
+     "y": -5.982637349740182e-18,
+     "z": 0.016324415794518345,
+     "origin": "k_margin=0.1"
+    }
+   ],
+   "unit": "kg, m",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "mission_summary": {
+   "value": {
+    "picked": true,
+    "dropped": false,
+    "placed": true,
+    "landed": true,
+    "duration_s": 33.015597146197194,
+    "energy_J": 4266.817671860521,
+    "tilt_max_deg": 11.386611718299179,
+    "slip_m": 0.0,
+    "events": [
+     [
+      0.0,
+      "armed"
+     ],
+     [
+      0.5,
+      "take-off"
+     ],
+     [
+      3.0455862682647887,
+      "fly to payload"
+     ],
+     [
+      5.545586268264788,
+      "descend"
+     ],
+     [
+      7.196670154355167,
+      "approach"
+     ],
+     [
+      10.008607654355167,
+      "grip"
+     ],
+     [
+      11.208607654355166,
+      "lift"
+     ],
+     [
+      13.103846477725718,
+      "carry"
+     ],
+     [
+      15.603846477725718,
+      "descend"
+     ],
+     [
+      17.24962419228831,
+      "place"
+     ],
+     [
+      20.06212419228831,
+      "release"
+     ],
+     [
+      21.06212419228831,
+      "climb"
+     ],
+     [
+      22.952788014742026,
+      "return"
+     ],
+     [
+      27.952788014742026,
+      "descend"
+     ],
+     [
+      30.441027214373655,
+      "land"
+     ],
+     [
+      31.515597146197198,
+      "disarm"
+     ]
+    ],
+    "pedestals": [
+     [
+      2.0,
+      0.0,
+      0.0254,
+      0.5
+     ],
+     [
+      4.0,
+      0.0,
+      0.0254,
+      0.5
+     ]
+    ],
+    "payload_final": [
+     3.9999986368218305,
+     2.100367484291765e-17,
+     0.5098
+    ]
+   },
+   "unit": "-",
+   "source": "m6_dynamics",
+   "iteration": 3,
+   "note": "pedestals: [x, y, radius, top z] in m"
+  },
+  "motor_bolt_circle": {
+   "value": 0.01881,
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "motor_height": {
+   "value": 0.02,
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "motor_i0": {
+   "value": 0.6,
+   "unit": "A",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "motor_id": {
+   "value": "ss_v3508_kv580",
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "motor_kv": {
+   "value": 580.0,
+   "unit": "rpm/V",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "motor_mass": {
+   "value": 0.097,
+   "unit": "kg",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "motor_outer_d": {
+   "value": 0.0418,
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "motor_rm": {
+   "value": 0.125,
+   "unit": "ohm",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "n_candidates": {
+   "value": 812,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "omega_hover": {
+   "value": 403.10730127969396,
+   "unit": "rad/s",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "omega_max": {
+   "value": 740.8972321209842,
+   "unit": "rad/s",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "pareto_front": {
+   "value": [
+    {
+     "prop_id": "tm_p12x4",
+     "motor_id": "tm_mn4010_kv580",
+     "battery_id": "tattu_6s_7000_25c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.338156949317385,
+     "t_hover": 1755.8733041739406,
+     "t_hover_gripper": 1460.5514146979049,
+     "tw": 4.339157023044203,
+     "throttle": 0.4281882508741363,
+     "P_hover": 245.93466626388255,
+     "I_motor_max": 21.533334524235674,
+     "I_batt_max": 92.65933833972272,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p12x4",
+     "motor_id": "tm_mn4010_kv580",
+     "battery_id": "molicel_p50b_6s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.3933329493173847,
+     "t_hover": 2386.238747121577,
+     "t_hover_gripper": 1989.1333170622472,
+     "tw": 3.6442368205420155,
+     "throttle": 0.4492559618153769,
+     "P_hover": 252.8762142861585,
+     "I_motor_max": 18.755197815677388,
+     "I_batt_max": 81.12263404249377,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "tm_mn3508_kv580",
+     "battery_id": "tattu_4s_5200_35c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.7103869493173847,
+     "t_hover": 1576.031418678218,
+     "t_hover_gripper": 1169.6619139058682,
+     "tw": 3.39447783325487,
+     "throttle": 0.4886580589978083,
+     "P_hover": 135.29063889296006,
+     "I_motor_max": 13.444755976733736,
+     "I_batt_max": 59.48394717221211,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "tm_mn3508_kv580",
+     "battery_id": "molicel_p45b_4s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.8955169493173845,
+     "t_hover": 2345.722633769482,
+     "t_hover_gripper": 1785.84373254161,
+     "tw": 2.666836164380999,
+     "throttle": 0.5344619155715041,
+     "P_hover": 153.97921803201385,
+     "I_motor_max": 11.761094156044512,
+     "I_batt_max": 52.62507802433903,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "tm_mn3508_kv700",
+     "battery_id": "tattu_4s_5200_35c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.7147869493173846,
+     "t_hover": 1569.7411877104341,
+     "t_hover_gripper": 1166.3789528483708,
+     "tw": 4.508076273937784,
+     "throttle": 0.4042840832563304,
+     "P_hover": 135.80168210926794,
+     "I_motor_max": 21.236421661580355,
+     "I_batt_max": 92.40455532805342,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "tm_mn3508_kv700",
+     "battery_id": "molicel_p45b_4s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.8999169493173844,
+     "t_hover": 2338.179209037635,
+     "t_hover_gripper": 1781.4973641285308,
+     "tw": 3.394382249028047,
+     "throttle": 0.44204101629091347,
+     "P_hover": 154.44122322179643,
+     "I_motor_max": 17.825108458004284,
+     "I_batt_max": 78.35658896550815,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "tm_mn3508_kv700",
+     "battery_id": "molicel_p50b_4s3p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.2468129493173845,
+     "t_hover": 3185.4610953333463,
+     "t_hover_gripper": 2554.6446117432315,
+     "tw": 3.2852704088481666,
+     "throttle": 0.47746517538745614,
+     "P_hover": 192.1484122624335,
+     "I_motor_max": 20.084993312828274,
+     "I_batt_max": 87.65311903666965,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "tm_mn4010_kv580",
+     "battery_id": "tattu_plus_6s_10000_25c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 3.0485369493173846,
+     "t_hover": 1981.7283339327682,
+     "t_hover_gripper": 1706.9984316129298,
+     "tw": 4.202112473965354,
+     "throttle": 0.4173160197844617,
+     "P_hover": 312.0436475206727,
+     "I_motor_max": 28.70792825909722,
+     "I_batt_max": 122.94336014410301,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "tm_mn4006_ag_kv380",
+     "battery_id": "tattu_6s_7000_25c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.0332369493173843,
+     "t_hover": 2635.722195059819,
+     "t_hover_gripper": 2053.233577916436,
+     "tw": 3.047088476820985,
+     "throttle": 0.5307277637539108,
+     "P_hover": 167.69497418548468,
+     "I_motor_max": 9.320208628828786,
+     "I_batt_max": 41.11947252302025,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "ss_v4006_kv380",
+     "battery_id": "tattu_6s_7000_25c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.0244369493173844,
+     "t_hover": 2585.027613287962,
+     "t_hover_gripper": 2021.765888695786,
+     "tw": 3.109913119160555,
+     "throttle": 0.5268823877197466,
+     "P_hover": 170.79908347719933,
+     "I_motor_max": 9.562568372621607,
+     "I_batt_max": 42.14210801956564,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "ss_v3508_kv580",
+     "battery_id": "tattu_4s_5200_35c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.6839869493173845,
+     "t_hover": 1517.2691581667161,
+     "t_hover_gripper": 1133.8514368479991,
+     "tw": 3.345903117953999,
+     "throttle": 0.49096076552924134,
+     "P_hover": 140.22413549045237,
+     "I_motor_max": 13.285635102076409,
+     "I_batt_max": 58.811733448626555,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_p13x4_4",
+     "motor_id": "ss_v3508_kv580",
+     "battery_id": "molicel_p45b_4s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.8691169493173845,
+     "t_hover": 2258.9318533083924,
+     "t_hover_gripper": 1731.7044859482046,
+     "tw": 2.628907510143523,
+     "throttle": 0.538042194661219,
+     "P_hover": 159.4723509146148,
+     "I_motor_max": 11.664005328671685,
+     "I_batt_max": 52.213291343356644,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "tm_mn3508_kv580",
+     "battery_id": "tattu_4s_5200_35c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.7183069493173846,
+     "t_hover": 1583.9794644812935,
+     "t_hover_gripper": 1172.5281383392808,
+     "tw": 3.60248565472642,
+     "throttle": 0.46535043969906603,
+     "P_hover": 134.6505190678178,
+     "I_motor_max": 14.963932337256221,
+     "I_batt_max": 65.90195327570758,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "tm_mn3508_kv580",
+     "battery_id": "molicel_p45b_4s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.9034369493173846,
+     "t_hover": 2346.430435383808,
+     "t_hover_gripper": 1784.8490323575465,
+     "tw": 2.81219808473564,
+     "throttle": 0.5107201701346729,
+     "P_hover": 153.93601330671453,
+     "I_motor_max": 12.993953539576815,
+     "I_batt_max": 57.854536721267934,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "tm_mn3508_kv700",
+     "battery_id": "molicel_p45b_4s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.9078369493173846,
+     "t_hover": 2339.5955229665055,
+     "t_hover_gripper": 1781.2258007853163,
+     "tw": 3.5395385660585252,
+     "throttle": 0.4223205761254908,
+     "P_hover": 154.35426296898194,
+     "I_motor_max": 19.513845380244245,
+     "I_batt_max": 85.5273065275287,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "tm_mn3508_kv700",
+     "battery_id": "molicel_p50b_4s3p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.254732949317385,
+     "t_hover": 3191.3635303182664,
+     "t_hover_gripper": 2557.6319270277004,
+     "tw": 3.459139676477486,
+     "throttle": 0.45528112886052036,
+     "P_hover": 191.7988278719634,
+     "I_motor_max": 22.191804495273804,
+     "I_batt_max": 96.56069650651979,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "tm_mn4006_ag_kv380",
+     "battery_id": "tattu_6s_7000_25c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.0411569493173847,
+     "t_hover": 2640.6142000417276,
+     "t_hover_gripper": 2057.9962793422396,
+     "tw": 3.2682332058919488,
+     "throttle": 0.5064122630555182,
+     "P_hover": 167.40153540961245,
+     "I_motor_max": 10.468989840440786,
+     "I_batt_max": 45.96679312869341,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "tm_mn4006_ag_kv380",
+     "battery_id": "molicel_p45b_6s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.0820769493173845,
+     "t_hover": 3205.9644646217184,
+     "t_hover_gripper": 2518.21638502479,
+     "tw": 2.8320866528955877,
+     "throttle": 0.5300241870431702,
+     "P_hover": 171.69302501510876,
+     "I_motor_max": 9.319996171949406,
+     "I_batt_max": 41.25825608782421,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "tm_mn4006_ag_kv380",
+     "battery_id": "molicel_p50b_6s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.0963329493173846,
+     "t_hover": 3539.7280654044594,
+     "t_hover_gripper": 2800.8989968093415,
+     "tw": 2.877715008711193,
+     "throttle": 0.5304752023153837,
+     "P_hover": 173.2003086710865,
+     "I_motor_max": 9.518033948723145,
+     "I_batt_max": 42.06777256336312,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "ss_v4006_kv380",
+     "battery_id": "tattu_6s_7000_25c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.0323569493173848,
+     "t_hover": 2594.622192882649,
+     "t_hover_gripper": 2029.6024205806473,
+     "tw": 3.3429322261117407,
+     "throttle": 0.5024879738994756,
+     "P_hover": 170.20258385793215,
+     "I_motor_max": 10.7519509777068,
+     "I_batt_max": 47.16077465096243,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "ss_v4006_kv380",
+     "battery_id": "molicel_p45b_6s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.0732769493173846,
+     "t_hover": 3153.6722154387535,
+     "t_hover_gripper": 2483.848245808655,
+     "tw": 2.8878339722416637,
+     "throttle": 0.5259662290445163,
+     "P_hover": 174.49035049323055,
+     "I_motor_max": 9.555551105280015,
+     "I_batt_max": 42.254655974109035,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "ss_v4006_kv380",
+     "battery_id": "molicel_p50b_6s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.0875329493173846,
+     "t_hover": 3482.6583084004824,
+     "t_hover_gripper": 2763.09192110613,
+     "tw": 2.9360014523895943,
+     "throttle": 0.5263817037033774,
+     "P_hover": 175.9961760211807,
+     "I_motor_max": 9.761966859688332,
+     "I_batt_max": 43.09881250960337,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "ss_v3508_kv580",
+     "battery_id": "tattu_4s_5200_35c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.6919069493173846,
+     "t_hover": 1525.869281433424,
+     "t_hover_gripper": 1138.2543405439417,
+     "tw": 3.546990881063177,
+     "throttle": 0.4681730004921586,
+     "P_hover": 139.47916682771677,
+     "I_motor_max": 14.745864300899122,
+     "I_batt_max": 64.98066847978812,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "tm_ms1302",
+     "motor_id": "ss_v3508_kv580",
+     "battery_id": "molicel_p45b_4s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 1.8770369493173846,
+     "t_hover": 2263.384555160774,
+     "t_hover_gripper": 1731.507359210702,
+     "tw": 2.7694774805394613,
+     "throttle": 0.5143356180518651,
+     "P_hover": 159.1807681937303,
+     "I_motor_max": 12.851435422499694,
+     "I_batt_max": 57.24995998539821,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "mas_mr_12x4_5",
+     "motor_id": "tm_mn4010_kv580",
+     "battery_id": "tattu_6s_7000_25c",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.3689569493173845,
+     "t_hover": 1750.3364813161074,
+     "t_hover_gripper": 1457.682092943966,
+     "tw": 4.544458047851567,
+     "throttle": 0.4120770357748321,
+     "P_hover": 246.66640815436085,
+     "I_motor_max": 23.672918680099077,
+     "I_batt_max": 101.68994549544504,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    },
+    {
+     "prop_id": "mas_mr_12x4_5",
+     "motor_id": "tm_mn4010_kv580",
+     "battery_id": "molicel_p50b_6s2p",
+     "esc_id": "hobbywing_xrotor_40a",
+     "m_auw": 2.4241329493173844,
+     "t_hover": 2379.898208066653,
+     "t_hover_gripper": 1986.0690335483177,
+     "tw": 3.792544841024445,
+     "throttle": 0.43213510604204697,
+     "P_hover": 253.50383101829962,
+     "I_motor_max": 20.47505894448445,
+     "I_batt_max": 88.39720786776326,
+     "feasible": true,
+     "reasons": [],
+     "pareto": true
+    }
+   ],
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "pid_gains": {
+   "value": {
+    "rate": {
+     "kp": [
+      103.76721168558397,
+      103.76721168558397,
+      13.754456698183883
+     ],
+     "ki": [
+      1076.7634221000794,
+      1076.7634221000794,
+      23.648134882776937
+     ],
+     "kd": [
+      3.856932536591183,
+      3.856932536591183,
+      0.0
+     ],
+     "kp_abs_Nm_per_rad_s": [
+      2.2013400390171753,
+      2.317871687376283,
+      0.5791512405239773
+     ],
+     "tau_f": 0.003,
+     "i_limit": 3.0,
+     "note": "tau = J (kp e + ki int e - kd d(omega_f)/dt)"
+    },
+    "att": {
+     "kp": [
+      26.08409174512178,
+      26.08409174512178,
+      3.438614174545971
+     ],
+     "rate_limit_deg_s": [
+      220.0,
+      220.0,
+      120.0
+     ]
+    },
+    "vel": {
+     "kp_xy": 6.521022936280445,
+     "ki_xy": 10.630935033873907,
+     "kp_z": 6.7260193626108284,
+     "ki_z": 11.309834116553944,
+     "i_limit": 3.0
+    },
+    "pos": {
+     "kp_xy": 1.6302557340701112,
+     "kp_z": 1.6815048406527071
+    },
+    "limits": {
+     "tilt_deg": 25.0,
+     "v_xy_max": 5.0,
+     "v_z_max": 2.0
+    },
+    "design": {
+     "bandwidth_separation": 4.0,
+     "w_rate_rad_s": 104.33636698048711,
+     "w_att_rad_s": 26.08409174512178,
+     "w_vel_rad_s": 6.521022936280445,
+     "w_pos_rad_s": 1.6302557340701112,
+     "w_vz_rad_s": 6.7260193626108284,
+     "T_delay_s": 0.003,
+     "tau_motor_s": 0.037169087170596235,
+     "PM_target_deg": 55.0,
+     "GM_target_dB": 8.0
+    }
+   },
+   "unit": "normalised (rate: 1/s, torque = J*(...)); att/vel/pos: 1/s",
+   "source": "m6_dynamics",
+   "iteration": 3,
+   "note": "derived by loop shaping from inertia, tau_motor and a 3 ms delay; separation x4 per loop"
+  },
+  "plate_t": {
+   "value": 0.001,
+   "unit": "m",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "polar_source": {
+   "value": "NACA 4410, NeuralFoil (XFOIL-trained), n_crit=5.0",
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "prop_D": {
+   "value": 0.3302,
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "prop_hub_d": {
+   "value": 0.03302,
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "prop_id": {
+   "value": "tm_p13x4_4",
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "prop_map": {
+   "value": {
+    "omega": [
+     83.7758040957278,
+     138.0867949482524,
+     192.397785800777,
+     246.7087766533016,
+     301.0197675058262,
+     355.3307583583508,
+     409.6417492108754,
+     463.95274006340003,
+     518.2637309159246,
+     572.5747217684492,
+     626.8857126209738,
+     681.1967034734984,
+     735.507694326023,
+     789.8186851785476,
+     844.1296760310722,
+     898.4406668835968,
+     952.7516577361214,
+     1007.062648588646,
+     1061.3736394411706,
+     1115.6846302936951,
+     1169.9956211462197,
+     1224.3066119987443,
+     1278.6176028512689,
+     1332.9285937037935,
+     1387.2395845563183,
+     1441.5505754088429
+    ],
+    "T": [
+     0.11110718141472234,
+     0.3714532755362425,
+     0.8024017068053517,
+     1.4134898433105019,
+     2.1880078606498214,
+     3.1364023260319365,
+     4.264267147630381,
+     5.56959238513911,
+     7.018630433958402,
+     8.62233950394221,
+     10.388673168775911,
+     12.31616857757773,
+     14.409866875520084,
+     16.669388094454426,
+     19.08992918163557,
+     21.67714227375179,
+     24.42261192287256,
+     27.32394830885317,
+     30.3863554858624,
+     33.609191062864106,
+     36.99551466498229,
+     40.545916591704405,
+     44.25660121151468,
+     48.130431797978225,
+     52.1678264284532,
+     56.36862417714935
+    ],
+    "Q": [
+     0.0027143189101093545,
+     0.007601145469029046,
+     0.014599737923597672,
+     0.02388298012952595,
+     0.03536751175686164,
+     0.04907923190389267,
+     0.06502757529459,
+     0.08318134751012571,
+     0.10343911245295062,
+     0.12582208415153817,
+     0.15034330758627396,
+     0.17700220872213268,
+     0.20579238698786353,
+     0.23670667318091304,
+     0.26973866861600615,
+     0.3048848603623358,
+     0.3422052712900331,
+     0.38171049824185505,
+     0.42337151054698996,
+     0.46719544889209386,
+     0.5131556595674027,
+     0.5612496851063458,
+     0.6115038815182652,
+     0.6638932530827298,
+     0.7184111481077976,
+     0.7750547512873742
+    ]
+   },
+   "unit": "rad/s, N, N m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "prop_mass": {
+   "value": 0.0142,
+   "unit": "kg",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "prop_pitch": {
+   "value": 0.11176,
+   "unit": "m",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "r_0": {
+   "value": 0.0,
+   "unit": "m",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "r_cg": {
+   "value": [
+    -4.8675303881022186e-18,
+    -5.982637349740182e-18,
+    0.016324415794518345
+   ],
+   "unit": "m",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "r_cg_payload": {
+   "value": [
+    -7.336428016464463e-18,
+    -1.473361320076714e-18,
+    0.012226626179031879
+   ],
+   "unit": "m",
+   "source": "m1_mass",
+   "iteration": 3
+  },
+  "r_clamp": {
+   "value": 0.06691055991877902,
+   "unit": "m",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "canopy wall along the arm direction"
+  },
+  "report_files": {
+   "value": {
+    "markdown": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/reports/kestrel_b_report.md",
+    "html": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/reports/kestrel_b_report.html",
+    "pdf": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/reports/kestrel_b_report.pdf"
+   },
+   "unit": "-",
+   "source": "m8_verify",
+   "iteration": 3
+  },
+  "requirements_matrix": {
+   "value": [
+    {
+     "id": "R1",
+     "text": "All-up mass incl. gripper (payload excluded)",
+     "quantity": "m_auw",
+     "value": 1.6844843844145798,
+     "value_str": "1.684",
+     "unit": "kg",
+     "target": "<= 2 kg",
+     "pass": true,
+     "margin": 0.1577578077927101,
+     "source": "m1_mass",
+     "verified_by": "Mass budget + scale",
+     "note": ""
+    },
+    {
+     "id": "R2",
+     "text": "Gripper payload capacity (with SF_g on payload x (g + a_z,max))",
+     "quantity": "gripper_payload_capacity",
+     "value": 0.2292155707040255,
+     "value_str": "0.229",
+     "unit": "kg",
+     "target": ">= 0.1 kg",
+     "pass": true,
+     "margin": 1.292155707040255,
+     "source": "m5_gripper",
+     "verified_by": "Gripper model + bench test",
+     "note": ""
+    },
+    {
+     "id": "R3",
+     "text": "Hover endurance, gripper off",
+     "quantity": "t_hover",
+     "value": 1517.2691581667161,
+     "value_str": "25.3",
+     "unit": "min",
+     "target": ">= 25 min",
+     "pass": true,
+     "margin": 0.011512772111144083,
+     "source": "m2_propulsion",
+     "verified_by": "Propulsion model + flight log",
+     "note": ""
+    },
+    {
+     "id": "R4",
+     "text": "Hover endurance, gripper on (payload held)",
+     "quantity": "t_hover_gripper",
+     "value": 1133.8514368479991,
+     "value_str": "18.9",
+     "unit": "min",
+     "target": ">= 15 min",
+     "pass": true,
+     "margin": 0.2598349298311102,
+     "source": "m2_propulsion",
+     "verified_by": "Propulsion + blower power",
+     "note": ""
+    },
+    {
+     "id": "R5",
+     "text": "Thrust-to-weight ratio (with payload)",
+     "quantity": "tw_ratio",
+     "value": 3.345903117953999,
+     "value_str": "3.35",
+     "unit": "",
+     "target": ">= 2 ",
+     "pass": true,
+     "margin": 0.6729515589769994,
+     "source": "m2_propulsion",
+     "verified_by": "Thrust stand",
+     "note": ""
+    },
+    {
+     "id": "R6",
+     "text": "Hover throttle (gripper off)",
+     "quantity": "throttle_hover",
+     "value": 0.49096076552924134,
+     "value_str": "0.491",
+     "unit": "",
+     "target": "0.4 \u2013 0.55",
+     "pass": true,
+     "margin": 0.39359489647172463,
+     "source": "m2_propulsion",
+     "verified_by": "Motor map + flight log",
+     "note": ""
+    },
+    {
+     "id": "R7",
+     "text": "Minimum-power speed at the 10 m/s cruise speed",
+     "quantity": "V_min_power",
+     "value": 9.135923055122092,
+     "value_str": "9.14",
+     "unit": "m/s",
+     "target": "10 \u00b1 2 m/s",
+     "pass": true,
+     "margin": 0.5679615275610459,
+     "source": "m3_aero",
+     "verified_by": "Drag build-up + CFD",
+     "note": "interpreted as |V_min_power - 10 m/s| <= 2 m/s"
+    },
+    {
+     "id": "R8",
+     "text": "Arm tip deflection at max thrust (x k_dyn)",
+     "quantity": "delta_tip",
+     "value": 0.00014236125290023531,
+     "value_str": "0.142",
+     "unit": "mm",
+     "target": "<= 1 mm",
+     "pass": true,
+     "margin": 0.8576387470997647,
+     "source": "m4_structure",
+     "verified_by": "Beam theory + FEA",
+     "note": ""
+    },
+    {
+     "id": "R9",
+     "text": "Arm first natural frequency / max rotor frequency",
+     "quantity": "f1_ratio",
+     "value": 1.4297340790260102,
+     "value_str": "1.43",
+     "unit": "",
+     "target": ">= 1.3 ",
+     "pass": true,
+     "margin": 0.09979544540462322,
+     "source": "m4_structure",
+     "verified_by": "Modal FEA + tap test",
+     "note": ""
+    },
+    {
+     "id": "R10",
+     "text": "Static safety factor, all printed and structural parts",
+     "quantity": "SF_min",
+     "value": 2.6619364062060114,
+     "value_str": "2.66",
+     "unit": "",
+     "target": ">= 2 ",
+     "pass": true,
+     "margin": 0.3309682031030057,
+     "source": "m4_structure",
+     "verified_by": "FEA",
+     "note": ""
+    },
+    {
+     "id": "R11",
+     "text": "1 m drop onto leg fins, no structural failure (leg fin is the weak link)",
+     "quantity": "drop_ok",
+     "value": true,
+     "value_str": "yes",
+     "unit": "",
+     "target": "true",
+     "pass": true,
+     "margin": 1.0,
+     "source": "m4_structure",
+     "verified_by": "Impact estimate + drop test",
+     "note": ""
+    },
+    {
+     "id": "R12",
+     "text": "Hold position in 8 m/s steady wind + turbulence (max horizontal error)",
+     "quantity": "wind_pos_error",
+     "value": 0.02231271439357658,
+     "value_str": "0.022",
+     "unit": "m",
+     "target": "<= 0.5 m",
+     "pass": true,
+     "margin": 0.9553745712128469,
+     "source": "m6_dynamics",
+     "verified_by": "6-DOF simulation",
+     "note": ""
+    }
+   ],
+   "unit": "-",
+   "source": "m8_verify",
+   "iteration": 3
+  },
+  "requirements_passed": {
+   "value": 12,
+   "unit": "-",
+   "source": "m8_verify",
+   "iteration": 3,
+   "note": "12 of 12"
+  },
+  "rpm_hover": {
+   "value": 3849.391175705832,
+   "unit": "rpm",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "rpm_max": {
+   "value": 7075.047408909481,
+   "unit": "rpm",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "scenario_results": {
+   "value": [
+    {
+     "name": "Rate-loop margins (roll/pitch)",
+     "metric": "GM / PM",
+     "value": 10.628101155289762,
+     "unit": "dB",
+     "criterion": ">= 6 dB and >= 45 deg",
+     "pass": true
+    },
+    {
+     "name": "Hover, no wind",
+     "metric": "hover throttle",
+     "value": 0.5176398838737679,
+     "unit": "-",
+     "criterion": "0.40-0.55 (R6)",
+     "pass": true
+    },
+    {
+     "name": "Step 8 m/s wind + Dryden (light)",
+     "metric": "max horizontal error",
+     "value": 0.02231271439357658,
+     "unit": "m",
+     "criterion": "<= 0.5 m (R12)",
+     "pass": true
+    },
+    {
+     "name": "Cruise 10 m/s",
+     "metric": "tilt vs M3 theta_cruise",
+     "value": 0.17174891833194986,
+     "unit": "%",
+     "criterion": "within 10 %",
+     "pass": true
+    },
+    {
+     "name": "Payload pickup (step mass + CG shift)",
+     "metric": "altitude dip",
+     "value": 0.0046791969120394405,
+     "unit": "m",
+     "criterion": "<= 0.1 m",
+     "pass": true
+    },
+    {
+     "name": "Payload pickup (step mass + CG shift)",
+     "metric": "attitude kick",
+     "value": 0.0027134896965718028,
+     "unit": "deg",
+     "criterion": "<= 5 deg",
+     "pass": true
+    },
+    {
+     "name": "Payload release",
+     "metric": "climb overshoot",
+     "value": 0.0026395274307593475,
+     "unit": "m",
+     "criterion": "<= 0.2 m",
+     "pass": true
+    },
+    {
+     "name": "One motor limited to 70 %",
+     "metric": "final position error",
+     "value": 4.202703530897704e-05,
+     "unit": "m",
+     "criterion": "controllable: < 0.2 m, tilt < 30 deg",
+     "pass": true
+    },
+    {
+     "name": "Pick-and-place mission",
+     "metric": "picked, carried, placed, landed",
+     "value": 1.0,
+     "unit": "-",
+     "criterion": "all four true",
+     "pass": true
+    }
+   ],
+   "unit": "-",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "sensitivity": {
+   "value": {
+    "baseline": {
+     "t_hover": 1517.2691581667161,
+     "t_hover_gripper": 1133.8514368479991,
+     "tw_ratio": 3.345903117953999,
+     "throttle_hover": 0.49096076552924134,
+     "V_min_power": 9.137292816854753,
+     "delta_tip": 0.00014236125290023531,
+     "f1_ratio": 1.4297340790260102
+    },
+    "rows": [
+     {
+      "parameter": "All-up mass",
+      "level": "-10%",
+      "output": "t_hover",
+      "value": 1741.887781978553,
+      "baseline": 1517.2691581667161,
+      "change": 0.14804138250805732,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "-10%",
+      "output": "t_hover_gripper",
+      "value": 1260.6853371846028,
+      "baseline": 1133.8514368479991,
+      "change": 0.11186112767047329,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "-10%",
+      "output": "tw_ratio",
+      "value": 3.6946588834790135,
+      "baseline": 3.345903117953999,
+      "change": 0.10423367121827387,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "-10%",
+      "output": "throttle_hover",
+      "value": 0.46498797920534385,
+      "baseline": 0.49096076552924134,
+      "change": -0.05290195907182027,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "-10%",
+      "output": "V_min_power",
+      "value": 8.661727393295218,
+      "baseline": 9.137292816854753,
+      "change": -0.052046643693228534,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "-10%",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "-10%",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "-10%",
+      "output": "t_hover",
+      "value": 1371.6118314365403,
+      "baseline": 1517.2691581667161,
+      "change": -0.09599966225252377,
+      "requirement_met": false
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "-10%",
+      "output": "t_hover_gripper",
+      "value": 1042.1328774102199,
+      "baseline": 1133.8514368479991,
+      "change": -0.08089116127307494,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "-10%",
+      "output": "tw_ratio",
+      "value": 3.24072117758335,
+      "baseline": 3.345903117953999,
+      "change": -0.03143603883993118,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "-10%",
+      "output": "throttle_hover",
+      "value": 0.4951178949207713,
+      "baseline": 0.49096076552924134,
+      "change": 0.008467335240217588,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "-10%",
+      "output": "V_min_power",
+      "value": 9.137292816854753,
+      "baseline": 9.137292816854753,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "-10%",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "-10%",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "-10%",
+      "output": "t_hover",
+      "value": 1517.2691581667161,
+      "baseline": 1517.2691581667161,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "-10%",
+      "output": "t_hover_gripper",
+      "value": 1133.8514368479991,
+      "baseline": 1133.8514368479991,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "-10%",
+      "output": "tw_ratio",
+      "value": 3.345903117953999,
+      "baseline": 3.345903117953999,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "-10%",
+      "output": "throttle_hover",
+      "value": 0.49096076552924134,
+      "baseline": 0.49096076552924134,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "-10%",
+      "output": "V_min_power",
+      "value": 9.393633687954223,
+      "baseline": 9.137292816854753,
+      "change": 0.028054356606217246,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "-10%",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "-10%",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "-10%",
+      "output": "t_hover",
+      "value": 1517.2691581667161,
+      "baseline": 1517.2691581667161,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "-10%",
+      "output": "t_hover_gripper",
+      "value": 1133.8514368479991,
+      "baseline": 1133.8514368479991,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "-10%",
+      "output": "tw_ratio",
+      "value": 3.345903117953999,
+      "baseline": 3.345903117953999,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "-10%",
+      "output": "throttle_hover",
+      "value": 0.49096076552924134,
+      "baseline": 0.49096076552924134,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "-10%",
+      "output": "V_min_power",
+      "value": 9.137292816854753,
+      "baseline": 9.137292816854753,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "-10%",
+      "output": "delta_tip",
+      "value": 0.00015817916988915035,
+      "baseline": 0.00014236125290023531,
+      "change": 0.11111111111111116,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "-10%",
+      "output": "f1_ratio",
+      "value": 1.3563648414256093,
+      "baseline": 1.4297340790260102,
+      "change": -0.05131670194948623,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "-10%",
+      "output": "t_hover",
+      "value": 1428.3175503606453,
+      "baseline": 1517.2691581667161,
+      "change": -0.05862612268053291,
+      "requirement_met": false
+     },
+     {
+      "parameter": "Air density",
+      "level": "-10%",
+      "output": "t_hover_gripper",
+      "value": 1079.3946917597573,
+      "baseline": 1133.8514368479991,
+      "change": -0.04802811313590294,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "-10%",
+      "output": "tw_ratio",
+      "value": 3.0861376744365208,
+      "baseline": 3.345903117953999,
+      "change": -0.07763686943700965,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "-10%",
+      "output": "throttle_hover",
+      "value": 0.5175025310432576,
+      "baseline": 0.49096076552924134,
+      "change": 0.05406086876495109,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "-10%",
+      "output": "V_min_power",
+      "value": 9.621415381926347,
+      "baseline": 9.137292816854753,
+      "change": 0.0529831510027321,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "-10%",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "-10%",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "+10%",
+      "output": "t_hover",
+      "value": 1339.2328504562506,
+      "baseline": 1517.2691581667161,
+      "change": -0.11733996354712894,
+      "requirement_met": false
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "+10%",
+      "output": "t_hover_gripper",
+      "value": 1028.2433486213736,
+      "baseline": 1133.8514368479991,
+      "change": -0.09314102782301548,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "+10%",
+      "output": "tw_ratio",
+      "value": 3.057309663023026,
+      "baseline": 3.345903117953999,
+      "change": -0.0862527828084414,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "+10%",
+      "output": "throttle_hover",
+      "value": 0.5149411528766021,
+      "baseline": 0.49096076552924134,
+      "change": 0.04884379573897446,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "+10%",
+      "output": "V_min_power",
+      "value": 9.585573222987122,
+      "baseline": 9.137292816854753,
+      "change": 0.04906052756736279,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "+10%",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "+10%",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "+10%",
+      "output": "t_hover",
+      "value": 1658.6804066942918,
+      "baseline": 1517.2691581667161,
+      "change": 0.09320116194706007,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "+10%",
+      "output": "t_hover_gripper",
+      "value": 1220.0831902852358,
+      "baseline": 1133.8514368479991,
+      "change": 0.07605207405032965,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "+10%",
+      "output": "tw_ratio",
+      "value": 3.439730416136202,
+      "baseline": 3.345903117953999,
+      "change": 0.028042443213232682,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "+10%",
+      "output": "throttle_hover",
+      "value": 0.48757201661897287,
+      "baseline": 0.49096076552924134,
+      "change": -0.006902280483890633,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "+10%",
+      "output": "V_min_power",
+      "value": 9.137292816854753,
+      "baseline": 9.137292816854753,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "+10%",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "+10%",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "+10%",
+      "output": "t_hover",
+      "value": 1517.2691581667161,
+      "baseline": 1517.2691581667161,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "+10%",
+      "output": "t_hover_gripper",
+      "value": 1133.8514368479991,
+      "baseline": 1133.8514368479991,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "+10%",
+      "output": "tw_ratio",
+      "value": 3.345903117953999,
+      "baseline": 3.345903117953999,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "+10%",
+      "output": "throttle_hover",
+      "value": 0.49096076552924134,
+      "baseline": 0.49096076552924134,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "+10%",
+      "output": "V_min_power",
+      "value": 8.905018523850618,
+      "baseline": 9.137292816854753,
+      "change": -0.02542047164951078,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "+10%",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "+10%",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "+10%",
+      "output": "t_hover",
+      "value": 1517.2691581667161,
+      "baseline": 1517.2691581667161,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "+10%",
+      "output": "t_hover_gripper",
+      "value": 1133.8514368479991,
+      "baseline": 1133.8514368479991,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "+10%",
+      "output": "tw_ratio",
+      "value": 3.345903117953999,
+      "baseline": 3.345903117953999,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "+10%",
+      "output": "throttle_hover",
+      "value": 0.49096076552924134,
+      "baseline": 0.49096076552924134,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "+10%",
+      "output": "V_min_power",
+      "value": 9.137292816854753,
+      "baseline": 9.137292816854753,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "+10%",
+      "output": "delta_tip",
+      "value": 0.00012941932081839572,
+      "baseline": 0.00014236125290023531,
+      "change": -0.09090909090909105,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "+10%",
+      "output": "f1_ratio",
+      "value": 1.4995177526128824,
+      "baseline": 1.4297340790260102,
+      "change": 0.04880884817015163,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "+10%",
+      "output": "t_hover",
+      "value": 1606.3483686447507,
+      "baseline": 1517.2691581667161,
+      "change": 0.05871022290182659,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "+10%",
+      "output": "t_hover_gripper",
+      "value": 1187.6836607262035,
+      "baseline": 1133.8514368479991,
+      "change": 0.047477316806029624,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "+10%",
+      "output": "tw_ratio",
+      "value": 3.5943020045750194,
+      "baseline": 3.345903117953999,
+      "change": 0.07423971282614872,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "+10%",
+      "output": "throttle_hover",
+      "value": 0.4671363306908432,
+      "baseline": 0.49096076552924134,
+      "change": -0.04852614813877454,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "+10%",
+      "output": "V_min_power",
+      "value": 8.716649114022152,
+      "baseline": 9.137292816854753,
+      "change": -0.04603592237480636,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "+10%",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "+10%",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "hot day 35 C",
+      "output": "t_hover",
+      "value": 1442.5009294388308,
+      "baseline": 1517.2691581667161,
+      "change": -0.04927815761985577,
+      "requirement_met": false
+     },
+     {
+      "parameter": "Air density",
+      "level": "hot day 35 C",
+      "output": "t_hover_gripper",
+      "value": 1088.8396912283406,
+      "baseline": 1133.8514368479991,
+      "change": -0.03969809814307501,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "hot day 35 C",
+      "output": "tw_ratio",
+      "value": 3.1694818718429287,
+      "baseline": 3.345903117953999,
+      "change": -0.05272754168057048,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "hot day 35 C",
+      "output": "throttle_hover",
+      "value": 0.5099517673756429,
+      "baseline": 0.49096076552924134,
+      "change": 0.03868130241716927,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "hot day 35 C",
+      "output": "V_min_power",
+      "value": 9.431982509784165,
+      "baseline": 9.137292816854753,
+      "change": 0.032251313253945924,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "hot day 35 C",
+      "output": "delta_tip",
+      "value": 0.00014236125290023531,
+      "baseline": 0.00014236125290023531,
+      "change": 0.0,
+      "requirement_met": true
+     },
+     {
+      "parameter": "Air density",
+      "level": "hot day 35 C",
+      "output": "f1_ratio",
+      "value": 1.4297340790260102,
+      "baseline": 1.4297340790260102,
+      "change": 0.0,
+      "requirement_met": true
+     }
+    ],
+    "reconstruction_error": {
+     "t_hover": 0.0,
+     "tw_ratio": 0.0,
+     "throttle_hover": 0.0
+    }
+   },
+   "unit": "-",
+   "source": "m8_verify",
+   "iteration": 3
+  },
+  "t_hover": {
+   "value": 1517.2691581667161,
+   "unit": "s",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "t_hover_gripper": {
+   "value": 1133.8514368479991,
+   "unit": "s",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "t_hover_simple": {
+   "value": 1580.6465785990988,
+   "unit": "s",
+   "source": "m2_propulsion",
+   "iteration": 3,
+   "note": "PLAN formula 0.8 C V / P"
+  },
+  "tau_motor": {
+   "value": 0.037169087170596235,
+   "unit": "s",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "theta_cruise": {
+   "value": 0.10505039499444506,
+   "unit": "rad",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "tan(theta) = D_total / W with rotor H-force"
+  },
+  "throttle_hover": {
+   "value": 0.49096076552924134,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "throttle_hover_gripper": {
+   "value": 0.5069045401438758,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "throttle_hover_sim": {
+   "value": 0.5176398838737679,
+   "unit": "-",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "thrust_loss_arm": {
+   "value": 0.019035485965557392,
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "per arm, fraction of hover thrust"
+  },
+  "thrust_loss_fairing": {
+   "value": 0.004392744518350926,
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "thrust_loss_tube": {
+   "value": 0.019035485965557392,
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3
+  },
+  "tube_do": {
+   "value": 0.025,
+   "unit": "m",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "tube_id": {
+   "value": "ec_wf_25x23",
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "tube_sweep": {
+   "value": [
+    {
+     "tube_id": "ec_wf_12x10",
+     "do": 0.012,
+     "di": 0.01,
+     "wall": 0.001,
+     "mu": 0.0536,
+     "mass_arm": 0.01403437342335417,
+     "I": 5.270021676396879e-10,
+     "delta_tip": 0.0014690153726992998,
+     "sigma": 48715015.64936833,
+     "tau": 1188952.3689988726,
+     "SF": 12.31653099156461,
+     "f1": 53.01263661687247,
+     "f1_ratio": 0.4495741177658931,
+     "bpf_ok": true,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "ec_rw_12x10",
+     "do": 0.012,
+     "di": 0.01,
+     "wall": 0.001,
+     "mu": 0.055,
+     "mass_arm": 0.014400942878441778,
+     "I": 5.270021676396879e-10,
+     "delta_tip": 0.0014690153726992998,
+     "sigma": 48715015.64936833,
+     "tau": 1188952.3689988726,
+     "SF": 12.31653099156461,
+     "f1": 52.99998236620631,
+     "f1_ratio": 0.44946680328500166,
+     "bpf_ok": true,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "ec_wf_14x12",
+     "do": 0.014,
+     "di": 0.012,
+     "wall": 0.001,
+     "mu": 0.0657,
+     "mass_arm": 0.01720258085661136,
+     "I": 8.678649705541806e-10,
+     "delta_tip": 0.0008920446290327874,
+     "sigma": 34511980.16667919,
+     "tau": 842309.0915818559,
+     "SF": 17.385267292755668,
+     "f1": 67.88984649079376,
+     "f1_ratio": 0.5757404232115925,
+     "bpf_ok": true,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "ec_wf_16x14",
+     "do": 0.016,
+     "di": 0.014,
+     "wall": 0.001,
+     "mu": 0.0742,
+     "mass_arm": 0.019428181119643274,
+     "I": 1.3312498869586751e-09,
+     "delta_tip": 0.0005815394189269794,
+     "sigma": 25713097.73901762,
+     "tau": 627561.0930959635,
+     "SF": 23.334411360695245,
+     "f1": 83.96192697721723,
+     "f1_ratio": 0.7120398390955132,
+     "bpf_ok": true,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "ec_wf_18x16",
+     "do": 0.018,
+     "di": 0.016,
+     "wall": 0.0009999999999999992,
+     "mu": 0.0846,
+     "mass_arm": 0.02215126850029408,
+     "I": 1.9360064727747083e-09,
+     "delta_tip": 0.0003998820750836638,
+     "sigma": 19891141.27833236,
+     "tau": 485468.7867737795,
+     "SF": 30.16418171307177,
+     "f1": 101.07467488788312,
+     "f1_ratio": 0.8571646439621161,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "rw_45526",
+     "do": 0.0179578,
+     "di": 0.015875,
+     "wall": 0.0010413999999999996,
+     "mu": 0.0848253,
+     "mass_arm": 0.02221025999903068,
+     "I": 1.9872114731122285e-09,
+     "delta_tip": 0.00038957820855175444,
+     "sigma": 19333168.95942851,
+     "tau": 471850.7574751452,
+     "SF": 31.03474661909415,
+     "f1": 102.39870865522812,
+     "f1_ratio": 0.8683931236385434,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "ec_wf_20x18",
+     "do": 0.02,
+     "di": 0.018,
+     "wall": 0.0010000000000000009,
+     "mu": 0.0865,
+     "mass_arm": 0.022648755617912977,
+     "I": 2.700984283923826e-09,
+     "delta_tip": 0.0002866267272699127,
+     "sigma": 15841705.680297635,
+     "tau": 386637.12300002103,
+     "SF": 37.874709460498394,
+     "f1": 119.3467934230218,
+     "f1_ratio": 1.0121215013151474,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "rw_45353",
+     "do": 0.018034,
+     "di": 0.015875,
+     "wall": 0.0010795000000000006,
+     "mu": 0.0878017,
+     "mass_arm": 0.022989586660546936,
+     "I": 2.0744096734303954e-09,
+     "delta_tip": 0.0003732022153696978,
+     "sigma": 18599083.24600588,
+     "tau": 453934.45515259047,
+     "SF": 32.259654525114776,
+     "f1": 104.56868802622299,
+     "f1_ratio": 0.8867956522344275,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "ec_rw_15x12",
+     "do": 0.015,
+     "di": 0.012,
+     "wall": 0.0014999999999999996,
+     "mu": 0.101,
+     "mass_arm": 0.026445367831320357,
+     "I": 1.4671728566116452e-09,
+     "delta_tip": 0.0005276639914784599,
+     "sigma": 21872779.618405543,
+     "tau": 533833.20927314,
+     "SF": 27.431355797829692,
+     "f1": 87.74670108123604,
+     "f1_ratio": 0.7441366482215075,
+     "bpf_ok": true,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "ec_wf_25x23",
+     "do": 0.025,
+     "di": 0.023,
+     "wall": 0.0010000000000000009,
+     "mu": 0.1131,
+     "mass_arm": 0.02961357526457755,
+     "I": 5.438096883363937e-09,
+     "delta_tip": 0.00014236125290023531,
+     "sigma": 9835287.737316497,
+     "tau": 240042.79787642107,
+     "SF": 61.00482426391184,
+     "f1": 168.5906065207093,
+     "f1_ratio": 1.4297340790260102,
+     "bpf_ok": true,
+     "ok": true,
+     "ok_no_bpf": true
+    },
+    {
+     "tube_id": "ec_rw_18x15",
+     "do": 0.018,
+     "di": 0.015,
+     "wall": 0.0014999999999999996,
+     "mu": 0.124,
+     "mass_arm": 0.03246758030775965,
+     "I": 2.6679484736759188e-09,
+     "delta_tip": 0.0002901758760887507,
+     "sigma": 14434078.710923955,
+     "tau": 352282.1834070735,
+     "SF": 41.56829209653054,
+     "f1": 117.87147276387006,
+     "f1_ratio": 0.9996100318601677,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "rw_46726",
+     "do": 0.01905,
+     "di": 0.015875,
+     "wall": 0.0015875000000000004,
+     "mu": 0.132447,
+     "mass_arm": 0.034679303298563245,
+     "I": 3.347089592452355e-09,
+     "delta_tip": 0.00023129774818526165,
+     "sigma": 12176476.768493284,
+     "tau": 297182.5156366864,
+     "SF": 49.27533730877754,
+     "f1": 131.83887379696498,
+     "f1_ratio": 1.1180606956578918,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "ec_rw_20x17",
+     "do": 0.02,
+     "di": 0.017,
+     "wall": 0.0014999999999999996,
+     "mu": 0.139,
+     "mass_arm": 0.036395110183698315,
+     "I": 3.75415413365459e-09,
+     "delta_tip": 0.00020621803424861318,
+     "sigma": 11397560.289134242,
+     "tau": 278172.0610357506,
+     "SF": 52.64284502815962,
+     "f1": 139.47413702098305,
+     "f1_ratio": 1.1828116106643676,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "rw_45558",
+     "do": 0.0192278,
+     "di": 0.015875,
+     "wall": 0.0016763999999999998,
+     "mu": 0.141376,
+     "mass_arm": 0.037017230916047,
+     "I": 3.591839162016573e-09,
+     "delta_tip": 0.0002155370134318344,
+     "sigma": 11452669.200904822,
+     "tau": 279517.0646312371,
+     "SF": 52.38953378244757,
+     "f1": 136.3719725176682,
+     "f1_ratio": 1.156503678089315,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": false
+    },
+    {
+     "tube_id": "rw_46633_r84",
+     "do": 0.0219456,
+     "di": 0.01905,
+     "wall": 0.001447799999999999,
+     "mu": 0.141376,
+     "mass_arm": 0.037017230916047,
+     "I": 4.920978486109997e-09,
+     "delta_tip": 0.0001573212091647519,
+     "sigma": 9540914.294605933,
+     "tau": 232858.23686549554,
+     "SF": 62.88705479088277,
+     "f1": 159.62187752921363,
+     "f1_ratio": 1.3536746961853965,
+     "bpf_ok": false,
+     "ok": false,
+     "ok_no_bpf": true
+    },
+    {
+     "tube_id": "ec_wf_25x22",
+     "do": 0.025,
+     "di": 0.022,
+     "wall": 0.0015000000000000013,
+     "mu": 0.1685,
+     "mass_arm": 0.04411925227304436,
+     "I": 7.67574533826848e-09,
+     "delta_tip": 0.00010085981902614758,
+     "sigma": 6968085.21312326,
+     "tau": 170065.04690790013,
+     "SF": 86.10686890998365,
+     "f1": 198.46543729784167,
+     "f1_ratio": 1.6830878366800852,
+     "bpf_ok": true,
+     "ok": true,
+     "ok_no_bpf": true
+    },
+    {
+     "tube_id": "ec_rw_25x22",
+     "do": 0.025,
+     "di": 0.022,
+     "wall": 0.0015000000000000013,
+     "mu": 0.178,
+     "mass_arm": 0.04660668786113884,
+     "I": 7.67574533826848e-09,
+     "delta_tip": 0.00010085981902614758,
+     "sigma": 6968085.21312326,
+     "tau": 170065.04690790013,
+     "SF": 86.10686890998365,
+     "f1": 198.15670539397343,
+     "f1_ratio": 1.6804696331315452,
+     "bpf_ok": true,
+     "ok": true,
+     "ok_no_bpf": true
+    }
+   ],
+   "unit": "-",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "tube_wall": {
+   "value": 0.0010000000000000009,
+   "unit": "m",
+   "source": "m4_structure",
+   "iteration": 3
+  },
+  "tw_ratio": {
+   "value": 3.345903117953999,
+   "unit": "-",
+   "source": "m2_propulsion",
+   "iteration": 3,
+   "note": "n T_max / ((m_auw + m_payload) g)"
+  },
+  "v_i_mean": {
+   "value": 4.436031803058096,
+   "unit": "m/s",
+   "source": "m2_propulsion",
+   "iteration": 3
+  },
+  "wind_pos_error": {
+   "value": 0.02231271439357658,
+   "unit": "m",
+   "source": "m6_dynamics",
+   "iteration": 3
+  },
+  "z_gripper_face": {
+   "value": -0.05150000000000001,
+   "unit": "m",
+   "source": "m5_gripper",
+   "iteration": 3
+  },
+  "z_rotor": {
+   "value": 0.044500000000000005,
+   "unit": "m",
+   "source": "m1_mass",
+   "iteration": 3,
+   "note": "prop plane height above O (layout)"
+  }
+ }
+}

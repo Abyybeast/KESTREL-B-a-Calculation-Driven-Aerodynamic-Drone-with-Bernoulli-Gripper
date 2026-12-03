@@ -60,3 +60,25 @@ def test_full_verify_on_fixture(state_m1_m5, ctx_min):
         from pathlib import Path
 
         assert Path(p).exists()
+
+
+def test_cad_mass_checks_hand_values(ctx_min):
+    """CAD vs sizing masses: canopy 66/73 g, clamps 140/60 g, gripper 34/(79-35) g."""
+    from kestrel.core.state import DesignState
+
+    st = DesignState()
+    st.set("cad_parts", {"canopy": {"mass": 0.066}, "arm_clamps": {"mass": 0.140},
+                         "gripper_structure": {"mass": 0.034}}, "kg", "test")
+    st.set("m_canopy", 0.073, "kg", "test")
+    st.set("m_arm_clamps", 0.060, "kg", "test")
+    st.set("m_gripper", 0.079, "kg", "test")
+    st.set("blower_mass", 0.035, "kg", "test")
+    pairs = m8.cad_mass_pairs(st)
+    assert pairs["gripper_structure"] == pytest.approx((0.034, 0.044))
+    tot, worst = m8.cad_mass_checks(st, ctx_min.di)
+    # total: (66 + 140 + 34) / (73 + 60 + 44) - 1 = 240 / 177 - 1 = 0.3559
+    assert tot["error"] == pytest.approx(240 / 177 - 1, rel=1e-9)
+    assert tot["status"] == "fail"
+    # worst group: clamps, 140 / 60 - 1 = 1.333
+    assert "arm clamps" in worst["check"] and worst["error"] == pytest.approx(140 / 60 - 1)
+    assert m8.cad_mass_checks(DesignState(), ctx_min.di)[0]["status"] == "not run"

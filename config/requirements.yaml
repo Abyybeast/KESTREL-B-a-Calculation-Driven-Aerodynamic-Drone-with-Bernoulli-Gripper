@@ -125,7 +125,8 @@ design_inputs:
   fea_tolerance: 0.15           # beam vs FEA
   cfd_tolerance: 0.25           # drag build-up vs CFD
   bemt_tolerance: 0.15          # momentum vs BEMT on hover power
-  cad_mass_tolerance: 0.05      # CAD mass vs M1
+  cad_mass_tolerance: 0.05      # CAD structure mass vs the sizing-module estimates (total)
+  cad_part_mass_tolerance: 0.25 # same, per part group
   a_z_seed: 3.0                 # [m/s^2] until M6 returns a_z,max
   a_xy_seed: 3.0                # [m/s^2] until M6 returns a_xy,max
   blower_power_seed: 25.0       # [W] until M5 sizes the blower

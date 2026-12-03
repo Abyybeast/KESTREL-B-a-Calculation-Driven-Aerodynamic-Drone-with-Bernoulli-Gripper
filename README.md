@@ -41,7 +41,8 @@ Results: `outputs/design_state.json`, plots in `outputs/plots/`, the report in
 `outputs/reports/kestrel_b_report.pdf`, the FreeCAD macro in `outputs/cad/`.
 
 Useful options: `--until m3` (stop early), `--fast` (coarser grids), `--cfd` (also run the
-OpenFOAM cases), `--no-external` (no CalculiX/OpenFOAM/FreeCAD), `--catalog DIR`.
+OpenFOAM cases), `--no-external` (no CalculiX/OpenFOAM/FreeCAD), `--catalog DIR`, `--verify-only`
+(re-run M8 on the saved design state).
 
 Pack the results into a static, MATLAB-style web preview (rotatable 3-D assembly, the 6-DOF
 pick-and-place mission, requirements, cross-checks and every plot) in `outputs/preview/`:

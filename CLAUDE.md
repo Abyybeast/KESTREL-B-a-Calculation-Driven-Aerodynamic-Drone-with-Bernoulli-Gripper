@@ -22,6 +22,7 @@ modules: docs/INTERFACES.md.
 - pytest                      (pytest -m external also runs the CalculiX / OpenFOAM checks)
 - python scripts/run_pipeline.py                 (full loop M1→M7 until ΔAUW < 1 %, then M8)
 - python scripts/run_pipeline.py --until m2      (stop early; --fast, --cfd, --no-external)
+- python scripts/run_pipeline.py --verify-only   (re-run M8 on the saved design_state.json)
 - freecadcmd outputs/cad/kestrel_b.FCMacro       (solids, STEP, STL; needs FreeCAD ≥ 0.21)
 - python scripts/export_preview.py               (outputs/preview/: static viewer + data for the web preview)
 

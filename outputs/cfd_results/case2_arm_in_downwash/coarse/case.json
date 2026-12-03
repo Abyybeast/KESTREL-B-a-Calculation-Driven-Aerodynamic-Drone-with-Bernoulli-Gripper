@@ -1,0 +1,57 @@
+{
+  "case": 2,
+  "name": "arm_in_downwash",
+  "level": "coarse",
+  "iteration": 3,
+  "rho": 1.225,
+  "nu": 1.460408163265306e-05,
+  "n_procs": 4,
+  "n_iter": 2000,
+  "timeout_s": 4800.0,
+  "write_only": false,
+  "V": 5.87298211073359,
+  "v_i_mean": 4.6601866550321365,
+  "slipstream_factor": 1.260246111471063,
+  "section": "bare_tube",
+  "section_length": 0.025,
+  "section_width": 0.025,
+  "span": 0.0125,
+  "A_ref": 0.00031250000000000006,
+  "A_ref_def": "section width normal to the jet x slab span",
+  "l_ref": 0.025,
+  "L_immersed": 0.1651,
+  "drag_dir": [
+    0.0,
+    0.0,
+    -1.0
+  ],
+  "h0": 0.00625,
+  "h_surface_min": 0.0001953125,
+  "cells_background": [
+    40,
+    2,
+    60
+  ],
+  "domain_lo": [
+    -0.125,
+    -0.00625,
+    -0.25
+  ],
+  "domain_hi": [
+    0.125,
+    0.00625,
+    0.125
+  ],
+  "patches": [
+    "arm"
+  ],
+  "U_inf": [
+    0.0,
+    0.0,
+    -5.87298211073359
+  ],
+  "k_inf": 0.001293446957737379,
+  "omega_inf": 8.856749710610897,
+  "ref_length": 0.025,
+  "disks": []
+}

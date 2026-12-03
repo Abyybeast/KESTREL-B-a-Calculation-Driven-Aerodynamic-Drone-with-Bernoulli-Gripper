@@ -36,7 +36,7 @@ KEYS = ["m_auw", "m_payload", "prop_id", "motor_id", "battery_id", "esc_id", "bl
         "L_arm", "delta_tip", "f1_arm", "f1_ratio", "f_rotor_max", "plate_t", "SF_min", "F_impact", "drop_ok",
         "gripper_type", "R_g", "r_0", "h_star", "F_peak", "F_required", "gripper_payload_capacity", "P_blower",
         "m_gripper", "gripper_compare", "a_z_max", "a_xy_max", "I_motor_peak", "wind_pos_error", "margins",
-        "m_cad", "requirements_passed", "design_closed", "polar_source", "battery_v_nom", "battery_capacity"]
+        "m_cad", "m_cad_structure", "freecad_ran", "requirements_passed", "design_closed", "polar_source", "battery_v_nom", "battery_capacity"]
 
 
 def _clean(v):
@@ -88,9 +88,12 @@ def summary(st: DesignState) -> dict:
 
 
 def mesh(src: Path) -> dict:
+    """M7 preview mesh: flat vertex list [x0, y0, z0, x1, ...] in mm and flat triangle indices."""
     d = json.loads(src.read_text())
     for p in d["parts"]:
-        p["vertices"] = [[round(c, 2) for c in v] for v in p["vertices"]]
+        v = np.asarray(p["vertices"], float).ravel()
+        p["vertices"] = [round(float(c), 1) for c in v]
+        p["faces"] = [int(i) for i in np.asarray(p["faces"]).ravel()]
     return d
 
 

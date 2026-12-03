@@ -7,10 +7,15 @@ dist/
 .venv/
 
 # large or machine-specific solver output (case files and summaries are kept)
-outputs/cfd_results/*/processor*/
-outputs/cfd_results/*/[1-9]*/
-outputs/cfd_results/*/constant/polyMesh/
-outputs/cfd_results/*/log.*
+# (layout: outputs/cfd_results/<case>/<mesh level>/...)
+outputs/cfd_results/**/processor*/
+outputs/cfd_results/**/[0-9]*/
+outputs/cfd_results/**/constant/polyMesh/
+outputs/cfd_results/**/constant/triSurface/
+outputs/cfd_results/**/constant/extendedFeatureEdgeMesh/
+outputs/cfd_results/**/log.*
+!outputs/cfd_results/**/log.checkMesh
+!outputs/cfd_results/**/0.orig/
 outputs/fea_results/*/*.frd
 outputs/fea_results/*/*.sta
 outputs/fea_results/*/*.cvg

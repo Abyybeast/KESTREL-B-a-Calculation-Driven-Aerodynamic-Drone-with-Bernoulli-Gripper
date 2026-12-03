@@ -93,8 +93,6 @@ def run_cfd(state: DesignState, ctx: Context) -> dict:
     if r2.get("ran") and r2.get("force_arm") is not None:
         rep["arm_download_cfd"] = float(r2["force_arm"])
         rep["arm_download_model"] = float(state["thrust_loss_arm"]) * float(state["T_hover"])
-    rep["note"] = ("coarse mesh only; mesh independence (< 3 %) not verified" +
-                   ("" if r1.get("converged") else "; case 1 residuals did not reach the target"))
     state.set("cfd_report", rep, "-", "m3_aero", "OpenFOAM simpleFoam k-omega SST, rotors not modelled in case 1")
     return {k: rep.get(k) for k in ("ran", "D_cfd", "D_model", "arm_download_cfd", "arm_download_model", "reason")}
 
@@ -109,6 +107,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-plots", action="store_true")
     ap.add_argument("--catalog", type=Path, default=None, help="catalog directory (default config/catalog)")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--verify-only", action="store_true",
+                    help="re-run M8 only on the saved outputs/design_state.json (the design is not changed)")
     a = ap.parse_args(argv)
 
     paths.ensure_dirs()
@@ -117,6 +117,16 @@ def main(argv: list[str] | None = None) -> int:
         kw["catalog_dir"] = a.catalog
     ctx = Context.default(**kw)
     di = ctx.di
+    if a.verify_only:
+        state = DesignState.load(paths.DESIGN_STATE)
+        if not state.values:
+            ctx.log("no design_state.json: run the pipeline first")
+            return 1
+        timing = list(state.meta.get("timing", []))
+        run_module("m8", state, ctx, timing)
+        state.meta["timing"] = timing
+        state.save(paths.DESIGN_STATE)
+        return 0
     last = ORDER.index(a.until)
     loop_mods = [k for k in ("m2", "m3", "m4", "m5", "m6", "m7") if ORDER.index(k) <= last]
     max_iter = a.max_iter or di.max_iterations
