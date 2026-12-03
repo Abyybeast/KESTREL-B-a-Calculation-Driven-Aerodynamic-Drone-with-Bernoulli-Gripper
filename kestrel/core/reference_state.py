@@ -1,0 +1,116 @@
+"""A complete, physically plausible design state for testing modules in isolation.
+
+These are *test fixtures*, not design values: the pipeline never reads them.  They
+let M6 or M7 be developed and tested before M1–M5 have run.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from .state import DesignState
+
+REFERENCE_VALUES: dict[str, tuple] = {
+    # M1
+    "m_auw": (1.75, "kg"),
+    "m_payload": (0.10, "kg"),
+    "r_cg": ([0.0, 0.0, -0.012], "m"),
+    "r_cg_payload": ([0.0, 0.0, -0.022], "m"),
+    "I_tensor": ([[0.0220, 0.0, 0.0], [0.0, 0.0235, 0.0], [0.0, 0.0, 0.0410]], "kg m^2"),
+    "I_tensor_payload": ([[0.0232, 0.0, 0.0], [0.0, 0.0247, 0.0], [0.0, 0.0, 0.0411]], "kg m^2"),
+    "dz_cg_payload": (-0.010, "m"),
+    # M2
+    "prop_id": ("ref_13x4.4", "-"),
+    "motor_id": ("ref_3508_580", "-"),
+    "battery_id": ("ref_4s2p_21700", "-"),
+    "prop_D": (0.3302, "m"),
+    "prop_pitch": (0.1118, "m"),
+    "L_wheelbase": (0.52, "m"),
+    "k_T": (3.69e-5, "N/(rad/s)^2"),
+    "k_Q": (8.7e-7, "N m/(rad/s)^2"),
+    "omega_hover": (341.0, "rad/s"),
+    "omega_max": (764.0, "rad/s"),
+    "rpm_hover": (3256.0, "rpm"),
+    "rpm_max": (7296.0, "rpm"),
+    "T_hover": (4.29, "N"),
+    "T_max": (21.5, "N"),
+    "Q_max": (0.51, "N m"),
+    "tau_motor": (0.04, "s"),
+    "motor_kv": (580.0, "rpm/V"),
+    "motor_rm": (0.12, "ohm"),
+    "motor_i0": (0.5, "A"),
+    "motor_outer_d": (0.042, "m"),
+    "motor_height": (0.030, "m"),
+    "motor_mass": (0.085, "kg"),
+    "motor_bolt_circle": (0.019, "m"),
+    "battery_v_nom": (14.4, "V"),
+    "battery_capacity": (8.4, "Ah"),
+    "battery_r_pack": (0.025, "ohm"),
+    "battery_dims": ([0.145, 0.045, 0.045], "m"),
+    "P_hover": (150.0, "W"),
+    "t_hover": (1700.0, "s"),
+    "t_hover_gripper": (1300.0, "s"),
+    "throttle_hover": (0.47, "-"),
+    "tw_ratio": (4.7, "-"),
+    "FM_bemt": (0.68, "-"),
+    "z_rotor": (0.045, "m"),
+    "induced_velocity_profile": ({"r": list(np.linspace(0.02, 0.165, 12)), "v_i": list(4.5 * np.sin(np.linspace(0.3, 2.9, 12)) + 1.0)}, "m, m/s"),
+    # M3
+    "canopy_params": ({"L": 0.26, "W": 0.12, "H": 0.085, "x_max_frac": 0.40, "n_nose": 2.0, "n_tail": 1.6,
+                        "t_shell": 1.2e-3, "z_center": 0.020, "incidence_deg": 6.0}, "m"),
+    "arm_chord": (0.050, "m"),
+    "arm_tc": (0.38, "-"),
+    "arm_fairing": (True, "-"),
+    "CdA_x": (0.0060, "m^2"),
+    "CdA_y": (0.0085, "m^2"),
+    "CdA_z": (0.0300, "m^2"),
+    "k_H": (0.035, "N s/m"),
+    "V_min_power": (9.5, "m/s"),
+    "V_best_range": (13.0, "m/s"),
+    "theta_cruise": (0.10, "rad"),
+    # M4
+    "tube_id": ("ref_cf_18x16", "-"),
+    "tube_do": (0.018, "m"),
+    "tube_wall": (0.001, "m"),
+    "L_arm": (0.20, "m"),
+    "r_clamp": (0.060, "m"),
+    "plate_t": (0.002, "m"),
+    "leg_params": ({"chord": 0.045, "tc": 0.15, "height": 0.110, "notch_depth": 0.004, "z_bottom": -0.125,
+                     "xy": [[0.07, 0.07], [-0.07, 0.07], [-0.07, -0.07], [0.07, -0.07]]}, "m"),
+    "clamp_params": ({"bolt_d": 0.003, "wall": 0.003, "length": 0.030, "preload": 1500.0}, "m, N"),
+    "delta_tip": (0.0008, "m"),
+    "SF_min": (2.4, "-"),
+    "f1_arm": (180.0, "Hz"),
+    "f1_ratio": (1.45, "-"),
+    "F_impact": (180.0, "N"),
+    "drop_ok": (True, "-"),
+    # M5
+    "gripper_type": ("bernoulli", "-"),
+    "R_g": (0.045, "m"),
+    "r_0": (0.006, "m"),
+    "h_star": (0.00025, "m"),
+    "F_lift_curve": ({"h": list(np.linspace(0.05e-3, 2.0e-3, 40)),
+                       "F": list(3.0 * (np.linspace(0.05e-3, 2.0e-3, 40) / 0.4e-3) * np.exp(1 - np.linspace(0.05e-3, 2.0e-3, 40) / 0.4e-3) - 0.6)}, "m, N"),
+    "k_gap": (6000.0, "N/m"),
+    "z_gripper_face": (-0.105, "m"),
+    "gripper_dims": ({"disc_t": 0.004, "fairing_h": 0.050, "blower_d": 0.070, "blower_l": 0.040}, "m"),
+    "P_blower": (25.0, "W"),
+    "blower_id": ("ref_blower", "-"),
+    "Q_blower": (1.5e-3, "m^3/s"),
+    "dp_blower": (2500.0, "Pa"),
+    "gripper_payload_capacity": (0.12, "kg"),
+    "F_required": (2.56, "N"),
+    "F_downwash": (0.15, "N"),
+    # M6 outputs (used by the M8 tests)
+    "a_z_max": (1.1, "m/s^2"),
+    "a_xy_max": (1.9, "m/s^2"),
+    "I_motor_peak": (6.2, "A"),
+    "wind_pos_error": (0.03, "m"),
+}
+
+
+def reference_state() -> DesignState:
+    st = DesignState(iteration=0)
+    for k, (v, u) in REFERENCE_VALUES.items():
+        st.set(k, v, u, "reference_fixture")
+    return st

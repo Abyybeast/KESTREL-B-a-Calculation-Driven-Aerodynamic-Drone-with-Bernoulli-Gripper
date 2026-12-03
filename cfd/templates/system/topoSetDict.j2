@@ -1,0 +1,19 @@
+{% set foam_object = "topoSetDict" %}{% include "_header.j2" %}
+// Rotor disks of Case 3 as cell sets (one per rotor).
+actions
+(
+{% for d in disks %}
+    {
+        name    {{ d.name }};
+        type    cellSet;
+        action  new;
+        source  cylinderToCell;
+        sourceInfo
+        {
+            p1      ({{ d.p1[0] }} {{ d.p1[1] }} {{ d.p1[2] }});
+            p2      ({{ d.p2[0] }} {{ d.p2[1] }} {{ d.p2[2] }});
+            radius  {{ d.radius }};
+        }
+    }
+{% endfor %}
+);

@@ -1,0 +1,32 @@
+{% set foam_object = "k" %}{% set foam_class = "volScalarField" %}{% set foam_location = "0" %}{% include "_header.j2" %}
+kInf            {{ k_inf }};
+
+dimensions      [0 2 -2 0 0 0 0];
+internalField   uniform $kInf;
+
+boundaryField
+{
+{% for b in domain_patches %}
+    {{ b.name }}
+    {
+{% if b.kind == "inlet" %}
+        type            fixedValue;
+        value           uniform $kInf;
+{% elif b.kind in ("outlet", "open") %}
+        type            inletOutlet;
+        inletValue      uniform $kInf;
+        value           uniform $kInf;
+{% elif b.kind == "slip" %}
+        type            zeroGradient;
+{% else %}
+        type            {{ b.type }};
+{% endif %}
+    }
+{% endfor %}
+    wall
+    {
+        type            kqRWallFunction;
+        value           uniform $kInf;
+    }
+    #includeEtc "caseDicts/setConstraintTypes"
+}

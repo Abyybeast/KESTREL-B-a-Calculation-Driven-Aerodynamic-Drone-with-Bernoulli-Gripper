@@ -1,0 +1,3 @@
+id,manufacturer,model,type,v_nom,p_max_w,mass_kg,q_max_m3s,dp_max_pa,curve_q_m3s,curve_dp_pa,outer_d_m,length_m,price_usd,source_url,data_status,notes
+tw_hp,Test,HP blower,brushless_blower,24,30,0.120,0.0035,6000,0;0.001;0.002;0.003;0.0035,6000;5400;4000;1600;0,0.070,0.045,,,test,fixture
+tw_cf,Test,Centrifugal,centrifugal,12,6,0.060,0.006,700,0;0.002;0.004;0.006,700;550;300;0,0.097,0.033,,,test,fixture

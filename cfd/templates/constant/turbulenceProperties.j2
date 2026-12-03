@@ -1,0 +1,9 @@
+{% set foam_object = "turbulenceProperties" %}{% set foam_location = "constant" %}{% include "_header.j2" %}
+simulationType  RAS;
+
+RAS
+{
+    RASModel        kOmegaSST;
+    turbulence      on;
+    printCoeffs     on;
+}

@@ -1,0 +1,397 @@
+{
+ "canopy_L": {
+  "value": 0.2630356028840658,
+  "unit": "m",
+  "desc": "canopy length"
+ },
+ "canopy_W": {
+  "value": 0.11097323274127702,
+  "unit": "m",
+  "desc": "canopy max width"
+ },
+ "canopy_H": {
+  "value": 0.13124051909694814,
+  "unit": "m",
+  "desc": "canopy max height"
+ },
+ "canopy_xmax": {
+  "value": 0.3159269835367005,
+  "unit": "-",
+  "desc": "max-thickness position / L"
+ },
+ "canopy_nnose": {
+  "value": 2.5509960385564527,
+  "unit": "-",
+  "desc": "nose exponent"
+ },
+ "canopy_ntail": {
+  "value": 1.2812897592505694,
+  "unit": "-",
+  "desc": "tail exponent"
+ },
+ "canopy_t": {
+  "value": 0.0008,
+  "unit": "m",
+  "desc": "canopy shell thickness"
+ },
+ "canopy_zc": {
+  "value": 0.01675,
+  "unit": "m",
+  "desc": "canopy axis height above O"
+ },
+ "canopy_xc": {
+  "value": 0.0,
+  "unit": "m",
+  "desc": "body-frame x of the canopy max-thickness station"
+ },
+ "canopy_inc": {
+  "value": 6.0189442693639315,
+  "unit": "deg",
+  "desc": "canopy nose-up incidence (negative = nose down)"
+ },
+ "canopy_tip_xi": {
+  "value": 0.002,
+  "unit": "-",
+  "desc": "nose/tail truncation of the canopy loft, fraction of canopy length (keeps end sections non-degenerate)"
+ },
+ "n_rotors": {
+  "value": 4.0,
+  "unit": "-",
+  "desc": "number of arms"
+ },
+ "arm_psi0": {
+  "value": 45.0,
+  "unit": "deg",
+  "desc": "first arm direction from +x (X configuration)"
+ },
+ "wheelbase": {
+  "value": 0.5236706501251556,
+  "unit": "m",
+  "desc": "motor-to-motor diagonal"
+ },
+ "r_motor": {
+  "value": 0.2618353250625778,
+  "unit": "m",
+  "desc": "motor axis radius from O"
+ },
+ "tube_do": {
+  "value": 0.025,
+  "unit": "m",
+  "desc": "arm tube outer diameter"
+ },
+ "tube_di": {
+  "value": 0.023,
+  "unit": "m",
+  "desc": "arm tube inner diameter"
+ },
+ "L_arm": {
+  "value": 0.19492476514379875,
+  "unit": "m",
+  "desc": "free cantilever length"
+ },
+ "r_clamp": {
+  "value": 0.06691055991877902,
+  "unit": "m",
+  "desc": "clamp (cantilever root) radius"
+ },
+ "clamp_len": {
+  "value": 0.045000000000000005,
+  "unit": "m",
+  "desc": "clamp length along the arm"
+ },
+ "clamp_wall": {
+  "value": 0.0025,
+  "unit": "m",
+  "desc": "clamp wall"
+ },
+ "clamp_bolt_d": {
+  "value": 0.003,
+  "unit": "m",
+  "desc": "clamp bolt diameter"
+ },
+ "boss_w": {
+  "value": 0.0075,
+  "unit": "m",
+  "desc": "clamp bolt-boss width / bolt diameter"
+ },
+ "motor_d": {
+  "value": 0.0418,
+  "unit": "m",
+  "desc": "motor outer diameter"
+ },
+ "motor_h": {
+  "value": 0.02,
+  "unit": "m",
+  "desc": "motor height"
+ },
+ "motor_bc": {
+  "value": 0.01881,
+  "unit": "m",
+  "desc": "motor bolt circle"
+ },
+ "tube_r_in": {
+  "value": 0.021910559918779014,
+  "unit": "m",
+  "desc": "inner end of the tube (clamp inboard edge)"
+ },
+ "tube_r_out": {
+  "value": 0.28273532506257776,
+  "unit": "m",
+  "desc": "tube runs past the motor axis by this fraction of the motor diameter"
+ },
+ "arm_fairing": {
+  "value": 0.0,
+  "unit": "-",
+  "desc": "1 = NACA fairing fitted"
+ },
+ "arm_chord": {
+  "value": 0.025,
+  "unit": "m",
+  "desc": "fairing chord"
+ },
+ "arm_tc": {
+  "value": 1.0,
+  "unit": "-",
+  "desc": "fairing thickness ratio"
+ },
+ "fair_xc": {
+  "value": 0.3,
+  "unit": "-",
+  "desc": "tube centre at this chord fraction of the NACA fairing (max-thickness station)"
+ },
+ "pod_r": {
+  "value": 0.0209,
+  "unit": "m",
+  "desc": "motor-pod outer radius / motor outer radius (no step in the flow)"
+ },
+ "pod_tail": {
+  "value": 0.03762,
+  "unit": "m",
+  "desc": "pod tail length below the tube / motor diameter"
+ },
+ "pod_seat": {
+  "value": 0.0016,
+  "unit": "m",
+  "desc": "motor seat thickness of the pod / canopy shell thickness"
+ },
+ "pod_wall": {
+  "value": 0.0008,
+  "unit": "m",
+  "desc": "pod wall = canopy shell thickness"
+ },
+ "fair_r_in": {
+  "value": 0.06691055991877902,
+  "unit": "m",
+  "desc": "fairing inboard end radius"
+ },
+ "fair_r_out": {
+  "value": 0.24093532506257778,
+  "unit": "m",
+  "desc": "fairing outboard end radius (pod start)"
+ },
+ "prop_D": {
+  "value": 0.3302,
+  "unit": "m",
+  "desc": "prop diameter"
+ },
+ "z_rotor": {
+  "value": 0.044500000000000005,
+  "unit": "m",
+  "desc": "prop plane height above O"
+ },
+ "prop_t": {
+  "value": 0.001651,
+  "unit": "m",
+  "desc": "visual thickness of the prop reference disk / prop diameter"
+ },
+ "plate_t": {
+  "value": 0.001,
+  "unit": "m",
+  "desc": "base plate thickness"
+ },
+ "plate_z_top": {
+  "value": -0.0125,
+  "unit": "m",
+  "desc": "base plate top face (tube underside)"
+ },
+ "top_plate_z_bot": {
+  "value": 0.0125,
+  "unit": "m",
+  "desc": "top plate bottom face (tube top side)"
+ },
+ "plate_clear": {
+  "value": 0.0008,
+  "unit": "m",
+  "desc": "gap between base-plate edge and canopy inner wall, in canopy shell thicknesses"
+ },
+ "leg_chord": {
+  "value": 0.02,
+  "unit": "m",
+  "desc": "leg fin chord"
+ },
+ "leg_tc": {
+  "value": 0.18,
+  "unit": "-",
+  "desc": "leg fin thickness ratio"
+ },
+ "leg_h": {
+  "value": 0.04930000000000001,
+  "unit": "m",
+  "desc": "leg fin height"
+ },
+ "leg_z_bottom": {
+  "value": -0.061800000000000015,
+  "unit": "m",
+  "desc": "leg fin bottom (ground contact)"
+ },
+ "notch_depth": {
+  "value": 0.00036951447105211055,
+  "unit": "m",
+  "desc": "breakaway notch depth per side"
+ },
+ "notch_h": {
+  "value": 0.0005542717065781658,
+  "unit": "m",
+  "desc": "breakaway-notch height / notch depth"
+ },
+ "notch_z_frac": {
+  "value": 0.15,
+  "unit": "-",
+  "desc": "notch position below the leg root, fraction of leg height"
+ },
+ "notch_min": {
+  "value": 0.1,
+  "unit": "-",
+  "desc": "minimum remaining thickness fraction at the notch (if notch_depth >= half thickness)"
+ },
+ "leg0_x": {
+  "value": 0.06675834713418752,
+  "unit": "m",
+  "desc": "leg 0 x"
+ },
+ "leg0_y": {
+  "value": 0.06675834713418752,
+  "unit": "m",
+  "desc": "leg 0 y"
+ },
+ "leg1_x": {
+  "value": -0.06675834713418752,
+  "unit": "m",
+  "desc": "leg 1 x"
+ },
+ "leg1_y": {
+  "value": 0.06675834713418752,
+  "unit": "m",
+  "desc": "leg 1 y"
+ },
+ "leg2_x": {
+  "value": -0.06675834713418753,
+  "unit": "m",
+  "desc": "leg 2 x"
+ },
+ "leg2_y": {
+  "value": -0.06675834713418752,
+  "unit": "m",
+  "desc": "leg 2 y"
+ },
+ "leg3_x": {
+  "value": 0.0667583471341875,
+  "unit": "m",
+  "desc": "leg 3 x"
+ },
+ "leg3_y": {
+  "value": -0.06675834713418753,
+  "unit": "m",
+  "desc": "leg 3 y"
+ },
+ "R_g": {
+  "value": 0.04826,
+  "unit": "m",
+  "desc": "gripper disc radius"
+ },
+ "r_0": {
+  "value": 0.0,
+  "unit": "m",
+  "desc": "gripper inlet radius"
+ },
+ "h_star": {
+  "value": 0.0003,
+  "unit": "m",
+  "desc": "operating gap"
+ },
+ "z_face": {
+  "value": -0.05150000000000001,
+  "unit": "m",
+  "desc": "gripper disc face height"
+ },
+ "disc_t": {
+  "value": 0.003,
+  "unit": "m",
+  "desc": "gripper disc thickness"
+ },
+ "gfair_h": {
+  "value": 0.035,
+  "unit": "m",
+  "desc": "gripper fairing height"
+ },
+ "blower_d": {
+  "value": 0.0521208,
+  "unit": "m",
+  "desc": "blower diameter"
+ },
+ "blower_l": {
+  "value": 0.025,
+  "unit": "m",
+  "desc": "blower length"
+ },
+ "pad_size": {
+  "value": 0.0057912,
+  "unit": "m",
+  "desc": "gripper rim-pad size / gripper disc radius"
+ },
+ "pad_count": {
+  "value": 6.0,
+  "unit": "-",
+  "desc": "number of rim friction pads"
+ },
+ "bat_L": {
+  "value": 0.133,
+  "unit": "m",
+  "desc": "battery length"
+ },
+ "bat_W": {
+  "value": 0.045,
+  "unit": "m",
+  "desc": "battery width"
+ },
+ "bat_H": {
+  "value": 0.0335,
+  "unit": "m",
+  "desc": "battery height"
+ },
+ "bat_x": {
+  "value": 0.0,
+  "unit": "m",
+  "desc": "battery centre x"
+ },
+ "bat_y": {
+  "value": 0.0,
+  "unit": "m",
+  "desc": "battery centre y"
+ },
+ "bat_z": {
+  "value": 0.030250000000000003,
+  "unit": "m",
+  "desc": "battery centre z"
+ },
+ "payload_d": {
+  "value": 0.1016,
+  "unit": "m",
+  "desc": "payload diameter"
+ },
+ "payload_t": {
+  "value": 0.01,
+  "unit": "m",
+  "desc": "payload thickness"
+ }
+}

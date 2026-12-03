@@ -1,0 +1,6 @@
+id,category,manufacturer,model,mass_kg,power_w,i_cont_a,length_m,width_m,height_m,price_usd,source_url,data_status,notes
+ta_fc,fc,Test,FC,0.035,2.5,,0.040,0.040,0.015,,,test,fixture
+ta_esc30,esc,Test,ESC30,0.012,,30,0.050,0.025,0.008,,,test,fixture
+ta_esc40,esc,Test,ESC40,0.020,,40,0.055,0.028,0.008,,,test,fixture
+ta_gps,gps,Test,GPS,0.030,1.0,,0.050,0.050,0.015,,,test,fixture
+ta_rx,rx,Test,RX,0.005,0.5,,0.020,0.015,0.005,,,test,fixture

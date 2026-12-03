@@ -1,0 +1,24 @@
+{% set foam_object = "fvOptions" %}{% include "_header.j2" %}
+// Case 3 rotor model: uniform actuator disk.
+// The v1912 actuationDiskSource scales its thrust with the upstream velocity,
+// which is zero in hover, so each disk is a fixed momentum source equal to the
+// rotor thrust instead: absolute source -T/rho along z over the disk cells.
+{% for d in disks %}
+{{ d.name }}
+{
+    type            vectorSemiImplicitSource;
+    active          true;
+    vectorSemiImplicitSourceCoeffs
+    {
+        timeStart       0;
+        duration        1e9;
+        selectionMode   cellSet;
+        cellSet         {{ d.name }};
+        volumeMode      absolute;
+        injectionRateSuSp
+        {
+            U           (({{ d.source[0] }} {{ d.source[1] }} {{ d.source[2] }}) 0);
+        }
+    }
+}
+{% endfor %}

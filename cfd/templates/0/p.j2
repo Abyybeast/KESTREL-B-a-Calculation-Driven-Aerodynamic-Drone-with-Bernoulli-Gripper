@@ -1,0 +1,30 @@
+{% set foam_object = "p" %}{% set foam_class = "volScalarField" %}{% set foam_location = "0" %}{% include "_header.j2" %}
+// kinematic pressure p/rho [m^2/s^2]
+dimensions      [0 2 -2 0 0 0 0];
+internalField   uniform 0;
+
+boundaryField
+{
+{% for b in domain_patches %}
+    {{ b.name }}
+    {
+{% if b.kind == "outlet" %}
+        type            fixedValue;
+        value           uniform 0;
+{% elif b.kind == "open" %}
+        type            totalPressure;
+        p0              uniform 0;
+        value           uniform 0;
+{% elif b.kind in ("inlet", "slip") %}
+        type            zeroGradient;
+{% else %}
+        type            {{ b.type }};
+{% endif %}
+    }
+{% endfor %}
+    wall
+    {
+        type            zeroGradient;
+    }
+    #includeEtc "caseDicts/setConstraintTypes"
+}
