@@ -70,14 +70,19 @@ def test_run_on_fixture(state_m1_m5, ctx_min):
     # the leg fin is the designed weak link: it breaks before the frame
     assert st["F_leg_break"] < st["F_impact"] or st["legs_break_on_drop"] in (True, False)
     assert np.isfinite(st["f1_arm"])
-    # the chosen truss has the lowest J of the rows that meet every check
+    # the chosen option is the one with the lowest J in the truss trade; the wheelbase trade then sizes it on every
+    # frame (the trade's best geometry and its neighbours) and keeps the cheapest row: that row is the truss
     rows = st["truss_trade"]["rows"]
     ok = [r for r in rows if r["ok"]]
     best = min(ok, key=lambda r: r["J"])
     tr = st["truss"]
-    assert (best["key"], best["n_bays"], best["h_root"], best["b_root"]) == (tr["key"], tr["n_bays"],
-                                                                              pytest.approx(tr["h_root"]),
-                                                                              pytest.approx(tr["b_root"]))
+    wb_ok = [r for r in st["wheelbase_trade"] if r["ok"]]
+    chosen = min(wb_ok, key=lambda r: r["J"])
+    assert best["key"] == tr["key"]
+    assert (tr["n_bays"], tr["h_root"], tr["b_root"]) == (chosen["n_bays"], pytest.approx(chosen["h_root"]),
+                                                          pytest.approx(chosen["b_root"]))
+    # the trade's best geometry is among the points sized at the wheelbase it started from: never cheaper
+    assert chosen["J"] <= best["J"] * (1 + 1e-3)
     # hub geometry (layout.py rules): the box holds the boards and the root, the arm runs from the root nodes
     hub = st["hub_params"]
     assert hub["side"] >= hub["board_bay"] + hub["t_web"] - 1e-12
@@ -91,8 +96,7 @@ def test_run_on_fixture(state_m1_m5, ctx_min):
     assert wb[0]["L_wb"] == pytest.approx(L0)
     assert [r["L_wb"] for r in wb] == pytest.approx([L0 + 0.005 * k for k in range(len(wb))])
     assert Lmax - 0.005 < wb[-1]["L_wb"] <= Lmax + 1e-9
-    ok = [r for r in wb if r["ok"]]
-    assert ok and st["L_wheelbase"] == pytest.approx(min(ok, key=lambda r: r["J"])["L_wb"])
+    assert st["L_wheelbase"] == pytest.approx(chosen["L_wb"])
     assert st["L_wheelbase_frame"] == pytest.approx(st["L_wheelbase"])
 
 
