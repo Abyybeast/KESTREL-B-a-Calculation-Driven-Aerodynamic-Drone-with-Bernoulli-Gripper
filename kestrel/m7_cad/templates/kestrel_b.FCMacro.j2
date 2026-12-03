@@ -270,8 +270,9 @@ def build_gripper_fairing(o):
 
 
 def build_gripper_disc(o):
-    disc = Part.makeCylinder(o.R_g, o.disc_t, V(0, 0, o.z_face)).cut(
-        Part.makeCylinder(o.r_0, o.disc_t, V(0, 0, o.z_face)))
+    disc = Part.makeCylinder(o.R_g, o.disc_t, V(0, 0, o.z_face))
+    if o.r_0 > 0:  # Bernoulli inlet; the vortex cup (r_0 = 0) has no central hole
+        disc = disc.cut(Part.makeCylinder(o.r_0, o.disc_t, V(0, 0, o.z_face)))
     pads = []
     n = int(round(o.pad_count))
     rc = o.R_g - o.pad_size / 2.0

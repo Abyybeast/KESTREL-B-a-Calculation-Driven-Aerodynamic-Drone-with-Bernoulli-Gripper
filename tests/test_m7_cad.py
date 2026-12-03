@@ -3,6 +3,7 @@
 import json
 import math
 import struct
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -193,3 +194,19 @@ def test_run_on_pipeline_state(state_m1_m5, ctx_min):
     m1.run(st, ctx_min)
     row = next(r for r in st["mass_table"] if r["category"] == "gripper")
     assert row["mass"] == pytest.approx(st["cad_parts"]["gripper_structure"]["mass"] + st["blower_mass"])
+
+
+def test_vortex_cup_without_inlet():
+    """r_0 = 0 (vortex gripper): closed disc, no zero-radius cut in the macro either."""
+    from kestrel.m7_cad.params import cad_params
+
+    ctx = Context.default(verbose=False, plots=False, run_external=False, fast=True)
+    st = reference_state()
+    st.set("r_0", 0.0, "m", "test")
+    p = cad_params(st, ctx)
+    disc = G.build_gripper_disc(p, G.Resolution.preview())
+    R, t = p["R_g"].value, p["disc_t"].value
+    pads = p["pad_count"].value * p["pad_size"].value ** 2 * p["h_star"].value
+    assert disc.volume == pytest.approx(math.pi * R**2 * t + pads, rel=0.02)
+    tpl = (Path(G.__file__).parent / "templates" / "kestrel_b.FCMacro.j2").read_text()
+    assert "if o.r_0 > 0" in tpl

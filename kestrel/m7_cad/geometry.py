@@ -294,7 +294,9 @@ def build_leg(p, res, i) -> M.Mesh:
 
 def build_gripper_disc(p, res) -> M.Mesh:
     zf, t = _v(p, "z_face"), _v(p, "disc_t")
-    disc = M.tube(_v(p, "R_g"), _v(p, "r_0"), zf, zf + t, n=res.circ)
+    r0 = _v(p, "r_0")
+    # Bernoulli disc has a central inlet; the vortex cup (r_0 = 0) is closed
+    disc = M.tube(_v(p, "R_g"), r0, zf, zf + t, n=res.circ) if r0 > 0 else M.cylinder(_v(p, "R_g"), zf, zf + t, n=res.circ)
     pads = []
     s = _v(p, "pad_size")
     rc = _v(p, "R_g") - s / 2.0
