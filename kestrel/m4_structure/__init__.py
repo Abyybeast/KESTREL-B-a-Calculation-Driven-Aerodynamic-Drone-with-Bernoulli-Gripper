@@ -715,8 +715,39 @@ def _leg_case_sf(d: tr.Design, opt: tr.Option, K_eff: float) -> float:
 # ---------------------------------------------------------------------------
 # plots
 # ---------------------------------------------------------------------------
+def plot_wheelbase_trade(state) -> None:
+    """J of the best truss of the chosen option against the wheelbase, and the dome each frame allows."""
+    wb = state.get("wheelbase_trade") or []
+    if not wb:
+        return
+    L = np.array([r["L_wb"] for r in wb]) * 1000
+    J = np.array([r["J"] for r in wb]) * 1000
+    ok = np.array([bool(r["ok"]) for r in wb])
+    k = int(np.argmin(np.where(ok, J, np.inf)))
+    fig, (a1, a2) = plotting.figure(1, 2, size=(10.0, 4.0))
+    a1.plot(L, J, "-o", color=plotting.color(0), label="best truss of the chosen option")
+    if (~ok).any():
+        a1.plot(L[~ok], J[~ok], "x", color=plotting.color(1), ms=9, label="fails a check")
+    a1.plot(L[k], J[k], "p", ms=14, mfc="none", mec="k", mew=2, label="chosen")
+    a1.set_xlabel("Wheelbase (motor to motor) [mm]")
+    a1.set_ylabel("J: mass + download + cruise drag [g-eq]")
+    a1.set_title("4a': frame width against dome shape")
+    a1.legend(fontsize=8)
+    W = np.array([r["canopy_W"] for r in wb]) * 1000
+    H = np.array([r["canopy_H"] for r in wb]) * 1000
+    a2.plot(L, W, "-o", color=plotting.color(0), label="dome diameter 2R")
+    a2.plot(L, H, "-s", color=plotting.color(2), label="dome height 2c")
+    a2.axvline(L[k], color="k", ls="--", lw=1, label="chosen wheelbase")
+    a2.set_xlabel("Wheelbase (motor to motor) [mm]")
+    a2.set_ylabel("Lens-dome size [mm]")
+    a2.set_title("Dome each frame allows (prop-disk limit)")
+    a2.legend(fontsize=8)
+    plotting.save(fig, "wheelbase_trade", SOURCE)
+
+
 def _plots(state, ctx, rows, best, d, opts, sf_items):
     S = SOURCE
+    plot_wheelbase_trade(state)
     f_rot_max = state["rpm_max"] / 60.0
     # trade: J against arm mass, per option
     fig, (a1, a2) = plotting.figure(1, 2, size=(10.0, 4.0))
