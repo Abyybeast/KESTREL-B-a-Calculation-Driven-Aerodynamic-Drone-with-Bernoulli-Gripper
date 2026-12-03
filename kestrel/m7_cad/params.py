@@ -3,9 +3,10 @@
 This is the only place where geometry numbers are assembled.  Values come from
 ``design_state.json`` and from :func:`kestrel.m1_mass.layout.layout` (the vertical
 stack and the hub box, the same function M1, M3, M4 and M5 use); the few CAD-only
-choices (rim of a motor pod, size of a gripper pad, ...) are the named ratios in
+choices (size of a gripper pad, notch shape, ...) are the named ratios in
 :data:`DERIVED_RATIOS`, each expressed relative to a computed dimension, so they
-scale with the design.
+scale with the design.  Ratios that a sizing module also uses (the motor-pod rim
+and saddle) are read from the config (``ctx.di.frame``), not repeated here.
 
 Two parts:
 
@@ -31,8 +32,6 @@ import numpy as np
 DERIVED_RATIOS: dict[str, tuple[float, str]] = {
     "canopy_tip_xi": (0.002, "nose/tail truncation of the canopy loft, fraction of canopy length (keeps end sections non-degenerate)"),
     "naca_axis_x_frac": (0.30, "member / leg axis at this chord fraction of a NACA 00xx section (max-thickness station)"),
-    "pod_rim_to_wall": (2.5, "motor-pod floor rim beyond the motor radius / printed_wall_min (M4 pod mass model: 2 mm)"),
-    "pod_saddle_len_to_motor_d": (0.5, "length of a pod saddle over a tip node, along the arm / motor diameter (M4 pod mass model)"),
     "notch_height_to_depth": (1.5, "breakaway-notch height / notch depth"),
     "notch_min_fraction": (0.1, "minimum remaining thickness fraction at the notch (if notch_depth >= half thickness)"),
     "notch_z_frac": (0.15, "notch position below the leg root, fraction of leg height"),
@@ -122,11 +121,14 @@ def truss_cad(tr: dict) -> dict:
     Members run between node centres.  Joints follow the M4 joint model
     (kestrel.m4_structure.truss.joint_mass):
 
-    * socket: a printed node = core sphere of radius R = max(d/2 + w) over the rods it joins, plus one
-      sleeve per rod (bore d, wall w).  The rod is cut where its end disc lies inside the sphere,
-      s_rod = sqrt(R^2 - (d/2)^2) from the node centre; its sleeve runs from where the sleeve leaves the
-      sphere, sqrt(R^2 - (d/2 + w)^2), to the embedment l_e past the rod end.
-    * gusset: two cheeks of t_cheek per strip end, l_ov long, (w + 2 t_cheek) wide, either side of the strip.
+    * socket: a printed node = core sphere of radius R_core = max(d/2 + w) over the rods it joins, and per
+      rod a socket of outer radius R = d/2 + w: a solid plug from where it leaves the sphere,
+      s0 = sqrt(R_core^2 - R^2), to the rod end s_end, then the sleeve (bore d, wall w) from s_end to
+      s_end + l_e.  The rod ends at s_end = max(sqrt(R_core^2 - (d/2)^2), setback) from the node centre;
+      the setback (largest (R_a + R_b) / sin theta to another member at the node) keeps the sockets of
+      members at an acute angle clear of each other.  R_core, s_end and setback come from M4's joint_detail.
+    * gusset: the strip ends at its setback (strips as cylinders of radius deep/2 + t_cheek); two cheeks of
+      t_cheek per strip end, from the node centre to setback + l_ov, (w + 2 t_cheek) wide, either side.
     * integral: members overlap at the nodes; no node solids.
 
     Section orientation (strips, airfoils): the deep direction of kestrel.m3_aero.truss_aero.deep_direction
@@ -144,18 +146,20 @@ def truss_cad(tr: dict) -> dict:
     detail = tr.get("joint_detail") or []
     n_nodes, n_mem = len(nodes), len(members)
 
+    need = {"socket": ("l_e", "wall", "R_core", "s_end", "setback"), "gusset": ("l_ov", "setback")}.get(joint, ())
+    for j in detail:
+        miss = [k for k in need if k not in j]
+        if miss:
+            raise KeyError(f"truss joint_detail (node {j.get('node')}, member {j.get('member')}) lacks {miss}; "
+                           "re-run M4 (kestrel.m4_structure.truss.joint_mass)")
     R = np.zeros(n_nodes)
     if joint == "socket":
         for j in detail:
-            R[j["node"]] = max(R[j["node"]], secs[j["member"]]["deep"] / 2.0 + j["wall"])
+            R[j["node"]] = float(j["R_core"])
     axes = [_unit(nodes[b] - nodes[a]) for a, b in members]
     lengths = [float(np.linalg.norm(nodes[b] - nodes[a])) for a, b in members]
     deep_dir = [deep_direction(ax) for ax in axes]
-    trim = np.zeros((n_mem, 2))
-    if joint == "socket":
-        for i, (a, b) in enumerate(members):
-            r = secs[i]["deep"] / 2.0
-            trim[i] = [math.sqrt(max(R[a] ** 2 - r * r, 0.0)), math.sqrt(max(R[b] ** 2 - r * r, 0.0))]
+    trim = np.zeros((n_mem, 2))          # member end from the node centre: socket s_end, gusset setback
 
     sleeves, cheeks, notes = [], [], []
     for j in detail:
@@ -164,9 +168,18 @@ def truss_cad(tr: dict) -> dict:
         d, t = secs[i]["deep"], secs[i]["thin"]
         if joint == "socket":
             r_in, r_out = d / 2.0, d / 2.0 + j["wall"]
+            if r_out > R[n] * (1.0 + 1e-9):
+                raise ValueError(f"node {n}: socket of member {i} ({r_out * 1e3:.2f} mm) is wider than the core "
+                                 f"R_core = {R[n] * 1e3:.2f} mm")
+            s_end = float(j["s_end"])
+            if s_end < math.sqrt(max(R[n] ** 2 - r_in ** 2, 0.0)) * (1.0 - 1e-6):
+                raise ValueError(f"node {n}: rod {i} ends inside the core (s_end {s_end * 1e3:.2f} mm)")
+            trim[i, end] = s_end
+            # outer cylinder s0..s1 = solid plug (s0..s_end) + sleeve (s_end..s1); the bore starts at s_end
             sleeves.append({"member": i, "node": n, "end": end, "r_in": r_in, "r_out": r_out,
-                            "s0": math.sqrt(max(R[n] ** 2 - r_out ** 2, 0.0)), "s1": float(trim[i, end] + j["l_e"])})
+                            "s0": math.sqrt(max(R[n] ** 2 - r_out ** 2, 0.0)), "s1": s_end + float(j["l_e"])})
         elif joint == "gusset":
+            trim[i, end] = float(j["setback"])
             cheeks.append({"member": i, "node": n, "end": end, "l_ov": float(j["l_ov"]), "w": d, "thin": t,
                            "t": float(tr.get("t_cheek", 0.0))})
     for i in range(n_mem):
@@ -175,8 +188,10 @@ def truss_cad(tr: dict) -> dict:
             notes.append(f"member {i}: the two sockets meet ({sum(s) * 1e3:.1f} mm of sleeves on "
                          f"{lengths[i] * 1e3:.1f} mm)")
         if trim[i].sum() >= lengths[i]:
-            raise ValueError(f"truss member {i} is shorter than its two node cores")
+            raise ValueError(f"truss member {i} ({lengths[i] * 1e3:.1f} mm) is shorter than its two set-back "
+                             f"ends ({trim[i, 0] * 1e3:.1f} + {trim[i, 1] * 1e3:.1f} mm)")
 
+    # members as cylinders of their bounding radius from the set-back ends: none should touch another
     clashes = member_clashes(nodes, members, [s["deep"] / 2.0 for s in secs], trim)
     for c in clashes:
         notes.append(f"node {c['node']}: members {c['members'][0]} and {c['members'][1]} ({c['angle_deg']:.0f} deg "
@@ -230,8 +245,9 @@ def member_clashes(nodes: np.ndarray, members: np.ndarray, radius: list[float], 
     Each member is a cylinder of its bounding radius (rod: d/2; strip, airfoil: deep/2) from its trimmed end
     to mid-length.  Two members clash where a cross-section circle of one has a point inside the other;
     s_clear is the farthest such station from the node centre (two rods of radius r_a, r_b at an angle theta
-    in one plane: s_clear = (r_b + r_a cos theta) / sin theta).  The joint model of M4 does not check this,
-    so a clash is reported, not resolved.
+    in one plane: s_clear = (r_b + r_a cos theta) / sin theta).  M4 sets member ends back by
+    (R_a + R_b) / sin theta (kestrel.m4_structure.truss.pair_setback), with R >= the member radius, so a
+    sized truss should give none; one that remains is reported, not resolved.
     """
     out = []
     ends: dict[int, list[tuple[int, int]]] = {}
@@ -302,6 +318,12 @@ def cad_params(state, ctx) -> CadParams:
         put("rib_spacing", ribs["spacing"], "m", "rib spacing along the canopy")
         xi = rib_stations(n_ribs, ribs["spacing"], cp["L"])
         f = canopy_factor(xi, cp["x_max_frac"], cp["n_nose"], cp["n_tail"])
+        if ribs.get("f_ribs") is not None:      # M4 sized each ring at its own section: the same stations
+            f_m4 = np.asarray(ribs["f_ribs"], float)
+            if f_m4.shape != f.shape or not np.allclose(f_m4, f, rtol=0.0, atol=1e-9):
+                raise ValueError(f"rib_params f_ribs {f_m4.tolist()} != canopy section factor at k spacing "
+                                 f"{f.tolist()}")
+            f = f_m4
         for k, (a, b) in enumerate(zip(xi, f)):
             put(f"rib_xi_{k:02d}", a, "-", f"rib {k}: s/L from the nose")
             put(f"rib_f_{k:02d}", b, "-", f"rib {k}: canopy section factor")
@@ -343,11 +365,13 @@ def cad_params(state, ctx) -> CadParams:
     put("motor_h", _f(state, "motor_height"), "m", "motor height")
     put("motor_bc", state.get("motor_bolt_circle", 0.5 * mot_d), "m", "motor bolt circle")
     wall = float(di.printed_wall_min)
-    put("pod_r", mot_d / 2.0 + ratio("pod_rim_to_wall") * wall, "m",
-        "pod floor radius: motor radius + " + DERIVED_RATIOS["pod_rim_to_wall"][1])
+    fr = di.frame
+    put("pod_r", mot_d / 2.0 + fr.pod_rim_to_wall * wall, "m",
+        f"pod floor radius: motor radius + frame.pod_rim_to_wall ({fr.pod_rim_to_wall:g}) x printed_wall_min")
     put("pod_t", di.seed_dims["pod_base_t"], "m", "pod floor thickness (layout: motor base = c_node + pod_base_t)")
     put("pod_z0", lay["c_node"], "m", "pod floor underside (top of the tip top nodes, layout c_node)")
-    put_r("saddle_len", mot_d, "pod_saddle_len_to_motor_d")
+    put("saddle_len", fr.pod_saddle_len_to_motor_d * mot_d, "m",
+        f"pod saddle length along the arm: frame.pod_saddle_len_to_motor_d ({fr.pod_saddle_len_to_motor_d:g}) x motor_d")
     put("saddle_w", 2.0 * (tr["node_r"] + wall), "m", "saddle width across the arm: node + printed wall each side")
     put("prop_D", _f(state, "prop_D"), "m", "prop diameter")
     put("z_rotor", lay["z_rotor"], "m", "prop plane height above O (layout)")

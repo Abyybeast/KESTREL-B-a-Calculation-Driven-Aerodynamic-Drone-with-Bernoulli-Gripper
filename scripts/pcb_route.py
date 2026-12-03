@@ -14,6 +14,7 @@ of the routing job with Freerouting's ignore_net_classes, and reported.
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 import zipfile
@@ -58,6 +59,31 @@ def pour_only_classes(netclasses: dict) -> dict[str, str]:
             out[name] = (f"track {c['track_mm']:.3f} mm is wider than its largest pad ({pad:.3f} mm): "
                          f"carried by the copper pour, not routed")
     return out
+
+
+def site_offsets(reach: float, step: float) -> list[tuple[float, float]]:
+    """Candidate via sites around a pad: offsets (dx, dy) on a square lattice of pitch ``step`` within
+    ``reach`` of the pad centre (the centre itself excluded), nearest first, then counter-clockwise
+    from +x (KiCad's y points down, so on screen that is clockwise)."""
+    n = int(math.floor(reach / step + 1e-9))
+    pts = []
+    for i in range(-n, n + 1):
+        for j in range(-n, n + 1):
+            d = math.hypot(i, j) * step
+            if (i or j) and d <= reach * (1 + 1e-12):
+                pts.append((d, math.atan2(j, i) % (2 * math.pi), i * step, j * step))
+    pts.sort()
+    return [(dx, dy) for _, _, dx, dy in pts]
+
+
+def grid_sites(x0: float, y0: float, x1: float, y1: float, step: float) -> list[tuple[float, float]]:
+    """Stitching-via candidates in a box: the centres of the ``step`` cells that fit in it, nearest
+    to the box centre first (ties: smaller y, then smaller x)."""
+    nx, ny = int(math.floor((x1 - x0) / step + 1e-9)), int(math.floor((y1 - y0) / step + 1e-9))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    pts = [(x0 + (i + 0.5) * step, y0 + (j + 0.5) * step) for i in range(nx) for j in range(ny)]
+    pts.sort(key=lambda p: (round(math.hypot(p[0] - cx, p[1] - cy), 9), p[1], p[0]))
+    return pts
 
 
 def via_drills(text: str) -> dict[int, int | None]:

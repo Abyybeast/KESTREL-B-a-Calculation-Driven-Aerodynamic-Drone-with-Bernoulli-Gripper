@@ -102,40 +102,88 @@ def test_canopy_shape_matches_m3():
 
 
 # --- truss frame: hand calculations ------------------------------------------------
-def _one_member_truss(d=0.005, wall=0.0012, l_e=0.015, L=0.1):
-    """Two socket nodes joined by one rod along x."""
+S_CORE = math.sqrt(0.0037**2 - 0.0025**2)    # 2.7276 mm: a 5 mm rod's end disc on a 3.7 mm core sphere
+
+
+def _socket(node, member, s_end, setback=0.0, l_e=0.015, wall=0.0012, R_core=0.0037):
+    """One M4 joint_detail entry (kestrel.m4_structure.truss.joint_mass, socket rule)."""
+    return {"node": node, "member": member, "l_e": l_e, "wall": wall, "R_core": R_core, "s_end": s_end,
+            "setback": setback}
+
+
+def _one_member_truss(d=0.005, L=0.1):
+    """Two socket nodes joined by one rod along x (no other member: setback 0, s_end on the core)."""
     return {"nodes": [[0.0, 0.0, 0.0], [L, 0.0, 0.0]], "members": [[0, 1]], "n_bays": 0, "joint": "socket",
             "sections": [{"kind": "rod", "deep": d, "thin": d, "label": "rod"}],
-            "joint_detail": [{"node": 0, "member": 0, "l_e": l_e, "wall": wall},
-                             {"node": 1, "member": 0, "l_e": l_e, "wall": wall}]}
+            "joint_detail": [_socket(0, 0, S_CORE), _socket(1, 0, S_CORE)]}
+
+
+def _vee_truss(theta_deg, L=0.1, **sec):
+    """Node 0 at the origin with two members to nodes 1 and 2, theta apart in the xy plane."""
+    th = math.radians(theta_deg)
+    s = dict({"kind": "rod", "deep": 0.005, "thin": 0.005, "label": "rod"}, **sec)
+    return {"nodes": [[0.0, 0.0, 0.0], [L, 0.0, 0.0], [L * math.cos(th), L * math.sin(th), 0.0]],
+            "members": [[0, 1], [0, 2]], "n_bays": 0, "joint": "socket", "sections": [s, dict(s)]}
 
 
 def test_socket_joint_geometry():
     T = truss_cad(_one_member_truss())
-    # core sphere R = 2.5 + 1.2 = 3.7 mm; rod cut where its end disc lies in the sphere: sqrt(3.7^2 - 2.5^2) = 2.7276 mm
+    # core sphere R = 2.5 + 1.2 = 3.7 mm; rod ends where its end disc lies on the sphere: 2.7276 mm
+    assert S_CORE == pytest.approx(0.0027276, rel=1e-5)
     assert T["node_R"] == pytest.approx([0.0037, 0.0037])
-    assert T["trim"][0] == pytest.approx([0.0027276, 0.0027276], rel=1e-4)
-    # sleeve leaves the sphere at sqrt(R^2 - (d/2 + w)^2) = 0 and runs l_e = 15 mm past the rod end
+    assert T["trim"][0] == pytest.approx([S_CORE, S_CORE], rel=1e-9)
+    # socket cylinder leaves the sphere at sqrt(R^2 - (d/2 + w)^2) = 0, plug to the rod end, sleeve l_e = 15 mm past it
     sl = T["sleeves"][0]
     assert sl["s0"] == pytest.approx(0.0, abs=1e-12)
-    assert sl["s1"] == pytest.approx(0.0027276 + 0.015, rel=1e-4)
+    assert sl["s1"] == pytest.approx(S_CORE + 0.015, rel=1e-9)
     assert T["member_material"] == "truss_rod" and T["node_material"] == "truss_node"
     assert T["clashes"] == []
 
 
+def test_socket_setback_clears_members_20_deg():
+    """Two 5 mm rods 20 deg apart, sockets R = 3.7 mm: setback (3.7 + 3.7) / sin 20 = 21.636 mm (M4 pair_setback);
+    the rods end there, the plug fills 0..21.636 mm, the sleeve runs to 36.636 mm, and nothing clashes."""
+    from kestrel.m4_structure.truss import pair_setback
+
+    sb = 0.0074 / math.sin(math.radians(20.0))
+    assert sb == pytest.approx(0.0216362, rel=1e-5)
+    assert pair_setback(0.0037, 0.0037, math.cos(math.radians(20.0))) == pytest.approx(sb, rel=1e-12)
+    rec = _vee_truss(20.0)
+    rec["joint_detail"] = [_socket(0, 0, sb, sb), _socket(0, 1, sb, sb), _socket(1, 0, S_CORE), _socket(2, 1, S_CORE)]
+    T = truss_cad(rec)
+    assert T["trim"] == pytest.approx([[sb, S_CORE], [sb, S_CORE]], rel=1e-9)
+    s0 = [x for x in T["sleeves"] if x["node"] == 0]
+    assert [x["s0"] for x in s0] == pytest.approx([0.0, 0.0], abs=1e-12)
+    assert [x["s1"] for x in s0] == pytest.approx([sb + 0.015] * 2, rel=1e-9)
+    assert T["clashes"] == [] and member_clashes(np.array(rec["nodes"]), np.array(rec["members"]),
+                                                 [0.0025, 0.0025], np.array(T["trim"])) == []
+    # the same rods cut on the core (no setback) run into each other out to 14.2 mm
+    assert len(member_clashes(np.array(rec["nodes"]), np.array(rec["members"]), [0.0025, 0.0025],
+                              np.full((2, 2), S_CORE))) == 1
+
+
 def test_socket_joint_mesh_volumes(ctx):
-    """Closed-form volumes of the mesh solids: rod A (L - 2 s_rod); node 4/3 pi R^3 + pi (r_o^2 - r_i^2)(s1 - s0)."""
+    """Closed-form volumes of the mesh solids: rod A (L - 2 s_end); node 4/3 pi R_c^3 + per end a plug
+    pi R^2 (s_end - s0) and a sleeve pi (R^2 - r^2) l_e (M4 joint_mass with the plug from s0)."""
     p = cad_params(reference_state(), ctx)
     p.truss = truss_cad(_one_member_truss())
     res = G.Resolution()
     rod = M.Mesh.merge(G.truss_member_meshes(p, res))
-    s_rod = 0.0027276363
     assert rod.is_watertight()
-    assert rod.volume == pytest.approx(math.pi * 0.0025**2 * (0.1 - 2 * s_rod), rel=1e-6)
+    assert rod.volume == pytest.approx(math.pi * 0.0025**2 * (0.1 - 2 * S_CORE), rel=1e-6)
     nodes = M.Mesh.merge(G.truss_node_meshes(p, res))
-    one = 4.0 / 3.0 * math.pi * 0.0037**3 + math.pi * (0.0037**2 - 0.0025**2) * (s_rod + 0.015)
+    one = (4.0 / 3.0 * math.pi * 0.0037**3 + math.pi * 0.0037**2 * S_CORE
+           + math.pi * (0.0037**2 - 0.0025**2) * 0.015)
     assert nodes.is_watertight()
     assert nodes.volume == pytest.approx(2 * one, rel=1e-6)
+    # 20 deg vee: node 0 = sphere + 2 plugs of 21.636 mm + 2 sleeves; nodes 1, 2 as above
+    sb = 0.0074 / math.sin(math.radians(20.0))
+    rec = _vee_truss(20.0)
+    rec["joint_detail"] = [_socket(0, 0, sb, sb), _socket(0, 1, sb, sb), _socket(1, 0, S_CORE), _socket(2, 1, S_CORE)]
+    p.truss = truss_cad(rec)
+    vee = M.Mesh.merge(G.truss_node_meshes(p, res))
+    node0 = 4.0 / 3.0 * math.pi * 0.0037**3 + 2 * (math.pi * 0.0037**2 * sb + math.pi * (0.0037**2 - 0.0025**2) * 0.015)
+    assert vee.volume == pytest.approx(node0 + 2 * one, rel=1e-6)
 
 
 def test_member_clash_two_rods_20_deg():
@@ -155,20 +203,37 @@ def test_member_clash_two_rods_20_deg():
 
 
 def test_gusset_cheeks_match_m4_volume(ctx):
-    """Option A: strips on gusset cheeks; cheeks 2 t l_ov (w + 2 t) per strip end (M4 joint_mass), strips w t L."""
-    rec = _one_member_truss()
+    """Option A: two 6 x 1 mm strips 30 deg apart on 1 mm cheeks.  Setback with R = 3 + 1 mm:
+    8 / sin 30 = 16 mm at the shared node, 0 at the ends.  Strips 6 x 1 x (100 - 16) mm; cheeks
+    2 t (setback + l_ov)(w + 2 t) per strip end (M4 joint_mass): 2 x (16 + 18) x 8 mm^2 at node 0, 2 x 18 x 8 mm^2
+    at nodes 1, 2."""
+    rec = _vee_truss(30.0, kind="strip", deep=0.006, thin=0.001, label="strip")
+    sb = 0.008 / math.sin(math.radians(30.0))
     rec.update({"joint": "gusset", "t_cheek": 0.001,
-                "sections": [{"kind": "strip", "deep": 0.006, "thin": 0.001, "label": "strip"}],
-                "joint_detail": [{"node": 0, "member": 0, "l_ov": 0.018}, {"node": 1, "member": 0, "l_ov": 0.018}]})
+                "joint_detail": [{"node": 0, "member": 0, "l_ov": 0.018, "setback": sb},
+                                 {"node": 0, "member": 1, "l_ov": 0.018, "setback": sb},
+                                 {"node": 1, "member": 0, "l_ov": 0.018, "setback": 0.0},
+                                 {"node": 2, "member": 1, "l_ov": 0.018, "setback": 0.0}]})
     p = cad_params(reference_state(), ctx)
     p.truss = truss_cad(rec)
     assert p.truss["member_material"] == "truss_strip" and p.truss["node_material"] == "truss_strip"
+    assert p.truss["trim"] == pytest.approx([[0.016, 0.0], [0.016, 0.0]], rel=1e-9)
+    assert p.truss["clashes"] == []
     res = G.Resolution.preview()
     strip = M.Mesh.merge(G.truss_member_meshes(p, res))
-    assert strip.volume == pytest.approx(0.006 * 0.001 * 0.1, rel=1e-9)
+    assert strip.volume == pytest.approx(2 * 0.006 * 0.001 * (0.1 - 0.016), rel=1e-9)
     cheeks = M.Mesh.merge(G.truss_node_meshes(p, res))
     assert cheeks.is_watertight()
-    assert cheeks.volume == pytest.approx(2 * 2 * 0.001 * 0.018 * (0.006 + 0.002), rel=1e-9)
+    face = 2 * 0.001 * (0.006 + 0.002)
+    assert cheeks.volume == pytest.approx(2 * face * (0.016 + 0.018) + 2 * face * 0.018, rel=1e-9)
+
+
+def test_joint_detail_from_older_m4_is_refused():
+    rec = _one_member_truss()
+    for j in rec["joint_detail"]:
+        del j["s_end"]
+    with pytest.raises(KeyError, match="re-run M4"):
+        truss_cad(rec)
 
 
 def test_integral_airfoil_truss_has_no_node_solids(ctx):
@@ -213,6 +278,8 @@ def test_hub_webs_and_plates(ctx):
 def test_pod_and_rib_volumes(ctx):
     p = cad_params(reference_state(), ctx)
     res = G.Resolution()
+    # ratios from the config, the same ones M4 uses (frame.pod_rim_to_wall 2.5, pod_saddle_len_to_motor_d 0.5)
+    assert ctx.di.frame.pod_rim_to_wall == 2.5 and ctx.di.frame.pod_saddle_len_to_motor_d == 0.5
     # pod: floor pi (21 + 2.5 x 0.8 mm)^2 x 4 mm + 2 saddles 21 x 9.6 x 8 mm = 9.8732e-6 m^3 (M4 pod model)
     pod = M.Mesh.merge(G.pod_meshes(p, res, math.radians(45.0)))
     assert pod.volume == pytest.approx(9.8732e-6, rel=1e-4)
@@ -221,6 +288,15 @@ def test_pod_and_rib_volumes(ctx):
     rib = G.build_rib(p, res, 0)
     assert rib.is_watertight()
     assert rib.volume == pytest.approx(1.9045e-6, rel=2e-3)       # 64-gon ellipses: -0.16 %
+    # M4 hands its per-rib section factors over (f_ribs, nose first): used when they match the canopy shape
+    st = reference_state()
+    ribs = dict(st["rib_params"])
+    f_ok = [p["rib_f_00"].value, p["rib_f_01"].value]
+    st.set("rib_params", dict(ribs, f_ribs=f_ok), "m", "test")
+    assert cad_params(st, ctx)["rib_f_00"].value == pytest.approx(0.98655, rel=1e-4)
+    st.set("rib_params", dict(ribs, f_ribs=[1.0, 1.0]), "m", "test")
+    with pytest.raises(ValueError, match="f_ribs"):
+        cad_params(st, ctx)
 
 
 # --- assembly ----------------------------------------------------------------
@@ -238,7 +314,7 @@ def test_assembly_parts_watertight_and_positive(ctx):
 
 
 def test_truss_mass_close_to_m4(ctx):
-    """CAD arm (rods cut at the node cores, sleeves from the core surface) vs the M4 joint model."""
+    """CAD arm (rods ending at s_end, plugs and sleeves) vs the M4 joint model."""
     st = reference_state()
     p = cad_params(st, ctx)
     parts = G.build_assembly(p, G.Resolution())

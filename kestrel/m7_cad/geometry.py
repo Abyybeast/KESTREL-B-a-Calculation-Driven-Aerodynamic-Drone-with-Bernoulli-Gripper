@@ -9,10 +9,11 @@ used to
 * export STL for slicing and for CFD meshing,
 * feed the web preview and the three-view plot.
 
-A part is a set of closed shells.  Where shells of one part overlap (the sleeves
-of a socket node and its core sphere, a pod saddle over its node) the mesh volume
-counts the overlap twice, as the M4 mass model does; the FreeCAD macro fuses and
-cuts them, so its volume is the exact one (``freecad_vs_mesh`` in the results).
+A part is a set of closed shells.  Where shells of one part overlap (the socket
+plugs of a node and its core sphere or each other, a pod saddle over its node) the
+mesh volume counts the overlap twice, as the M4 mass model does; the FreeCAD macro
+fuses and cuts them, so its volume is the exact one (``freecad_vs_mesh`` in the
+results).
 
 Frame: body frame of docs/INTERFACES.md (x forward, y left, z up, origin on the
 top-chord plane of the truss arms).  Arm frame: x along the arm from the root
@@ -242,8 +243,12 @@ def _end_dir(T: dict, i: int, end: int) -> np.ndarray:
 
 
 def truss_node_meshes(p: dict[str, P], res: Resolution, solid_sleeves: bool = False) -> list[M.Mesh]:
-    """Joint solids of one arm (arm frame): socket core spheres and sleeves, or gusset cheeks.
-    solid_sleeves: sleeves as full cylinders (outer surface only, for CFD)."""
+    """Joint solids of one arm (arm frame): socket core spheres, plugs and sleeves, or gusset cheeks.
+
+    Socket end: solid plug of the socket radius from where it leaves the core (s0) to the rod end (trim,
+    M4 s_end), then the sleeve to s1 = s_end + l_e.  Gusset: two cheeks from the node centre to the strip
+    end (trim, M4 setback) plus l_ov.
+    solid_sleeves: plug + sleeve as one full cylinder (outer surface only, for CFD)."""
     T = p.truss
     out = []
     if T["joint"] == "socket":
@@ -252,10 +257,14 @@ def truss_node_meshes(p: dict[str, P], res: Resolution, solid_sleeves: bool = Fa
                 out.append(sphere(R, T["nodes"][n], res))
         for s in T["sleeves"]:
             d = _end_dir(T, s["member"], s["end"])
+            c = T["nodes"][s["node"]]
+            s_end = T["trim"][s["member"]][s["end"]]
             if solid_sleeves:
-                out.append(rod(s["r_out"], s["s0"], s["s1"], res.rod, T["nodes"][s["node"]], d))
-            else:
-                out.append(sleeve(s["r_out"], s["r_in"], s["s0"], s["s1"], res.rod, T["nodes"][s["node"]], d))
+                out.append(rod(s["r_out"], s["s0"], s["s1"], res.rod, c, d))
+                continue
+            if s_end > s["s0"]:
+                out.append(rod(s["r_out"], s["s0"], s_end, res.rod, c, d))
+            out.append(sleeve(s["r_out"], s["r_in"], s_end, s["s1"], res.rod, c, d))
     elif T["joint"] == "gusset":
         for c in T["cheeks"]:
             i = c["member"]
@@ -265,7 +274,8 @@ def truss_node_meshes(p: dict[str, P], res: Resolution, solid_sleeves: bool = Fa
             for sgn in (+1.0, -1.0):
                 v0, v1 = sgn * c["thin"] / 2.0, sgn * (c["thin"] / 2.0 + t)
                 rect = np.array([[-h, v0], [h, v0], [h, v1], [-h, v1]])
-                out.append(M.extrude(rect, 0.0, c["l_ov"], origin=T["nodes"][c["node"]], e_u=dd, e_v=tv, axis=d))
+                out.append(M.extrude(rect, 0.0, T["trim"][i][c["end"]] + c["l_ov"], origin=T["nodes"][c["node"]],
+                                     e_u=dd, e_v=tv, axis=d))
     return out
 
 
@@ -484,7 +494,7 @@ def build_gripper_solid(p: dict[str, P], res: Resolution) -> list[M.Mesh]:
 def cfd_solids(p: dict[str, P], res: Resolution | None = None) -> dict[str, list[M.Mesh]]:
     """Closed outer surfaces of every wetted body, grouped by CFD patch name.
 
-    "arms" holds every truss member and joint solid (socket sleeves as full cylinders) of the four arms.
+    "arms" holds every truss member and joint solid (socket plug + sleeve as one full cylinder) of the four arms.
     Shell cavities, bores and internal parts are left out; the bodies overlap where they join
     (snappyHexMesh keeps the fluid region around all of them).  Rotors are not bodies here (Case 3
     models them as momentum sources).

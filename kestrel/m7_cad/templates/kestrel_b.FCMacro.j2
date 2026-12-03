@@ -37,9 +37,11 @@ CANOPY_STATIONS = {{ canopy_stations | tojson }}
 RIB_STATIONS = {{ rib_stations | tojson }}
 
 # One truss arm as sized by M4 (generated data, mm, arm frame: x along the arm from the root nodes,
-# z up, top chords at z = 0).  Members run between node centres, trimmed by "trim" at each end;
-# socket joints: core sphere node_R + one sleeve per rod (s0..s1 from the node centre); gusset joints:
-# two cheeks per strip end.  Placed on the drone with Params.r_root and the arm directions.
+# z up, top chords at z = 0).  Members run between node centres and end "trim" from each node centre
+# (M4 joint_detail: socket s_end, gusset setback).  Socket joints: core sphere node_R + per rod a socket
+# cylinder s0..s1 (solid plug to the rod end, sleeve past it; the bore starts at the rod end); gusset
+# joints: two cheeks per strip end, from the node centre to trim + l_ov.  Placed on the drone with
+# Params.r_root and the arm directions.
 TRUSS = {{ truss | tojson }}
 
 # NACA 4-digit thickness polynomial (airfoil definition, not a design dimension)
@@ -204,8 +206,8 @@ def arm_members(o):
 
 
 def node_shape(n, bores=True):
-    """One joint solid: socket = sphere U sleeves - bores; gusset = U cheeks.  None if the node has none.
-    bores=False: the socket envelope only (a cutting tool)."""
+    """One joint solid: socket = sphere U socket cylinders (plug + sleeve) - bores from the rod ends;
+    gusset = U cheeks.  None if the node has none.  bores=False: the socket envelope only (a cutting tool)."""
     c = tv(TRUSS["nodes"][n])
     if TRUSS["joint"] == "socket":
         R = TRUSS["node_R"][n]
@@ -222,8 +224,8 @@ def node_shape(n, bores=True):
         drills = []
         for x in sl:
             d = end_dir(x["member"], x["end"])
-            s_rod = TRUSS["trim"][x["member"]][x["end"]]
-            drills.append(Part.makeCylinder(x["r_in"], x["s1"] - s_rod + x["r_in"], c + d * s_rod, d))
+            s_end = TRUSS["trim"][x["member"]][x["end"]]      # rod end: the plug is solid up to here
+            drills.append(Part.makeCylinder(x["r_in"], x["s1"] - s_end + x["r_in"], c + d * s_end, d))
         if drills:
             body = body.cut(drills)
         return body.removeSplitter()
@@ -234,11 +236,12 @@ def node_shape(n, bores=True):
             ax, dd = tv(TRUSS["axis"][i]), tv(TRUSS["deep_dir"][i])
             th = ax.cross(dd)
             d = end_dir(i, ch["end"])
+            length = TRUSS["trim"][i][ch["end"]] + ch["l_ov"]      # node centre to strip end, then the overlap
             h = ch["w"] / 2.0 + ch["t"]
             for sgn in (1.0, -1.0):
                 v0, v1 = sgn * ch["thin"] / 2.0, sgn * (ch["thin"] / 2.0 + ch["t"])
                 pts = [c + dd * (su * h) + th * v for su, v in ((-1, v0), (1, v0), (1, v1), (-1, v1))]
-                cheeks.append(extrude_face(polygon_face(pts), d * ch["l_ov"]))
+                cheeks.append(extrude_face(polygon_face(pts), d * length))
         if not cheeks:
             return None
         return cheeks[0].fuse(cheeks[1:]).removeSplitter() if len(cheeks) > 1 else cheeks[0]

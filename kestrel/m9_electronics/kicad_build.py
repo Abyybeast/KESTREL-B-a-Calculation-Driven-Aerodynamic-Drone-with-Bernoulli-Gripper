@@ -167,10 +167,75 @@ def zones(b: Board, res: placement.Result, netlist: dict, margin: float = 0.6) -
     return out, notes
 
 
+# ------------------------------------------------------------------------------ pour links
+def pour_only_nets(b: Board, netlist: dict) -> set[str]:
+    """Nets ("/NAME") of the classes whose track is wider than every pad of the class: these are carried
+    by copper pours and never routed (the rule scripts/pcb_route.pour_only_classes applies to the
+    Freerouting job, here from the library footprints)."""
+    widest: dict[str, float] = {}
+    cls_of = {"/" + n: name for name, nc in b.netclasses.items() for n in nc["nets"]}
+    for c in b.comps:
+        for pad in kl.pads(c.footprint):
+            cls = cls_of.get(netlist.get((c.ref, pad.number)))
+            if pad.copper and cls:
+                widest[cls] = max(widest.get(cls, 0.0), min(pad.w, pad.h))
+    return {n for n, cls in cls_of.items() if 0 < widest.get(cls, 0.0) < b.netclasses[cls]["track"] * 1e3}
+
+
+def pour_links(b: Board, res: placement.Result, netlist: dict, zs: list[dict], p: dict) -> tuple[list[dict], list[str]]:
+    """Layer-change vias of the pour-only nets.
+
+    A pour-only net reaches a pad only through a pour.  An SMD pad whose layer has no pour of its net
+    (the PDB: GND pads on the top layer, where the battery net is poured; battery-net pads on the
+    bottom, where ground is poured) is joined to the net's pour on another layer by vias from the pad.
+    Via count: the pad's current (Comp.pad_current, from M9; sense and signal pads: one via) over the
+    current of one via (M9 ``I_via``: IPC-2221 on the plated barrel).  Each via has its own stub from
+    the pad, IPC-2221 wide for its share of the current on the outer layer, at least the fab minimum
+    track.  The sites are found on the placed board (scripts/kicad_route.add_pour_links).
+    """
+    cond, fab = p["power"]["conductors"], p["boards"]["fab"]
+    t_cu = cond["t_cu_pdb"] if "pdb" in b.name else cond["t_cu_fc"]
+    nets = pour_only_nets(b, netlist)
+    items = {it.ref: it for it in res.items}
+    area = {id(z): abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(z["polygon"], z["polygon"][1:] + z["polygon"][:1])))
+            for z in zs}
+    links, notes = [], []
+    for c in b.comps:
+        it = items[c.ref]
+        fpads = kl.pads(c.footprint)
+        through = {q.number for q in fpads if q.kind in ("thru_hole", "np_thru_hole")}   # own vias / PTH
+        done = set()
+        for pad in fpads:
+            net = netlist.get((c.ref, pad.number))
+            if net not in nets or not pad.copper or pad.number in through or pad.number in done:
+                continue
+            done.add(pad.number)
+            layer = f"{it.side}.Cu"
+            dx, dy = placement.rotate(pad.x, pad.y, it.rot, it.side)
+            x, y = it.x + dx + ORIGIN[0], it.y + dy + ORIGIN[1]
+            mine = [z for z in zs if z["net"] == net]
+            if any(z["layer"] == layer and _point_in([tuple(q) for q in z["polygon"]], x, y) for z in mine):
+                continue
+            other = [z for z in mine if z["layer"] != layer]
+            if not other:
+                notes.append(f"{c.ref}.{pad.number} ({net[1:]}) on {layer}: its net has no pour to reach")
+                continue
+            to = max(other, key=lambda z: area[id(z)])["layer"]
+            i = float(c.pad_current.get(pad.number, 0.0))
+            n = eq.via_count(i, cond["I_via"])
+            w = max(fab["track"], eq.ipc2221_width(i / n, cond["dT"], cond["k_ext"], t_cu)) if i > 0 else fab["track"]
+            links.append({"ref": c.ref, "pad": pad.number, "net": net, "layer": layer, "to": to,
+                          "current": round(i, 4), "vias": n, "stub_w": round(w * 1e3, 4)})
+    return links, notes
+
+
 # ------------------------------------------------------------------------------ spec
 def layout_spec(b: Board, res: placement.Result, paths: dict, netlist: dict, p: dict, rev: str) -> dict:
     fab = p["boards"]["fab"]
     zs, notes = zones(b, res, netlist)
+    links, link_notes = pour_links(b, res, netlist, zs, p)
+    notes = notes + link_notes
+    cond = p["power"]["conductors"]
     items = {it.ref: it for it in res.items}
     fps = []
     for c in b.comps:
