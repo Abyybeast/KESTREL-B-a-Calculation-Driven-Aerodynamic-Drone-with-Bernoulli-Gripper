@@ -195,11 +195,13 @@ def _finish(path: Path, caption: str) -> None:
     img.save(str(path))
 
 
+VIEW_PREFS = ("ShowNaviCube", "CornerCoordSystem", "ShowFPS")   # switched off for the renders, restored after
+
+
 def main() -> None:
     p = App.ParamGet("User parameter:BaseApp/Preferences/View")
-    p.SetBool("ShowNaviCube", False)
-    p.SetBool("CornerCoordSystem", False)
-    p.SetBool("ShowFPS", False)
+    for k in VIEW_PREFS:
+        p.SetBool(k, False)
     Gui.showMainWindow()
     doc = App.openDocument(str(FCSTD))
     gdoc = Gui.getDocument(doc.Name)
@@ -235,6 +237,8 @@ def _run() -> None:
             if k not in only:
                 VIEWS.pop(k)
     code = 0
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/View")
+    saved = {k: prefs.GetBool(k, k != "ShowFPS") for k in VIEW_PREFS}
     try:
         main()
     except Exception:
@@ -243,6 +247,9 @@ def _run() -> None:
         (RENDERS / "render_error.txt").write_text(traceback.format_exc())
         code = 1
     finally:
+        # put the user's view settings back (a desktop FreeCAD keeps its navigation cube)
+        for k, v in saved.items():
+            prefs.SetBool(k, v)
         # leave FreeCAD whatever happened: close the documents at App level (no save prompt for the changed
         # view settings, and no recovery data left behind), then end the process
         for name in list(App.listDocuments()):
