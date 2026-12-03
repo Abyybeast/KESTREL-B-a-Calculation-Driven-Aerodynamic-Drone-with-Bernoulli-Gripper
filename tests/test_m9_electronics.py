@@ -119,7 +119,7 @@ def test_fuse_led_crystal_i2c():
 def test_board_geometry_and_mass():
     # 30.5 + 3.2 + 2 x 0.6 + 2 x 0.5 = 35.9 mm
     assert eq.stack_board_side(30.5e-3, 3.2e-3, 0.6e-3, 0.5e-3) == pytest.approx(35.9e-3)
-    assert eq.stack_bay_side(21.9e-3, 2e-3) == pytest.approx(39.8e-3)          # 2 (21.9 - 2)
+    assert eq.stack_bay_side(43.8e-3, 2e-3) == pytest.approx(39.8e-3)          # 43.8 - 2 x 2
     # 35.9 mm square: A = 1.288810e-3 m^2; laminate 1.28881e-3 x 1.6e-3 x 1850 = 3.81488 g
     # copper 2 layers x A x 0.6 x 69.58 um x 8960 = 0.96419 g; parts 1e-3 m^2 x 3.5 kg/m^2 = 3.5 g
     m = eq.board_mass(35.9e-3, 35.9e-3, 1.6e-3, 1850.0, [2 * OZ] * 2, 0.6, 1e-3, 3.5)
@@ -181,7 +181,8 @@ def test_m9_runs_on_reference(params):
     assert st["px4_params"]["BAT1_N_CELLS"] == 4
     assert st["px4_params"]["SENS_BOARD_ROT"] == 1
     assert st["px4_params"]["BAT1_A_PER_V"] == pytest.approx(1.0 / s["V_per_A"])
-    assert p["boards"]["stack_bay_side"] == pytest.approx(2 * (0.060 - 0.030 - 0.002))
+    hub = st["hub_params"]
+    assert p["boards"]["stack_bay_side"] == pytest.approx(hub["side"] - hub["t_web"] - 2 * 0.002)
     for c in st["electronics_checks"]:
         assert set(c) >= {"name", "value", "limit", "comparator", "unit", "pass"}
 

@@ -202,11 +202,10 @@ def stack_board_side(pattern: float, hole_d: float, keepout: float, edge: float)
     return pattern + hole_d + 2.0 * keepout + 2.0 * edge
 
 
-def stack_bay_side(r_tube_in: float, clearance: float) -> float:
-    """Largest square board in the centre bay, edges facing the four arms (rotated 45 deg to
-    the arm diagonals' bisectors): the edge midpoints sit on the arm lines, so the half side
-    is the distance to the tube ends less the clearance."""
-    return 2.0 * (r_tube_in - clearance)
+def stack_bay_side(inner_side: float, clearance: float) -> float:
+    """Largest square board inside the hub box girder (turned with the box, edges facing the four arms):
+    the box's inner side (between the web faces) less the clearance on each side."""
+    return inner_side - 2.0 * clearance
 
 
 def board_mass(side_x: float, side_y: float, thickness: float, rho_fr4: float, t_cu_layers: Sequence[float],

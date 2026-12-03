@@ -46,6 +46,22 @@ def test_box_fits(body):
     big = {"L": 0.10, "W": 0.12, "H": 0.04}
     assert cn.box_fits(body, small, 0.003) > 0
     assert cn.box_fits(body, big, 0.003) < 0
+    # the same box written as one part gives the same margin
+    part = {"hx": 0.05, "hy": 0.02, "hd": math.inf, "z_lo": -0.02, "z_hi": 0.02}
+    assert cn.box_fits(body, {"parts": [part]}, 0.003) == pytest.approx(cn.box_fits(body, small, 0.003))
+    # a diamond (corners on the axes) needs less room than its bounding square
+    sq = {"hx": 0.04, "hy": 0.04, "hd": math.inf, "z_lo": -0.01, "z_hi": 0.01}
+    dia = dict(sq, hd=0.04)
+    assert cn.box_fits(body, {"parts": [dia]}, 0.003) > cn.box_fits(body, {"parts": [sq]}, 0.003)
+
+
+def test_box_fits_corner_hand_calc():
+    # cylinder-like canopy section at the max station: a = W/2 - t, b = H/2 - t;
+    # a point (y, z) = (0.02 + 0.003, 0.01 + 0.003) -> 1 - (0.023/a)^2 - (0.013/b)^2
+    c = cn.Canopy(L=0.30, W=0.10, H=0.08, x_max_frac=0.5, n_nose=2.0, n_tail=2.0, t_shell=0.001)
+    part = {"hx": 1e-6, "hy": 0.02, "hd": math.inf, "z_lo": 0.0, "z_hi": 0.01}
+    a, b = 0.049, 0.039
+    assert cn.box_fits(c, {"parts": [part]}, 0.003) == pytest.approx(1 - (0.023 / a) ** 2 - (0.013 / b) ** 2, rel=1e-6)
 
 
 def test_fairing_formulas():

@@ -1,0 +1,8 @@
+# Synthetic test fixture (not real parts; never used for the design).
+id,supplier,d_m,mass_per_m_kg,price_gbp_per_m,source_url,data_status,notes
+tr_1_5,Test,0.0015,,,,test,fixture
+tr_2,Test,0.0020,,,,test,fixture
+tr_3,Test,0.0030,,,,test,fixture
+tr_4,Test,0.0040,,,,test,fixture
+tr_5,Test,0.0050,,,,test,fixture
+tr_6,Test,0.0060,,,,test,fixture

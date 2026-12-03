@@ -1,0 +1,258 @@
+"""Truss arm library (kestrel.m4_structure.truss): every equation against a hand calculation."""
+
+import math
+
+import numpy as np
+import pytest
+
+from kestrel.m4_structure import truss as tr
+
+# Tripod used by several tests: apex at (0, 0, 1), feet on the unit circle at z = 0, 120 deg apart.
+# Each bar: L = sqrt(2), cos(theta) = 1/sqrt(2) to the vertical.
+TRIPOD = np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [-0.5, math.sqrt(3) / 2, 0.0], [-0.5, -math.sqrt(3) / 2, 0.0]])
+TRIPOD_M = np.array([[0, 1], [0, 2], [0, 3]])
+TRIPOD_FIX = np.array([1, 2, 3])
+
+
+def test_tripod_forces_and_deflection():
+    P = np.zeros((4, 3))
+    P[0, 2] = -30.0
+    U, N, R = tr.solve_static(TRIPOD, TRIPOD_M, np.full(3, 1e6), TRIPOD_FIX, P)
+    # 3 N cos(theta) = P  ->  N = 30 / (3 / sqrt 2) = 14.142 N, compression
+    assert N == pytest.approx([-14.1421] * 3, rel=1e-4)
+    # delta = P L / (3 EA cos^2 theta) = 30 * 1.41421 / (3e6 * 0.5) = 2.8284e-5 m, downward
+    assert U[0, 2] == pytest.approx(-2.8284e-5, rel=1e-4)
+    assert U[0, :2] == pytest.approx([0.0, 0.0], abs=1e-15)
+    # reactions balance the load: sum R_z = +30 N
+    assert R[TRIPOD_FIX, 2].sum() == pytest.approx(30.0)
+
+
+def test_tripod_modal():
+    m = np.array([1.0, 0.0, 0.0, 0.0])
+    f, phi = tr.modal(TRIPOD, TRIPOD_M, np.full(3, 1e6), TRIPOD_FIX, m, n_modes=3)
+    # k_x = k_y = 3 EA sin^2 / (2 L) = 5.3033e5 N/m -> f = sqrt(k/m) / 2 pi = 115.90 Hz (twice)
+    # k_z = 3 EA cos^2 / L = 1.06066e6 N/m -> 163.91 Hz
+    assert f == pytest.approx([115.903, 115.903, 163.911], rel=1e-4)
+    assert phi.shape == (4, 3, 3)
+
+
+def test_stiffness_assembly_matches_member_loop():
+    T = tr.tri_chord(0.2, 4, 0.04, 0.02, 0.05, 0.025)
+    EA = np.linspace(1e5, 3e5, len(T.members))
+    K = tr.stiffness(T.nodes, T.members, EA)
+    K2 = np.zeros_like(K)
+    for (a, c), ea in zip(T.members, EA):
+        d = T.nodes[c] - T.nodes[a]
+        L = np.linalg.norm(d)
+        k = ea / L * np.outer(d, d) / L**2
+        for r, s, sg in ((a, a, 1), (c, c, 1), (a, c, -1), (c, a, -1)):
+            K2[3 * r:3 * r + 3, 3 * s:3 * s + 3] += sg * k
+    assert np.allclose(K, K2, rtol=1e-12, atol=1e-6)  # round-off only (K ~ 1e7 N/m)
+    assert np.allclose(K, K.T)
+
+
+def test_tri_chord_is_statically_determinate():
+    for n in (1, 3, 6):
+        T = tr.tri_chord(0.18, n, 0.05, 0.02, 0.06, 0.025)
+        # 9 members and 3 nodes per bay; Maxwell: m + r = 3 j with 9 reactions at the 3 root pins
+        assert len(T.members) == 9 * n
+        assert len(T.nodes) == 3 * (n + 1)
+        assert len(T.members) + 9 == 3 * len(T.nodes)
+        K = tr.stiffness(T.nodes, T.members, np.ones(len(T.members)))
+        f = tr.free_dofs(len(T.nodes), T.fixed)
+        assert np.linalg.matrix_rank(K[np.ix_(f, f)]) == len(f)   # stable (no mechanism)
+    # tip geometry: top chords at +-b_tip/2, bottom chord h_tip below
+    T = tr.tri_chord(0.18, 3, 0.05, 0.02, 0.06, 0.025)
+    tp, tm, b = T.tip
+    assert T.nodes[tp] == pytest.approx([0.18, 0.0125, 0.0])
+    assert T.nodes[tm] == pytest.approx([0.18, -0.0125, 0.0])
+    assert T.nodes[b] == pytest.approx([0.18, 0.0, -0.02])
+
+
+def test_determinate_forces_do_not_depend_on_sections():
+    T = tr.tri_chord(0.18, 4, 0.05, 0.02, 0.06, 0.025)
+    P = tr.thrust_loads(T, 40.0, 0.5)
+    _, N1, _ = tr.solve_static(T.nodes, T.members, np.ones(len(T.members)), T.fixed, P)
+    rng = np.random.default_rng(1)
+    _, N2, _ = tr.solve_static(T.nodes, T.members, rng.uniform(1e4, 1e6, len(T.members)), T.fixed, P)
+    assert np.allclose(N1, N2, rtol=1e-8, atol=1e-9)
+
+
+def test_cantilever_root_reactions():
+    # Upward tip force F at x = L: moment about y at the root = -F L; only the bottom root node (z = -h)
+    # can resist it with an x reaction:  -F L - h R_x,B = 0  ->  R_x,B = -F L / h  (bottom chord in tension)
+    L, h, F = 0.2, 0.04, 50.0
+    T = tr.tri_chord(L, 5, h, h, 0.03, 0.03)
+    P = tr.thrust_loads(T, F, 0.0)
+    _, N, R = tr.solve_static(T.nodes, T.members, np.ones(len(T.members)), T.fixed, P)
+    assert R[tr.BOT, 0] == pytest.approx(-F * L / h)          # -250 N
+    assert R[tr.TOP_P, 0] + R[tr.TOP_M, 0] == pytest.approx(F * L / h)
+    assert R[T.fixed, 2].sum() == pytest.approx(-F)
+    bottom = [i for i, g in enumerate(T.group) if g == "bottom_chord"]
+    assert N[bottom[0]] > 0  # tension
+
+
+def test_energy_balance_and_unit_load():
+    # Clapeyron: external work = strain energy;  unit-load method gives the same tip deflection
+    T = tr.tri_chord(0.2, 4, 0.05, 0.02, 0.06, 0.025)
+    EA = np.linspace(2e5, 6e5, len(T.members))
+    P = tr.thrust_loads(T, 30.0, 0.0)
+    U, N, _ = tr.solve_static(T.nodes, T.members, EA, T.fixed, P)
+    L = T.lengths()
+    assert 0.5 * np.sum(P * U) == pytest.approx(np.sum(N**2 * L / (2 * EA)), rel=1e-9)
+    tp, tm, _ = T.tip
+    unit = np.zeros_like(P)
+    unit[tp, 2] = unit[tm, 2] = 0.5
+    _, n, _ = tr.solve_static(T.nodes, T.members, EA, T.fixed, unit)
+    assert 0.5 * (U[tp, 2] + U[tm, 2]) == pytest.approx(np.sum(N * n * L / EA), rel=1e-9)
+
+
+def test_sections():
+    r = tr.rod(0.002)
+    assert r.A == pytest.approx(3.14159e-6, rel=1e-5)        # pi d^2 / 4
+    assert r.I_min == pytest.approx(7.85398e-13, rel=1e-5)   # pi d^4 / 64
+    assert r.r_min == pytest.approx(0.0005)                  # d / 4
+    s = tr.strip(0.001, 0.010)
+    assert s.A == pytest.approx(1e-5)
+    assert s.I_min == pytest.approx(8.3333e-13, rel=1e-4)    # w t^3 / 12
+    assert s.r_min == pytest.approx(0.001 / math.sqrt(12))
+    assert (s.deep, s.thin) == (0.010, 0.001)
+    a = tr.airfoil(0.010, 0.25)
+    # NACA 00xx area ~ 0.685 t c
+    assert a.A == pytest.approx(0.685 * 0.0025 * 0.010, rel=0.01)
+
+
+def test_column_curve():
+    E, sc = 28e9, 240e6
+    # lambda_c = pi sqrt(2 E / sigma_c) = pi sqrt(233.33) = 47.989
+    assert tr.johnson_transition(E, sc) == pytest.approx(47.9886, rel=1e-5)
+    # Euler: pi^2 28e9 / 100^2 = 27.635 MPa
+    assert tr.column_stress(E, sc, 100.0) == pytest.approx(27.6349e6, rel=1e-5)
+    # Johnson: 240e6 (1 - 240e6 * 900 / (4 pi^2 28e9)) = 193.10 MPa
+    assert tr.column_stress(E, sc, 30.0) == pytest.approx(193.103e6, rel=1e-5)
+    # the curves meet at sigma_c / 2
+    lc = tr.johnson_transition(E, sc)
+    assert tr.column_stress(E, sc, lc) == pytest.approx(sc / 2)
+    assert tr.column_stress(E, sc, lc * (1 - 1e-9)) == pytest.approx(sc / 2, rel=1e-6)
+    assert tr.column_stress(E, sc, 0.0) == pytest.approx(sc)
+
+
+def test_member_capacity():
+    mat = tr.Material("cf", 28e9, 1500.0, 400e6, 240e6)
+    cap_t, cap_c, lam = tr.member_capacity(tr.rod(0.003), mat, 0.1, 1.0)
+    # r = 0.75 mm -> KL/r = 133.3 (Euler); A = 7.0686e-6 m^2
+    assert lam == pytest.approx(133.333, rel=1e-5)
+    assert cap_t == pytest.approx(2827.43, rel=1e-5)          # 400e6 A
+    assert cap_c == pytest.approx(109.878, rel=1e-5)          # pi^2 E / lam^2 * A
+
+
+def test_joint_sizes():
+    rule = tr.JointRule("socket", tau_adh=5e6, sigma_node=30e6, rho_node=1200.0, wall_min=0.001, embed_min=3.0)
+    l_e, w = tr.socket_size(0.002, 300.0, rule, 2.0)
+    # l_e = 600 / (5e6 pi 0.002) = 19.10 mm (> 3 d = 6 mm)
+    assert l_e == pytest.approx(0.0190986, rel=1e-5)
+    # w = sqrt(1e-6 + 600 / (pi 30e6)) - 1e-3 = 1.714 mm (> 1 mm wall_min)
+    assert w == pytest.approx(0.00171407, rel=1e-5)
+    l_e, w = tr.socket_size(0.002, 10.0, rule, 2.0)
+    assert (l_e, w) == pytest.approx((0.006, 0.001))          # minimums govern
+    g = tr.JointRule("gusset", tau_adh=5e6, embed_min=3.0)
+    assert tr.gusset_overlap(0.010, 300.0, g, 2.0) == pytest.approx(0.030)    # 3 w governs
+    assert tr.gusset_overlap(0.010, 3000.0, g, 2.0) == pytest.approx(0.060)   # 6000 / (2 5e6 0.01)
+
+
+def test_joint_mass_socket_tripod():
+    T = tr.Truss(TRIPOD, TRIPOD_M, ["a"] * 3, np.array([0.0, 1.0]), np.ones(2), np.ones(2), TRIPOD_FIX)
+    rule = tr.JointRule("socket", tau_adh=5e6, sigma_node=30e6, rho_node=1200.0, wall_min=0.001, embed_min=3.0)
+    secs = [tr.rod(0.002)] * 3
+    m, info = tr.joint_mass(T, secs, np.full(3, 300.0), rule, 2.0)
+    l_e, w = 0.0190986, 0.00171407
+    ring = math.pi * ((0.001 + w) ** 2 - 0.001**2) * l_e
+    sphere = 4 / 3 * math.pi * (0.001 + w) ** 3
+    assert m[0] == pytest.approx(1200.0 * (3 * ring + sphere), rel=1e-4)    # apex: 3 sockets
+    assert m[1] == pytest.approx(1200.0 * (ring + sphere), rel=1e-4)        # foot: 1 socket
+    m0, _ = tr.joint_mass(T, secs, np.full(3, 300.0), tr.JointRule("integral"), 2.0)
+    assert not m0.any()
+
+
+def test_thrust_and_leg_load_resultants():
+    T = tr.tri_chord(0.2, 4, 0.05, 0.02, 0.06, 0.025)
+    P = tr.thrust_loads(T, 40.0, 0.6)
+    assert P.sum(axis=0) == pytest.approx([0.0, 0.0, 40.0])
+    mz = np.sum(T.nodes[:, 0] * P[:, 1] - T.nodes[:, 1] * P[:, 0])
+    assert abs(mz) == pytest.approx(0.6)                      # the motor torque couple
+    F, ang, h = 30.0, math.radians(15), 0.08
+    Fv, Fh = F * math.cos(ang), F * math.sin(ang)
+    for direction, F_exp, M_exp in (("radial", [-Fh, 0, Fv], [0, h * Fh, 0]),
+                                    ("tangential", [0, Fh, Fv], [h * Fh, 0, 0])):
+        for k in (1, 2, 4):
+            P = tr.leg_loads(T, k, F, ang, h, direction)
+            assert P.sum(axis=0) == pytest.approx(F_exp)
+            # moment about the leg tip (h below the node) must vanish: the nodal set is equivalent to F there
+            tip = T.nodes[T.node(k, tr.BOT)] + [0, 0, -h]
+            M = np.cross(T.nodes - tip, P).sum(axis=0)
+            assert M == pytest.approx([0, 0, 0], abs=1e-9)
+            M_node = np.cross(T.nodes - T.nodes[T.node(k, tr.BOT)], P).sum(axis=0)
+            assert M_node == pytest.approx(M_exp, abs=1e-9)
+    with pytest.raises(ValueError):
+        tr.leg_loads(T, 0, F, ang, h, "radial")
+
+
+def _option():
+    mat = tr.Material("cf_rod", 28e9, 1500.0, 400e6, 240e6)
+    secs = [tr.rod(d) for d in (0.001, 0.0015, 0.002, 0.0025, 0.003, 0.004, 0.005, 0.006)]
+    rule = tr.JointRule("socket", tau_adh=5e6, sigma_node=30e6, rho_node=1200.0, wall_min=0.001)
+    return tr.Option("rods", mat, secs, rule)
+
+
+def test_size_meets_strength_and_is_fully_stressed():
+    T = tr.tri_chord(0.18, 4, 0.05, 0.02, 0.06, 0.025)
+    opt = _option()
+    cases = [tr.LoadCase("thrust", tr.thrust_loads(T, 40.0, 0.5)), tr.LoadCase("thrust_q-", tr.thrust_loads(T, 40.0, 0.5, -1))]
+    d = tr.size(T, opt, cases, "thrust", T.tip[:2], 0.08, delta_max=1.0, f_min=0.0, band=None, sf=2.0)
+    assert d.ok, d.fail
+    assert np.all(d.sf_member >= 2.0 - 1e-9)
+    assert np.all(d.slenderness[d.N_c > 0] <= 200.0)
+    # fully stressed: with no stiffness limit, no member could take the next lighter rod
+    L = T.lengths()
+    for i, j in enumerate(d.sec_idx):
+        if j == 0:
+            continue
+        lighter = opt.sections[j - 1]
+        cap_t, cap_c, lam = tr.member_capacity(lighter, opt.material, L[i], 1.0)
+        assert (cap_t < 2 * d.N_t[i]) or (cap_c < 2 * d.N_c[i]) or (d.N_c[i] > 0 and lam > 200) or lam > 300
+    assert d.mass == pytest.approx(d.m_members + d.m_nodes)
+    assert d.m_members == pytest.approx(sum(1500 * s.A * l for s, l in zip(d.sections, L)))
+
+
+def test_size_upsizes_for_deflection_and_frequency():
+    T = tr.tri_chord(0.18, 4, 0.05, 0.02, 0.06, 0.025)
+    opt = _option()
+    cases = [tr.LoadCase("thrust", tr.thrust_loads(T, 40.0, 0.5))]
+    free = tr.size(T, opt, cases, "thrust", T.tip[:2], 0.08, delta_max=1.0, f_min=0.0, band=None, sf=2.0)
+    lim = 0.5 * free.delta_tip
+    stiff = tr.size(T, opt, cases, "thrust", T.tip[:2], 0.08, delta_max=lim, f_min=0.0, band=None, sf=2.0)
+    assert stiff.ok and stiff.delta_tip <= lim and stiff.mass > free.mass
+    # the deflection reported by the unit-load sum equals the DSM tip displacement
+    EA = opt.material.E * np.array([s.A for s in stiff.sections])
+    U, _, _ = tr.solve_static(T.nodes, T.members, EA, T.fixed, cases[0].loads)
+    assert stiff.delta_tip == pytest.approx(abs(U[T.tip[0], 2] + U[T.tip[1], 2]) / 2, rel=1e-9)
+    f_req = 1.3 * free.freqs[0]
+    fr = tr.size(T, opt, cases, "thrust", T.tip[:2], 0.08, delta_max=1.0, f_min=f_req, band=None, sf=2.0)
+    assert fr.ok and fr.freqs[0] >= f_req
+    # a band around the free first mode pushes it above the band
+    band = (0.9 * free.freqs[0], 1.1 * free.freqs[0])
+    b = tr.size(T, opt, cases, "thrust", T.tip[:2], 0.08, delta_max=1.0, f_min=0.0, band=band, sf=2.0)
+    assert b.ok and b.freqs[0] > band[1]
+
+
+def test_size_reports_impossible_load():
+    T = tr.tri_chord(0.18, 2, 0.01, 0.01, 0.02, 0.02)
+    cases = [tr.LoadCase("thrust", tr.thrust_loads(T, 5000.0, 0.0))]
+    d = tr.size(T, _option(), cases, "thrust", T.tip[:2], 0.08, delta_max=1.0, f_min=0.0, band=None, sf=2.0)
+    assert not d.ok and any("no section" in f for f in d.fail)
+
+
+def test_member_frequency():
+    mat = tr.Material("cf_rod", 28e9, 1500.0, 400e6, 240e6)
+    # pi / (2 L^2) * r * sqrt(E / rho) = 628.32 * 0.5e-3 * 4320.5 = 1357.3 Hz (rod 2 mm, L = 50 mm)
+    assert tr.member_frequency(tr.rod(0.002), mat, 0.05) == pytest.approx(1357.3, rel=1e-4)

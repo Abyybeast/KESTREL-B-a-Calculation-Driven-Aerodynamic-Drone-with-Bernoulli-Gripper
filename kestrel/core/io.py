@@ -27,7 +27,7 @@ def load_materials(path: str | None = None) -> Materials:
     return Materials.model_validate(load_yaml(Path(path) if path else paths.CONFIG / "materials.yaml"))
 
 
-CATALOG_FILES = ("motors", "props", "batteries", "blowers", "tubes", "avionics", "electronics")
+CATALOG_FILES = ("motors", "props", "batteries", "blowers", "tubes", "rods", "avionics", "electronics")
 
 
 def load_catalog(name: str, directory: Path | None = None) -> pd.DataFrame:

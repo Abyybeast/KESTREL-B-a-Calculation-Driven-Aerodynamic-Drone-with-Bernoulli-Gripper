@@ -69,8 +69,58 @@ def test_run_on_fixture(state_m1_m5, ctx_min):
     assert st["drop_ok"] is True
     # the leg fin is the designed weak link: it breaks before the frame
     assert st["F_leg_break"] < st["F_impact"] or st["legs_break_on_drop"] in (True, False)
-    sweep = st["tube_sweep"]
-    chosen = next(t for t in sweep if t["tube_id"] == st["tube_id"])
-    lighter_ok = [t for t in sweep if t["ok"] and t["mass_arm"] < chosen["mass_arm"] - 1e-12]
-    assert not lighter_ok, "M4 must pick the lightest tube that meets R8, R9 and SF"
     assert np.isfinite(st["f1_arm"])
+    # the chosen truss has the lowest J of the rows that meet every check
+    rows = st["truss_trade"]["rows"]
+    ok = [r for r in rows if r["ok"]]
+    best = min(ok, key=lambda r: r["J"])
+    tr = st["truss"]
+    assert (best["key"], best["n_bays"], best["h_root"], best["b_root"]) == (tr["key"], tr["n_bays"],
+                                                                              pytest.approx(tr["h_root"]),
+                                                                              pytest.approx(tr["b_root"]))
+    # hub geometry (layout.py rules): the box holds the boards and the root, the arm runs from the root nodes
+    hub = st["hub_params"]
+    assert hub["side"] >= hub["board_bay"] + hub["t_web"] - 1e-12
+    assert hub["side"] >= tr["b_root"] + 2 * tr["node_r"] - 1e-4
+    assert tr["r_root"] == pytest.approx(hub["side"] / 2 + hub["t_web"] / 2 + tr["node_r"], abs=1e-4)
+    assert tr["r_root"] + tr["L"] == pytest.approx(st["L_wheelbase"] / 2, rel=1e-9)
+
+
+def test_trade_grid_helpers(ctx_min):
+    from kestrel import m4_structure as m4
+
+    fd = ctx_min.di.frame
+    assert m4._coarse([1, 2, 3, 4, 5]) == [1, 3, 5]
+    assert m4._coarse([1, 2, 3, 4]) == [1, 3, 4]
+    pts = m4.grid(ctx_min)
+    assert len(pts) == np.prod([len(m4._coarse(sorted(getattr(fd, k)))) for k in m4.GRID_DIMS])
+    # neighbours of an interior point: up to 3 values per dimension, the point itself included
+    mid = tuple(sorted(getattr(fd, k))[len(getattr(fd, k)) // 2] for k in m4.GRID_DIMS)
+    nb = m4.neighbours(ctx_min, mid)
+    assert mid in nb and len(nb) <= 81
+    edge = m4.on_grid_edge(ctx_min, dict(zip(m4.GRID_DIMS, mid)))
+    assert all("min" not in e and "max" not in e for e in edge) or len(getattr(fd, "n_bays")) < 3
+
+
+def test_canopy_cost_feasibility_and_cache():
+    from kestrel import m4_structure as m4
+
+    class A:  # only the fields canopy_cost reads
+        plate_t, t_w = 0.002, 0.001
+        battery = (0.086, 0.070, 0.043)
+        L_wb, L_wb_max = 0.50, 0.50
+        canopy_kw = {"R_prop": 0.127, "V": 12.0, "rho": 1.2, "mu": 1.8e-5, "t_shell": 0.0008, "rho_shell": 1270.0,
+                     "w_per_kg": 120.0, "clearance": 0.005, "disk_gap": 0.010, "tail_max_deg": 25.0, "n_starts": 2}
+
+    m4.CANOPY_CACHE.clear()
+    small = m4.canopy_cost(A, 0.060, 0.030, 0.004)
+    assert small["ok"] and small["m"] > 0 and small["D"] > 0
+    # the canopy holds the battery footprint: at least as long and wide
+    assert small["L"] >= 0.086 and small["W"] >= 0.070
+    assert m4.canopy_cost(A, 0.060, 0.030, 0.004) is small          # cached per box size
+    # a hub box far wider than the gap between the prop disks cannot be enclosed
+    big = m4.canopy_cost(A, 0.300, 0.090, 0.004)
+    assert not big["ok"] and math.isnan(big["m"])
+    # a deeper box never costs less: more frontal area and more shell
+    deep = m4.canopy_cost(A, 0.060, 0.045, 0.004)
+    assert (not deep["ok"]) or deep["m"] + 1e-9 >= small["m"] * 0.98

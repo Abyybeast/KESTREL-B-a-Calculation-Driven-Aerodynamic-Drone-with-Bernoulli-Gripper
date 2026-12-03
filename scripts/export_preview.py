@@ -32,8 +32,8 @@ from kestrel.core.state import DesignState  # noqa: E402
 KEYS = ["m_auw", "m_payload", "prop_id", "motor_id", "battery_id", "esc_id", "blower_id", "prop_D", "prop_pitch",
         "L_wheelbase", "rpm_hover", "rpm_max", "throttle_hover", "P_hover", "P_hover_gripper", "t_hover",
         "t_hover_gripper", "tw_ratio", "FM_bemt", "T_hover", "T_max", "V_min_power", "V_best_range", "theta_cruise",
-        "P_cruise", "D_total_cruise", "CD_body", "canopy_params", "arm_fairing", "tube_id", "tube_do", "tube_wall",
-        "L_arm", "delta_tip", "f1_arm", "f1_ratio", "f_rotor_max", "plate_t", "SF_min", "F_impact", "drop_ok",
+        "P_cruise", "D_total_cruise", "CD_body", "canopy_params", "truss_option", "hub_params", "rib_params",
+        "m_arm_trusses", "arm_download", "r_arm_root", "L_arm", "delta_tip", "f1_arm", "f1_ratio", "f_rotor_max", "plate_t", "SF_min", "F_impact", "drop_ok",
         "gripper_type", "R_g", "r_0", "h_star", "F_peak", "F_required", "gripper_payload_capacity", "P_blower",
         "m_gripper", "gripper_compare", "a_z_max", "a_xy_max", "I_motor_peak", "wind_pos_error", "margins",
         "m_cad", "m_cad_structure", "freecad_ran", "requirements_passed", "design_closed", "polar_source", "battery_v_nom", "battery_capacity"]

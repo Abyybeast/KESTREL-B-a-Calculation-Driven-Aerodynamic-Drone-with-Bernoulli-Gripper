@@ -7,21 +7,32 @@ PDF, board SVGs, 3D renders and a STEP model for the FreeCAD assembly, plus
 outputs/pcb/build_report.json.
 
 The circuit lives in kestrel/m9_electronics/boards.py, the values in M9: never edit the
-generated KiCad files, change the template or the model and rebuild.  Copper routing is not
-generated; the DRC report lists the connections still to route (pours carry the power nets).
+generated KiCad files, change the template or the model and rebuild.
+
+Stages per board: schematic + placed board with pours (kicad_build.build), then copper routing
+with Freerouting 2.x (scripts/kicad_route.py exports the Specctra DSN, Freerouting routes it
+headless with the board's own net classes and KiCad rules, the session is imported and the zones
+refilled), then DRC again. A net class whose track is wider than every pad it must enter (the
+PDB battery trunk) is left to its copper pour and reported, never narrowed. Gerber, drill,
+placement and BOM files are written to <board>/gerbers/ only when routing is complete and the
+DRC has no errors.
 
     python scripts/build_pcb.py              # both boards
     python scripts/build_pcb.py --board pdb  # one board
-    python scripts/build_pcb.py --no-export  # skip PDF / SVG / render / STEP
+    python scripts/build_pcb.py --no-route   # placement and pours only (as before routing existed)
+    python scripts/build_pcb.py --no-export  # skip PDF / SVG / render / STEP / Gerbers
 Needs KiCad 9 (kicad-cli, its symbol and footprint libraries, and a Python with pcbnew:
-KICAD_PYTHON, default /usr/bin/python3).
+KICAD_PYTHON, default /usr/bin/python3). Routing needs Java 25 and the Freerouting 2.x jar
+(FREEROUTING_JAR, else ~/.cache/kestrel/freerouting/freerouting.jar or ~/.kicad-mcp/freerouting.jar).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -34,11 +45,86 @@ from kestrel.core.state import DesignState  # noqa: E402
 from kestrel.m9_electronics import boards as bd  # noqa: E402
 from kestrel.m9_electronics import kicad_build as kb  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pcb_route  # noqa: E402
+
+JAVA_MIN = 25          # Freerouting 2.4+ is built for Java 25
+
+
+def _java() -> tuple[str | None, str]:
+    java = shutil.which("java")
+    if not java:
+        return None, "java not found"
+    r = subprocess.run([java, "-version"], capture_output=True, text=True)
+    m = re.search(r'version "(\d+)', r.stderr + r.stdout)
+    if not m or int(m.group(1)) < JAVA_MIN:
+        return None, f"Java {JAVA_MIN}+ needed for Freerouting 2.x ({m.group(1) if m else '?'} found)"
+    return java, ""
+
+
+def route(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: int) -> dict:
+    """DSN export -> Freerouting -> SES import + zone refill. Writes <out>/route/<name>.dsn/.ses and
+    the tail of the Freerouting log; returns the routing report."""
+    pcb = out / f"{name}.kicad_pcb"
+    rdir = out / "route"
+    rdir.mkdir(exist_ok=True)
+    dsn, ses = rdir / f"{name}.dsn", rdir / f"{name}.ses"
+    for f in (dsn, ses):
+        f.unlink(missing_ok=True)
+    r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "export", str(pcb), str(dsn)])
+    classes = json.loads(r.stdout.strip().splitlines()[-1])["netclasses"]
+    pour_only = pcb_route.pour_only_classes(classes)
+    # the .kicad_pro next to the DSN carries KiCad's own rules (hole clearance, edge, min track)
+    pro = rdir / f"{name}.kicad_pro"
+    shutil.copy(out / f"{name}.kicad_pro", pro)
+    cmd = pcb_route.freerouting_cmd(java, jar, dsn, ses, [pro], passes=passes, threads=1,
+                                    ignore_classes=pour_only, job_timeout_s=timeout_s)
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_s + 600)
+    log = "\n".join(ln for ln in (p.stdout + p.stderr).splitlines()
+                    if not ln.startswith(("Picked up", "NOTE: Picked up")) and "Analytics" not in ln)
+    # Freerouting's console log (INFO level, a few hundred lines): kept whole, it holds the
+    # pre-routing design warnings as well as the pass history
+    (rdir / "freerouting_tail.log").unlink(missing_ok=True)
+    (rdir / "freerouting.log").write_text(log + "\n")
+    pro.unlink()
+    rep = {"tool": pcb_route.jar_info(jar), "passes_max": passes, "job_timeout_s": timeout_s,
+           "freerouting": pcb_route.log_summary(log), "exit_code": p.returncode,
+           "pour_only_classes": {k: {"nets": classes[k]["nets"], "reason": v} for k, v in pour_only.items()},
+           "dsn": f"route/{dsn.name}", "ses": f"route/{ses.name}"}
+    if p.returncode != 0 or not ses.exists():
+        rep["error"] = f"Freerouting exited {p.returncode} without a session file"
+        return rep
+    r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "import", str(pcb), str(ses)])
+    rep["board"] = json.loads(r.stdout.strip().splitlines()[-1])
+    return rep
+
+
+def fabrication(name: str, out: Path, layers: int) -> dict:
+    """Gerbers (X2), Excellon drill files with map, placement CSV and schematic BOM in <out>/gerbers/."""
+    g = out / "gerbers"
+    shutil.rmtree(g, ignore_errors=True)
+    g.mkdir()
+    pcb, sch = out / f"{name}.kicad_pcb", out / f"{name}.kicad_sch"
+    cu = ["F.Cu"] + [f"In{i}.Cu" for i in range(1, layers - 1)] + ["B.Cu"]
+    lay = cu + ["F.Paste", "B.Paste", "F.SilkS", "B.SilkS", "F.Mask", "B.Mask", "Edge.Cuts"]
+    kb._run([kb.KICAD_CLI, "pcb", "export", "gerbers", "--layers", ",".join(lay), "--subtract-soldermask",
+             "-o", str(g) + "/", str(pcb)])
+    kb._run([kb.KICAD_CLI, "pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th",
+             "--generate-map", "--map-format", "gerberx2", "-o", str(g) + "/", str(pcb)])
+    kb._run([kb.KICAD_CLI, "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
+             "-o", str(g / f"{name}-pos.csv"), str(pcb)])
+    kb._run([kb.KICAD_CLI, "sch", "export", "bom", "--group-by", "Value,Footprint",
+             "-o", str(g / f"{name}-bom.csv"), str(sch)])
+    return {"dir": "gerbers", "files": sorted(f.name for f in g.iterdir())}
+
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--board", choices=("pdb", "fc", "all"), default="all")
     ap.add_argument("--no-export", action="store_true")
+    ap.add_argument("--no-route", action="store_true")
+    ap.add_argument("--route-passes", type=int, default=100, help="Freerouting max. auto-routing passes")
+    ap.add_argument("--route-timeout", type=int, default=1800, help="Freerouting job time budget [s]")
     a = ap.parse_args(argv)
     ok, why = kb.tools_available()
     if not ok:
@@ -48,13 +134,22 @@ def main(argv=None) -> int:
     if not pfile.exists():
         print("outputs/pcb/pcb_params.json missing: run python scripts/run_pipeline.py first")
         return 2
+    java, jar, no_route_why = None, None, "--no-route given" if a.no_route else ""
+    if not a.no_route:
+        java, no_route_why = _java()
+        jar = pcb_route.find_jar()
+        if java and jar is None:
+            no_route_why = "Freerouting jar not found (set FREEROUTING_JAR)"
+        if no_route_why:
+            print(f"routing skipped: {no_route_why}")
     p = json.loads(pfile.read_text())
     st = DesignState.load()
     rev = f"it{st.iteration}"
     comments = ("Generated by scripts/build_pcb.py from outputs/pcb/pcb_params.json (M9): do not edit,",
                 "change kestrel/m9_electronics/boards.py or the model and rebuild.",
                 f"Design state iteration {st.iteration}; every value printed here comes from M9.")
-    reports = {}
+    rfile = paths.OUTPUTS / "pcb" / "build_report.json"
+    reports = json.loads(rfile.read_text()) if rfile.exists() and a.board != "all" else {}
     for key, builder in (("pdb", bd.pdb), ("fc", bd.fc)):
         if a.board not in (key, "all"):
             continue
@@ -62,6 +157,27 @@ def main(argv=None) -> int:
         out = paths.OUTPUTS / "pcb" / key
         print(f"[{key}] {b.title}: {len(b.comps)} parts")
         rep = kb.build(b, p, out, rev, comments)
+        d = rep["drc"]
+        print(f"[{key}] placed: {d['unconnected']} unrouted, DRC {d['errors']} errors / {d['warnings']} warnings")
+        if java and jar:
+            rep["drc_before_routing"] = {k: d[k] for k in ("errors", "warnings", "unconnected", "by_type")}
+            rep["routing"] = route(b.name, out, java, jar, a.route_passes, a.route_timeout)
+            rep["drc"] = kb.drc(out / f"{b.name}.kicad_pcb")
+            rr = rep["routing"]
+            for cls, v in rr["pour_only_classes"].items():
+                print(f"[{key}]   {cls} ({', '.join(v['nets'])}): {v['reason']}")
+            fr = rr["freerouting"]
+            print(f"[{key}] Freerouting {rr['tool']['version']} ended {fr['state']}: {fr['unrouted']} unrouted, "
+                  f"{fr['violations']} violations by its own check ({fr['preexisting_violations']} of them between "
+                  f"fixed pads before routing)")
+            if "board" in rr:
+                print(f"[{key}] routed with Freerouting {rr['tool']['version']}: {rr['board']['tracks']} tracks, "
+                      f"{rr['board']['vias']} vias, {rr['board']['track_length_mm']} mm; via drills restored "
+                      f"{rr['board']['via_drills_restored'] or 'none'}")
+            else:
+                print(f"[{key}] routing failed: {rr.get('error')}")
+        else:
+            rep["routing"] = {"skipped": no_route_why}
         if not a.no_export:
             rep["files"] = kb.exports(b.name, out)
             plots = paths.PLOTS / "m9_electronics"
@@ -70,14 +186,26 @@ def main(argv=None) -> int:
                 f = out / f"{b.name}_render_{side}.png"
                 if f.exists():
                     shutil.copy(f, plots / f"{key}_render_{side}.png")
+            d = rep["drc"]
+            if d["unconnected"] == 0 and d["errors"] == 0 and "board" in rep["routing"]:
+                rep["fabrication"] = fabrication(b.name, out, b.layers)
+            else:
+                shutil.rmtree(out / "gerbers", ignore_errors=True)
+                rep["fabrication"] = {"exported": False,
+                                      "reason": f"{d['unconnected']} connections unrouted, {d['errors']} DRC errors: "
+                                                "no Gerbers for an incomplete board"}
         e, d = rep["erc"], rep["drc"]
         print(f"[{key}] {rep['side_mm']:.1f} mm square, {rep['nets']} nets; ERC {e['errors']} errors / "
               f"{e['warnings']} warnings; DRC {d['errors']} errors / {d['warnings']} warnings, "
               f"{d['unconnected']} unrouted; pad placement error {rep['pcbnew']['pad_position_error_mm']} mm")
+        fab = rep.get("fabrication", {})
+        if fab:
+            print(f"[{key}] fabrication: " + (f"{len(fab['files'])} files in {key}/gerbers/" if "files" in fab
+                                               else fab["reason"]))
         for n in rep["zone_notes"]:
             print(f"[{key}]   {n}")
         reports[key] = rep
-    (paths.OUTPUTS / "pcb" / "build_report.json").write_text(json.dumps(reports, indent=1))
+    rfile.write_text(json.dumps(reports, indent=1))
     return 0
 
 

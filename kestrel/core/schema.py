@@ -150,6 +150,32 @@ class Electronics(BaseModel):
     pdb_aspect_max: float = Field(ge=1.0, description="max PDB length / width")
 
 
+class Frame(BaseModel):
+    """Truss arms and box-girder hub (PLAN §7, truss frame): trade grid, code limits and joint data."""
+    model_config = ConfigDict(extra="forbid")
+    n_bays: list[int] = Field(min_length=1)
+    h_root: list[float] = Field(min_length=1, description="truss depth at the hub [m]")
+    taper: list[float] = Field(min_length=1, description="h_tip / h_root")
+    b_root: list[float] = Field(min_length=1, description="top-chord spacing at the hub [m]")
+    K_eff: float = Field(1.0, gt=0)
+    slenderness_c: float = Field(200.0, gt=0)
+    slenderness_t: float = Field(300.0, gt=0)
+    embed_min: float = Field(3.0, gt=0)
+    socket_wall_min: float = Field(gt=0)
+    adhesive_tau_cf: float = Field(gt=0, description="[Pa]")
+    adhesive_tau_printed: float = Field(gt=0, description="[Pa]")
+    strip_widths: list[float] = Field(min_length=1)
+    airfoil_tc: float = Field(gt=0, lt=1)
+    airfoil_chords: list[float] = Field(min_length=1)
+    printed_min_thickness: float = Field(gt=0)
+    bolt_d: float = Field(gt=0)
+    canopy_cp_peak: float = Field(gt=0)
+    canopy_rib_speed: float = Field(gt=0)
+    rib_t: float = Field(gt=0)
+    rib_depth_min: float = Field(gt=0)
+    cruise_fraction: float = Field(0.5, ge=0, le=1, description="share of flight time at cruise speed")
+
+
 class DesignInputs(BaseModel):
     model_config = ConfigDict(extra="forbid")
     n_rotors: int = 4
@@ -172,7 +198,6 @@ class DesignInputs(BaseModel):
     gripper_safety_factor: float = Field(ge=1.0)
     downwash_limit_ratio: float = Field(gt=0)
     drop_height: float = Field(gt=0)
-    fairing_bonded: bool = False
     printed_knockdown: float = Field(gt=0, le=1)
     arm_thrust_loss_target: float = Field(gt=0)
     fea_tolerance: float = Field(gt=0)
@@ -192,6 +217,7 @@ class DesignInputs(BaseModel):
     leg_load_angle_deg: float = Field(15.0, ge=0, description="landing force inclination from vertical")
     leg_break_ratio: float = Field(2.2, ge=1.0, description="leg breaking load / limit landing load")
     bpf_clearance: float = Field(0.10, ge=0, description="blade-pass vs f1 separation in the hover band")
+    frame: Frame
     gripper_model: dict[str, float | str] = Field(default_factory=dict, description="loss factors and vortex-gripper assumptions")
     seed_masses: dict[str, float] = Field(description="first-iteration part masses [kg], replaced by M2-M7")
     seed_dims: dict[str, float] = Field(description="first-iteration dimensions [m], replaced by M2-M5")

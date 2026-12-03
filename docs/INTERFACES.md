@@ -11,7 +11,7 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 
 ## Frames and conventions
 
-- Body frame: **x forward, y left, z up**. Origin `O` = frame centre on the arm-axis plane (tube centrelines).
+- Body frame: **x forward, y left, z up**. Origin `O` = frame centre on the top-chord plane of the truss arms (z = 0 at the top chords; the arms point along ±45° and ±135°).
 - Quad X: arms at 45°, 135°, 225°, 315° from +x. Motor `i` at `(L/2)·(cos ψ_i, sin ψ_i, 0)` + `z_rotor` for the prop plane,
   with `L = L_wheelbase` (motor-to-motor diagonal). Spin seen from above: 135° (rear-left) and 315° (front-right) CW,
   45° (front-left) and 225° (rear-right) CCW (y points left, so +45° is front-left).
@@ -46,18 +46,24 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `FM_bemt` | – | m2_propulsion | figure of merit from BEMT |
 | `z_rotor` | m | m2_propulsion | prop plane height above O |
 | `canopy_params` | dict, m | m3_aero | {L, W, H, x_max_frac, n_nose, n_tail, t_shell, z_center, incidence_deg} |
-| `arm_chord`, `arm_tc`, `arm_fairing` | m, –, bool | m3_aero | NACA 00xx fairing around the tube |
+| `r_canopy_arm` | m | m3_aero | canopy wall along the arm directions at the top-chord plane (shorter of front and rear); truss members inboard of it are shielded in forward flight |
+| `arm_download`, `thrust_loss_arm`, `arm_download_members` | N, –, [N] | m3_aero | download of one truss arm in its rotor's slipstream (member by member, `truss_aero.py`), fraction of hover thrust, per member in `truss.members` order |
+| `marginal_power` | {dPh_dm W/kg, dPc_dm W/kg, dPc_dD W/N, V_cruise} | m3_aero | finite differences of the trim model; M4 weighs mass, download and drag with them |
 | `CdA_x`, `CdA_y`, `CdA_z` | m² | m3_aero | body drag areas for M6 (whole vehicle, rotors excluded) |
 | `k_H` | N s/m | m3_aero | rotor H-force per rotor ≈ k_H · V_edgewise |
 | `V_min_power`, `V_best_range`, `theta_cruise` | m/s, m/s, rad | m3_aero | |
 | `P_forward_V`, `D_total_V` | {V, P_elec, P_shaft, theta}, {V, D_body, H_rotors} | m3_aero | trimmed forward-flight sweep |
 | `cfd_cases`, `cfd_report` | dict | m3_aero | OpenFOAM case paths; {ran, D_cfd, D_model, V, …} when `--cfd` ran |
-| `tube_id`, `tube_do`, `tube_wall` | –, m, m | m4_structure | arm tube |
-| `L_arm`, `r_clamp` | m | m4_structure | free cantilever length, clamp radius from O |
-| `plate_t` | m | m4_structure | base plate thickness |
-| `leg_params` | dict, m | m4_structure | {chord, tc, height, notch_depth, z_bottom, xy: [[x,y]×4]} |
-| `clamp_params` | dict, m | m4_structure | {bolt_d, wall, length, preload} |
-| `delta_tip`, `SF_min`, `f1_arm`, `f1_ratio`, `F_impact`, `drop_ok` | m, –, Hz, –, N, bool | m4_structure | |
+| `truss` | dict, m, N, kg | m4_structure | chosen truss arm in the arm frame (x along the arm from the root nodes, z up, top chords at z = 0): option, key, material, joint, n_bays, L, h_root, h_tip, b_root, b_tip, stations, nodes, members, group, sections [{kind rod/strip/airfoil, deep, thin, A, I_min, label}], N_t, N_c, sf_member, slenderness, node_mass, joint_detail, freqs, delta_tip, forces; where it sits: r_root, hub_side, node_r, plate {half_side, r_clip, area}, leg_station, download, download_members |
+| `truss_option`, `truss_trade` | –, dict | m4_structure | A (CF plate strips + gussets), B (printed PA-CF, NACA members) or C (CF rods + printed socket nodes); note = the reason. Trade rows (geometry, masses, download, drag, J), best per option, grid_edge, n_evaluated |
+| `m_arm_trusses`, `m_hub_webs`, `m_plates`, `m_canopy_ribs`, `m_motor_pods`, `m_leg_fins` | kg | m4_structure | part-group masses (M1 uses them until M7 gives CAD masses) |
+| `L_arm`, `r_arm_root` | m | m4_structure | arm length from the root nodes to the motor axis; root-node radius (hub side/2 + t_web/2 + node half-size) |
+| `plate_t`, `laminate` | m, Pa | m4_structure | top and base plate (box flanges) thickness; laminate moduli |
+| `hub_params` | dict, m, N | m4_structure | box girder: side (web centrelines; each web faces one arm), h_box, h_web, t_web, t_lug, F_flange, shear_flow_torsion, m_webs, SF_min, ok, r_root, board_bay, root_gap |
+| `rib_params` | dict, m, Pa | m4_structure | canopy ring ribs: spacing, governs, n_ribs, depth, t_rib, R_max, sigma_skin, w_skin, SF_skin, q |
+| `leg_params` | dict, m | m4_structure | {chord, tc, height, notch_depth, z_top, z_bottom, r, station, xy: [[x,y]×4]}: leg fin under the bottom-chord node `station` |
+| `fea_report` | dict | m4_structure | CalculiX: {ran, truss: {delta_tip, f1, freqs} (pin-jointed T3D2), frame: {…} (rigid-jointed B31), delta_ratio, f1_ratio, files} or {ran: False, reason} |
+| `delta_tip`, `SF_min`, `f1_arm`, `f_arm_modes`, `f1_ratio`, `F_impact`, `drop_ok` | m, –, Hz, Hz, –, N, bool | m4_structure | truss (direct stiffness, unit-load deflection, lumped-mass modes); `SF_items` per check |
 | `gripper_type` | – | m5_gripper | `bernoulli` or `vortex` |
 | `R_g`, `r_0`, `h_star` | m | m5_gripper | disc radius, inlet radius, operating gap |
 | `F_lift_curve` | {h: m, F: N} | m5_gripper | lift vs gap at the blower operating point |
@@ -73,7 +79,7 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `I_motor_peak` | A | m6_dynamics | feed back to M2 (ESC, battery C) |
 | `wind_pos_error` | m | m6_dynamics | R12 |
 | `scenario_results` | list | m6_dynamics | {name, metric, value, criterion, pass} |
-| `cad_parts` | dict | m7_cad | M1 groups {canopy, arm_tubes, arm_fairings, motor_pods, arm_clamps, plates, leg_fins, gripper_structure}: {volume, mass, cg, members}; per part in `cad_parts_detail` |
+| `cad_parts` | dict | m7_cad | M1 groups {canopy, canopy_ribs, arm_trusses, hub_webs, plates, motor_pods, leg_fins, gripper_structure}: {volume, mass, cg, members}; per part in `cad_parts_detail` |
 | `freecad_ran`, `cad_notes`, `m_cad_structure` | –, list, kg | m7_cad | FreeCAD build status, geometry notes, mass of the CAD solids |
 | `m_cad` | kg | m7_cad | sum of CAD solids + bought parts |
 | `cad_files` | dict | m7_cad | paths of macro, STL, STEP |

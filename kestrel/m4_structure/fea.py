@@ -1,15 +1,26 @@
-"""FEA driver for M4 (PLAN 4f): CalculiX model of the arm tube.
+"""FEA driver for M4 (PLAN 4f): CalculiX models of the chosen truss arm.
 
-The arm is meshed as the real tube (outer diameter, wall, free length L_arm) with
-structured C3D8I hexahedra (incompatible modes, accurate in bending with one
-element per wall layer).  The root is clamped; the tip face is tied by a rigid
-body to a reference node at the motor axis, where the load case puts
-k_dyn x T_max (vertical) and Q_max (torque about the arm axis).  A second deck
-runs the modal analysis with motor + prop + pod as a point mass on the
-reference node.
+Two models of the same arm, both built from the M4 record ``state["truss"]`` (arm frame: x along the arm
+from the root, z up; SI units):
 
-The decks are rendered from ``fea/templates/*.inp.j2``; never edit them by hand.
-This module only returns numbers; M4 compares them with beam theory.
+truss   pin-jointed: one T3D2 element per member, area A.  Same nodes, EA, supports, loads and lumped
+        masses as the direct stiffness method of truss.py, so it must reproduce the DSM tip deflection and
+        frequencies; it verifies the solver chain (geometry, units, load and mass bookkeeping).
+frame   rigid-jointed: B32R beams, each member cut into ``n_sub`` elements; CalculiX joins the beams that
+        meet at a node rigidly.  Real sections: rod -> CIRC; strip -> RECT (deep x thin, the deep axis turned
+        as in m3_aero.truss_aero.deep_direction); airfoil -> RECT with the same area and weak-axis I (so the
+        strong-axis I is that of the rectangle, not of the NACA section).  Shows what the bonded joints add
+        to the pin-jointed design model (expected: stiffer, higher f1).
+
+Both models: the three root nodes pinned (translations fixed, as in the DSM); the R8 case (k_dyn T_max
+shared by the two tip top nodes, no torque); the modal step carries the DSM's lumped masses as *MASS
+elements (joint masses + half of each member + the tip mass shared by the two tip top nodes) and the
+members are given a negligible density, so the DSM and both CalculiX models carry the same mass.  The
+CalculiX material is isotropic (G = E / 2(1 + nu)); a pultruded rod's real shear modulus is lower, which
+only matters for the frame model's torsion.
+
+The decks are rendered from ``fea/templates/truss_*.inp.j2`` plus a generated mesh include; never edit
+them by hand.  This module only returns numbers; M4 and M8 compare them with the DSM.
 """
 
 from __future__ import annotations
@@ -27,43 +38,122 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from kestrel.core import paths
 
+from . import truss as tr
 
+MASS_DENSITY_FACTOR = 1e-9   # member density in CalculiX, relative to the real one (mass is lumped instead)
+OPTION_MATERIAL = {"A": "truss_strip", "B": "truss_printed", "C": "truss_rod"}
+
+
+# ---------------------------------------------------------------------------
+# model from the M4 record
+# ---------------------------------------------------------------------------
 @dataclass
-class ArmMesh:
-    nodes: np.ndarray          # (N, 3), ids 1..N
-    elements: np.ndarray       # (E, 8) node ids
-    root: np.ndarray           # node ids at x = 0
-    tip: np.ndarray            # node ids at x = L
-    root_elems: np.ndarray     # element ids in the first ring
-    n_theta: int
-    n_r: int
-    n_x: int
+class ArmModel:
+    nodes: np.ndarray            # (N, 3) [m]
+    members: np.ndarray          # (M, 2) node indices
+    sections: list[dict]         # kind, A, I_min, deep, thin
+    E: float
+    nu: float
+    rho: float                   # member density (real, for the record)
+    node_mass: np.ndarray        # joint masses [kg]
+    m_tip: float                 # motor + prop + pod [kg]
+    F: float                     # k_dyn T_max [N]
+    root: np.ndarray             # pinned node indices
+    tip_top: np.ndarray          # the two tip top-chord nodes
+
+    @property
+    def lengths(self) -> np.ndarray:
+        return np.linalg.norm(self.nodes[self.members[:, 1]] - self.nodes[self.members[:, 0]], axis=1)
+
+    def loads(self) -> np.ndarray:
+        """R8: k_dyn T_max upward, half on each tip top node (truss.thrust_loads with Q = 0)."""
+        P = np.zeros_like(self.nodes)
+        P[self.tip_top, 2] = self.F / len(self.tip_top)
+        return P
+
+    def lumped_masses(self) -> np.ndarray:
+        """Joint masses + half of each member + the tip mass on the tip top nodes (as truss.size)."""
+        m = np.asarray(self.node_mass, float).copy()
+        m_mem = self.rho * np.array([s["A"] for s in self.sections]) * self.lengths
+        np.add.at(m, self.members[:, 0], m_mem / 2.0)
+        np.add.at(m, self.members[:, 1], m_mem / 2.0)
+        m[self.tip_top] += self.m_tip / len(self.tip_top)
+        return m
 
 
-def arm_mesh(do: float, wall: float, L: float, n_theta: int = 32, n_r: int = 2, n_x: int = 40) -> ArmMesh:
-    """Structured hex mesh of a tube along +x; cross-section in (y, z)."""
-    ro, ri = do / 2.0, do / 2.0 - wall
-    r = np.linspace(ri, ro, n_r + 1)
-    th = np.linspace(0.0, 2.0 * np.pi, n_theta, endpoint=False)
-    x = np.linspace(0.0, L, n_x + 1)
-    K, J, I = np.meshgrid(np.arange(n_x + 1), np.arange(n_r + 1), np.arange(n_theta), indexing="ij")
-    nodes = np.column_stack([x[K.ravel()], r[J.ravel()] * np.cos(th[I.ravel()]), r[J.ravel()] * np.sin(th[I.ravel()])])
+def tip_mass(state, n_rotors: int) -> float:
+    """Tip mass of the DSM model: the record's own value when M4 stores it, else motor + prop + one pod."""
+    rec = state["truss"]
+    if rec.get("m_tip") is not None:
+        return float(rec["m_tip"])
+    g = lambda k: float(state.get(k, 0.0) or 0.0)
+    return g("motor_mass") + g("prop_mass") + g("m_motor_pods") / n_rotors
 
-    def nid(k, j, i):
-        return 1 + (i % n_theta) + n_theta * (j + (n_r + 1) * k)
 
-    elems = []
-    for k in range(n_x):
-        for j in range(n_r):
-            for i in range(n_theta):
-                bottom = [nid(k, j, i), nid(k, j + 1, i), nid(k, j + 1, i + 1), nid(k, j, i + 1)]
-                top = [nid(k + 1, j, i), nid(k + 1, j + 1, i), nid(k + 1, j + 1, i + 1), nid(k + 1, j, i + 1)]
-                elems.append(bottom + top)
-    elems = np.asarray(elems, dtype=np.int64)
-    root = np.array([nid(0, j, i) for j in range(n_r + 1) for i in range(n_theta)])
-    tip = np.array([nid(n_x, j, i) for j in range(n_r + 1) for i in range(n_theta)])
-    root_elems = np.arange(1, n_r * n_theta + 1)
-    return ArmMesh(nodes, elems, root, tip, root_elems, n_theta, n_r, n_x)
+def arm_model(state, ctx) -> ArmModel:
+    rec = state["truss"]
+    nodes = np.asarray(rec["nodes"], float)
+    members = np.asarray(rec["members"], int)
+    n = int(rec["n_bays"])
+    root = np.flatnonzero(np.isclose(nodes[:, 0], 0.0, atol=1e-12))
+    if len(root) != 3:
+        raise ValueError(f"expected 3 root nodes at x = 0, found {len(root)}")
+    mats = ctx.mats.materials
+    asg = ctx.mats.assignments.get(OPTION_MATERIAL.get(str(rec.get("key", "")), ""), None)
+    nu = float(mats[asg].nu) if asg in mats else 0.3
+    return ArmModel(nodes=nodes, members=members, sections=list(rec["sections"]), E=float(rec["E"]), nu=nu,
+                    rho=float(rec["rho_member"]), node_mass=np.asarray(rec["node_mass"], float),
+                    m_tip=tip_mass(state, ctx.di.n_rotors), F=ctx.di.k_dyn * float(state["T_max"]), root=root,
+                    tip_top=np.array([3 * n + tr.TOP_P, 3 * n + tr.TOP_M]))
+
+
+def dsm_reference(m: ArmModel, n_modes: int = 6) -> dict:
+    """The direct-stiffness numbers for exactly the inputs given to CalculiX."""
+    EA = m.E * np.array([s["A"] for s in m.sections])
+    U, N, _ = tr.solve_static(m.nodes, m.members, EA, m.root, m.loads())
+    fr, _ = tr.modal(m.nodes, m.members, EA, m.root, m.lumped_masses(), n_modes)
+    return {"delta_tip": float(abs(U[m.tip_top, 2].mean())), "f1": float(fr[0]), "freqs": fr.tolist(),
+            "N": N.tolist()}
+
+
+# ---------------------------------------------------------------------------
+# sections
+# ---------------------------------------------------------------------------
+def deep_direction(axis: np.ndarray) -> np.ndarray:
+    """Unit normal to the member axis, as close to +z as possible (+x for a vertical member); same rule as
+    m3_aero.truss_aero.deep_direction."""
+    a = axis / np.linalg.norm(axis)
+    for ref in (np.array([0.0, 0.0, 1.0]), np.array([1.0, 0.0, 0.0])):
+        d = ref - np.dot(ref, a) * a
+        if np.linalg.norm(d) > 1e-9:
+            return d / np.linalg.norm(d)
+    raise ValueError("degenerate member axis")
+
+
+def beam_section(sec: dict) -> tuple[str, list[float]]:
+    """CalculiX *BEAM SECTION type and dimensions (1-direction = deep direction).
+
+    rod      CIRC, given as the DIAMETER d: CalculiX 2.21 takes the CIRC value as the full section size in the
+             1- and 2-directions, like RECT's thicknesses (a single B32R cantilever reproduces EA/L and
+             P L^3 / 3 EI only with d; with d/2 it is 4x too soft axially; tests/test_fea_cfd.py pins this)
+    strip    RECT, deep x thin
+    airfoil  RECT with the airfoil's area A and weak-axis I: thin b = sqrt(12 I / A), deep a = A / b
+    """
+    if sec["kind"] == "rod":
+        return "CIRC", [sec["deep"]]
+    if sec["kind"] == "strip":
+        return "RECT", [sec["deep"], sec["thin"]]
+    if sec["kind"] == "airfoil":
+        b = (12.0 * sec["I_min"] / sec["A"]) ** 0.5
+        return "RECT", [sec["A"] / b, b]
+    raise ValueError(sec["kind"])
+
+
+# ---------------------------------------------------------------------------
+# decks
+# ---------------------------------------------------------------------------
+def _f(x: float) -> str:
+    return f"{x:.9e}"
 
 
 def _id_lines(ids, per_line: int = 16) -> str:
@@ -71,18 +161,94 @@ def _id_lines(ids, per_line: int = 16) -> str:
     return "\n".join(", ".join(str(v) for v in ids[i:i + per_line]) for i in range(0, len(ids), per_line))
 
 
-def write_mesh_file(m: ArmMesh, path: Path, ref_node: int, rot_node: int, L: float) -> Path:
-    lines = ["** KESTREL-B arm mesh (generated)", "*NODE, NSET=NALL"]
-    lines += [f"{i + 1}, {p[0]:.9e}, {p[1]:.9e}, {p[2]:.9e}" for i, p in enumerate(m.nodes)]
-    lines += ["*NODE, NSET=NREF", f"{ref_node}, {L:.9e}, 0.0, 0.0", "*NODE, NSET=NROT", f"{rot_node}, {L:.9e}, 0.0, 0.0"]
-    lines += ["*ELEMENT, TYPE=C3D8I, ELSET=EALL"]
-    lines += [f"{e + 1}, " + ", ".join(str(int(v)) for v in row) for e, row in enumerate(m.elements)]
-    lines += ["*NSET, NSET=NROOT", _id_lines(m.root), "*NSET, NSET=NTIP", _id_lines(m.tip),
-              "*ELSET, ELSET=EROOT", _id_lines(m.root_elems)]
+def _mass_lines(m: np.ndarray, first_elem: int) -> list[str]:
+    lines = []
+    for k, (i, mi) in enumerate((i, mi) for i, mi in enumerate(m) if mi > 0.0):
+        e = first_elem + k
+        lines += ["*ELEMENT, TYPE=MASS, ELSET=EMS%d" % e, f"{e}, {i + 1}", "*MASS, ELSET=EMS%d" % e, _f(mi)]
+    return lines
+
+
+def write_truss_mesh(m: ArmModel, path: Path) -> Path:
+    """Pin-jointed model: nodes, one T3D2 per member (own ELSET and area), node sets, lumped masses."""
+    lines = ["** KESTREL-B truss arm, pin-jointed (generated by kestrel/m4_structure/fea.py; do not edit)",
+             "*NODE, NSET=NALL"]
+    lines += [f"{i + 1}, {_f(p[0])}, {_f(p[1])}, {_f(p[2])}" for i, p in enumerate(m.nodes)]
+    for i, (a, b) in enumerate(m.members):
+        lines += [f"*ELEMENT, TYPE=T3D2, ELSET=EM{i + 1}", f"{i + 1}, {a + 1}, {b + 1}"]
+    lines += ["*ELSET, ELSET=EALL", _id_lines(range(1, len(m.members) + 1))]
+    for i, s in enumerate(m.sections):
+        lines += [f"*SOLID SECTION, ELSET=EM{i + 1}, MATERIAL=ROD", _f(s["A"])]
+    lines += ["*NSET, NSET=NROOT", _id_lines(m.root + 1), "*NSET, NSET=NTIP", _id_lines(m.tip_top + 1)]
+    lines += _mass_lines(m.lumped_masses(), len(m.members) + 1)
     path.write_text("\n".join(lines) + "\n")
     return path
 
 
+def write_frame_mesh(m: ArmModel, path: Path, n_sub: int = 4) -> Path:
+    """Rigid-jointed model: each member cut into n_sub B32R elements (three nodes, the middle one second)
+    with its real section and its own ELSET.  Quadratic beams: CalculiX 2.21 expands a circular section
+    only for B32/B32R."""
+    N = len(m.nodes)
+    lines = ["** KESTREL-B truss arm, rigid-jointed frame (generated by kestrel/m4_structure/fea.py; do not edit)",
+             "*NODE, NSET=NALL"]
+    lines += [f"{i + 1}, {_f(p[0])}, {_f(p[1])}, {_f(p[2])}" for i, p in enumerate(m.nodes)]
+    nid, eid = N, 0
+    elem_blocks, sec_blocks = [], []
+    for i, (a, b) in enumerate(m.members):
+        pa, pb = m.nodes[a], m.nodes[b]
+        chain = [a + 1]
+        for k in range(1, 2 * n_sub):
+            nid += 1
+            p = pa + (pb - pa) * k / (2 * n_sub)
+            lines.append(f"{nid}, {_f(p[0])}, {_f(p[1])}, {_f(p[2])}")
+            chain.append(nid)
+        chain.append(b + 1)
+        elem_blocks.append(f"*ELEMENT, TYPE=B32R, ELSET=EM{i + 1}")
+        for k in range(n_sub):
+            eid += 1
+            elem_blocks.append(f"{eid}, {chain[2 * k]}, {chain[2 * k + 1]}, {chain[2 * k + 2]}")
+        kind, dims = beam_section(m.sections[i])
+        n1 = deep_direction(pb - pa)
+        sec_blocks += [f"*BEAM SECTION, ELSET=EM{i + 1}, MATERIAL=ROD, SECTION={kind}",
+                       ", ".join(_f(v) for v in dims), ", ".join(_f(v) for v in n1)]
+    lines += elem_blocks
+    lines += ["*ELSET, ELSET=EALL", _id_lines(range(1, eid + 1))]
+    lines += sec_blocks
+    lines += ["*NSET, NSET=NROOT", _id_lines(m.root + 1), "*NSET, NSET=NTIP", _id_lines(m.tip_top + 1)]
+    lines += _mass_lines(np.concatenate([m.lumped_masses(), np.zeros(nid - N)]), eid + 1)
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
+def _render(name: str, **kw) -> str:
+    env = Environment(loader=FileSystemLoader(str(paths.FEA_TEMPLATES)), undefined=StrictUndefined,
+                      keep_trailing_newline=True)
+    return env.get_template(name).render(**kw)
+
+
+def write_decks(m: ArmModel, out_dir: Path, iteration: int = 0, n_sub: int = 4, n_modes: int = 6) -> dict:
+    """Mesh includes and the static / modal decks of both models; returns the job names per model."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_truss_mesh(m, out_dir / "truss_mesh.inp")
+    write_frame_mesh(m, out_dir / "frame_mesh.inp", n_sub)
+    loads = m.loads()
+    cloads = [(int(i) + 1, _f(loads[i, 2])) for i in m.tip_top]
+    common = dict(iteration=iteration, E=_f(m.E), nu=f"{m.nu:.4f}", rho=_f(m.rho * MASS_DENSITY_FACTOR),
+                  F=_f(m.F), m_tip=_f(m.m_tip), cloads=cloads, n_modes=n_modes)
+    jobs = {}
+    for model, desc in (("truss", "pin-jointed, T3D2 truss elements"),
+                        ("frame", f"rigid-jointed, B32R beams ({n_sub} per member)")):
+        kw = dict(common, model=model, description=desc, mesh_file=f"{model}_mesh.inp")
+        (out_dir / f"{model}_static.inp").write_text(_render("truss_static.inp.j2", **kw))
+        (out_dir / f"{model}_modal.inp").write_text(_render("truss_modal.inp.j2", **kw))
+        jobs[model] = (f"{model}_static", f"{model}_modal")
+    return jobs
+
+
+# ---------------------------------------------------------------------------
+# solver and parsers
+# ---------------------------------------------------------------------------
 def find_ccx() -> str | None:
     for cand in (os.environ.get("KESTREL_CCX"), "ccx", "ccx_2.21", "calculix"):
         if cand and shutil.which(cand):
@@ -90,53 +256,55 @@ def find_ccx() -> str | None:
     return None
 
 
+def ccx_version() -> str:
+    exe = find_ccx()
+    if not exe:
+        return "CalculiX (not installed)"
+    try:
+        out = subprocess.run([exe, "-v"], capture_output=True, text=True, timeout=30).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return "CalculiX"
+    m = re.search(r"Version\s+(\S+)", out)
+    return f"CalculiX {m.group(1)}" if m else "CalculiX"
+
+
 def run_ccx(job: str, cwd: Path, timeout: float = 600.0) -> tuple[bool, str]:
     exe = find_ccx()
     if not exe:
         return False, "ccx (CalculiX) not found"
-    env = dict(os.environ, OMP_NUM_THREADS=str(os.cpu_count() or 1))
+    env = dict(os.environ, OMP_NUM_THREADS="1")
     try:
         proc = subprocess.run([exe, "-i", job], cwd=str(cwd), capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return False, f"ccx timed out after {timeout:.0f} s"
     (cwd / f"{job}.log").write_text(proc.stdout + "\n--- stderr ---\n" + proc.stderr)
     if proc.returncode != 0 or "*ERROR" in proc.stdout:
-        msg = [ln for ln in proc.stdout.splitlines() if "ERROR" in ln][:3]
-        return False, f"ccx failed (exit {proc.returncode}): {' | '.join(msg)}"
+        msg = [ln.strip() for ln in proc.stdout.splitlines() if "ERROR" in ln][:3]
+        return False, f"ccx failed on {job} (exit {proc.returncode}): {' | '.join(msg)}"
     return True, "ok"
 
 
 _NUM = r"[-+]?\d*\.?\d+(?:[EeDd][-+]?\d+)?"
 
 
-def parse_node_displacement(dat: Path, node: int) -> np.ndarray | None:
+def parse_displacements(dat: Path) -> dict[int, np.ndarray]:
+    """Node -> (ux, uy, uz) from the last 'displacements' block of a .dat file."""
     txt = dat.read_text()
-    m = list(re.finditer(rf"^\s*{node}\s+({_NUM})\s+({_NUM})\s+({_NUM})\s*$", txt, re.M))
-    if not m:
-        return None
-    return np.array([float(m[-1].group(i)) for i in (1, 2, 3)])
-
-
-def parse_element_stresses(dat: Path) -> np.ndarray:
-    """Rows (sxx, syy, szz, sxy, sxz, syz) of the *EL PRINT block."""
-    txt = dat.read_text()
-    blk = txt.split("stresses (elem, integ.pnt.,sxx,syy,szz,sxy,sxz,syz)")
-    if len(blk) < 2:
-        return np.zeros((0, 6))
-    rows = []
-    for ln in blk[-1].splitlines()[1:]:
-        parts = ln.split()
-        if len(parts) == 8:
-            try:
-                rows.append([float(v) for v in parts[2:]])
-            except ValueError:
-                break
-        elif rows and parts:
+    blocks = txt.split(" displacements (vx,vy,vz)")
+    if len(blocks) < 2:
+        return {}
+    out = {}
+    for ln in blocks[-1].splitlines()[1:]:
+        mm = re.match(rf"^\s*(\d+)\s+({_NUM})\s+({_NUM})\s+({_NUM})\s*$", ln)
+        if mm:
+            out[int(mm.group(1))] = np.array([float(mm.group(i).replace("D", "E")) for i in (2, 3, 4)])
+        elif out and ln.strip():
             break
-    return np.asarray(rows)
+    return out
 
 
 def parse_eigenfrequencies(dat: Path) -> list[float]:
+    """Frequencies [Hz] (column 'FREQUENCY (CYCLES/TIME)') of the eigenvalue table."""
     txt = dat.read_text()
     if "E I G E N V A L U E   O U T P U T" not in txt:
         return []
@@ -151,113 +319,63 @@ def parse_eigenfrequencies(dat: Path) -> list[float]:
     return out
 
 
-def von_mises(s: np.ndarray) -> np.ndarray:
-    sxx, syy, szz, sxy, sxz, syz = s.T
-    return np.sqrt(0.5 * ((sxx - syy) ** 2 + (syy - szz) ** 2 + (szz - sxx) ** 2) + 3 * (sxy**2 + sxz**2 + syz**2))
+# ---------------------------------------------------------------------------
+# driver
+# ---------------------------------------------------------------------------
+def run_truss_fea(state, ctx, out_dir: Path | None = None, n_sub: int | None = None) -> dict:
+    """Pin-jointed and rigid-jointed CalculiX runs of the chosen arm.
 
-
-def tip_mass(state) -> tuple[float, str]:
-    """Motor + prop + one motor pod, from design_state."""
-    m = float(state.get("motor_mass", 0.0) or 0.0)
-    m += float(state.get("prop_mass", 0.0) or 0.0)
-    pod = (state.get("cad_parts_detail") or {}).get("motor_pod", {}).get("mass_each")
-    if pod is None:
-        pods = (state.get("cad_parts") or {}).get("motor_pods", {})
-        pod = pods.get("mass", 0.0) / max(pods.get("count", 4), 1) if pods else 0.0
-    m += float(pod or 0.0)
-    return m, "motor_mass + prop_mass + motor pod (CAD)"
-
-
-def _render(name: str, **kw) -> str:
-    env = Environment(loader=FileSystemLoader(str(paths.FEA_TEMPLATES)), undefined=StrictUndefined,
-                      keep_trailing_newline=True)
-    return env.get_template(name).render(**kw)
-
-
-def write_arm_decks(state, ctx, out_dir: Path | None = None, m_tip: float | None = None,
-                    mesh_counts: tuple[int, int, int] | None = None) -> dict:
-    """Render the static and modal decks for the current arm; returns paths and inputs."""
-    out = Path(out_dir or paths.FEA_RESULTS / "arm")
-    out.mkdir(parents=True, exist_ok=True)
-    mat = ctx.mats.materials[ctx.mats.assignments["arm_tube"]]
-    do, wall, L = float(state["tube_do"]), float(state["tube_wall"]), float(state["L_arm"])
-    k_dyn = ctx.di.k_dyn
-    F = k_dyn * float(state["T_max"])
-    Q = float(state.get("Q_max", 0.0) or 0.0)
-    nt, nr, nx = mesh_counts or ((24, 1, 24) if ctx.fast else (32, 2, 48))
-    mesh = arm_mesh(do, wall, L, nt, nr, nx)
-    n_nodes = len(mesh.nodes)
-    ref, rot = n_nodes + 1, n_nodes + 2
-    write_mesh_file(mesh, out / "arm_mesh.inp", ref, rot, L)
-    if m_tip is None:
-        m_tip, _ = tip_mass(state)
-    common = dict(iteration=state.iteration, mesh_file="arm_mesh.inp", E=f"{mat.E:.6e}", nu=f"{mat.nu:.4f}",
-                  rho=f"{mat.rho:.6e}", ref_node=ref, rot_node=rot, do=do, wall=wall, L=L)
-    (out / "arm_static.inp").write_text(_render("arm_static.inp.j2", case_name="max thrust x k_dyn + Q_max",
-                                                F_z=f"{F:.6e}", M_x=f"{Q:.6e}", **common))
-    (out / "arm_modal.inp").write_text(_render("arm_modal.inp.j2", m_tip=f"{m_tip:.6e}", mass_elem=len(mesh.elements) + 1,
-                                               n_modes=6, **common))
-    return {"dir": out, "ref_node": ref, "F": F, "Q": Q, "m_tip": m_tip, "E": mat.E, "do": do, "wall": wall, "L": L,
-            "mesh": (nt, nr, nx), "n_elements": len(mesh.elements)}
-
-
-def run_arm_fea(state, ctx, m_tip: float | None = None, out_dir: Path | None = None,
-                mesh_counts: tuple[int, int, int] | None = None) -> dict:
-    """Static + modal CalculiX run of one arm.
-
-    Returns {'ran', 'delta_tip' [m], 'sigma_max' [Pa, max |sxx| at the root], 'sigma_vm_max' [Pa],
-    'f1' [Hz], 'freqs' [Hz], 'm_tip' [kg], 'reason', 'files'}.
+    Returns {'ran', 'solver', 'truss': {delta_tip, f1, freqs}, 'frame': {...}, 'delta_tip', 'f1' (frame
+    values), 'dsm': the DSM on the same inputs, 'truss_vs_dsm': ratios, 'm_tip', 'F', 'reason', 'files'}.
     """
     t0 = time.time()
-    res = {"ran": False, "delta_tip": None, "sigma_max": None, "sigma_vm_max": None, "f1": None, "freqs": [],
-           "reason": ""}
+    res: dict = {"ran": False, "delta_tip": None, "f1": None, "reason": ""}
     try:
-        info = write_arm_decks(state, ctx, out_dir, m_tip, mesh_counts)
-    except KeyError as exc:
-        res["reason"] = f"missing design_state key: {exc}"
+        m = arm_model(state, ctx)
+    except (KeyError, ValueError) as exc:
+        res["reason"] = f"cannot build the arm model: {exc}"
         return res
-    res.update({"m_tip": info["m_tip"], "F": info["F"], "Q": info["Q"], "mesh": info["mesh"],
-                "files": {"static": str(info["dir"] / "arm_static.inp"), "modal": str(info["dir"] / "arm_modal.inp")}})
+    out = Path(out_dir or paths.FEA_RESULTS / "truss")
+    n_sub = n_sub or (2 if ctx.fast else 4)
+    jobs = write_decks(m, out, getattr(state, "iteration", 0), n_sub)
+    ref = dsm_reference(m)
+    res.update({"m_tip": m.m_tip, "F": m.F, "n_sub": n_sub, "dsm": {k: ref[k] for k in ("delta_tip", "f1", "freqs")},
+                "files": sorted(str(p) for p in out.glob("*.inp"))})
     if not ctx.run_external:
         res["reason"] = "external tools disabled (ctx.run_external=False)"
         return res
     if not find_ccx():
         res["reason"] = "ccx (CalculiX) not installed"
         return res
-    d = info["dir"]
-    ok, msg = run_ccx("arm_static", d)
-    if not ok:
-        res["reason"] = msg
+    res["solver"] = ccx_version()
+    tip_ids = [int(i) + 1 for i in m.tip_top]
+    for model, (j_static, j_modal) in jobs.items():
+        r: dict = {"delta_tip": None, "f1": None, "freqs": []}
+        ok, msg = run_ccx(j_static, out)
+        if not ok:
+            res["reason"] = msg
+            return res
+        u = parse_displacements(out / f"{j_static}.dat")
+        if all(i in u for i in tip_ids):
+            r["delta_tip"] = float(abs(np.mean([u[i][2] for i in tip_ids])))
+        ok, msg = run_ccx(j_modal, out)
+        if not ok:
+            res["reason"] = msg
+            return res
+        fr = parse_eigenfrequencies(out / f"{j_modal}.dat")
+        r["freqs"] = fr
+        r["f1"] = fr[0] if fr else None
+        res[model] = r
+    t, f = res["truss"], res["frame"]
+    if t["delta_tip"] is None or f["delta_tip"] is None:
+        res["reason"] = "tip displacements not found in the .dat files"
         return res
-    u = parse_node_displacement(d / "arm_static.dat", info["ref_node"])
-    s = parse_element_stresses(d / "arm_static.dat")
-    if u is not None:
-        res["delta_tip"] = float(abs(u[2]))
-        res["u_tip"] = u.tolist()
-    if len(s):
-        res["sigma_max"] = float(np.abs(s[:, 0]).max())
-        res["sigma_vm_max"] = float(von_mises(s).max())
-    ok, msg = run_ccx("arm_modal", d)
-    if ok:
-        fr = parse_eigenfrequencies(d / "arm_modal.dat")
-        res["freqs"] = fr
-        res["f1"] = fr[0] if fr else None
-    else:
-        res["reason"] = "modal: " + msg
-    res["ran"] = res["delta_tip"] is not None
+    res["truss_vs_dsm"] = {"delta": t["delta_tip"] / ref["delta_tip"],
+                           "f1": (t["f1"] / ref["f1"]) if t["f1"] else None}
+    res["frame_vs_dsm"] = {"delta": f["delta_tip"] / ref["delta_tip"],
+                           "f1": (f["f1"] / ref["f1"]) if f["f1"] else None}
+    res["delta_tip"], res["f1"] = f["delta_tip"], f["f1"]
+    res["ran"] = True
     res["seconds"] = round(time.time() - t0, 1)
-    if not res["reason"]:
-        res["reason"] = "ok"
+    res["reason"] = "ok"
     return res
-
-
-def beam_reference(E: float, F: float, L: float, do: float, wall: float, m_tip: float, rho: float) -> dict:
-    """Euler-Bernoulli cantilever values for the same inputs (for tests and quick checks)."""
-    di = do - 2 * wall
-    I = np.pi / 64.0 * (do**4 - di**4)
-    A = np.pi / 4.0 * (do**2 - di**2)
-    delta = F * L**3 / (3 * E * I)
-    sigma = F * L * (do / 2) / I
-    mu = rho * A
-    f1 = 1.0 / (2 * np.pi) * np.sqrt(3 * E * I / (L**3 * (m_tip + 0.2357 * mu * L)))
-    return {"delta_tip": delta, "sigma_max": sigma, "f1": f1, "I": I}

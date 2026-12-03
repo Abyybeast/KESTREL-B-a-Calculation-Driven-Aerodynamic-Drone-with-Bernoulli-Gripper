@@ -5,7 +5,7 @@ comes from here: conductor widths (IPC-2221) from the M2/M5 currents, shunt and 
 gain from the ADC range, battery divider, 5 V buck converter (L, C_out, C_in, feedback and
 UVLO dividers), gripper load switch (P-FET loss, gate divider, fuse), FC 3.3 V regulator
 choice by junction temperature, crystal load capacitors, I2C pull-ups and the board
-outlines from the 30.5 mm stack pattern and the centre bay between the arm-tube ends.
+outlines from the 30.5 mm stack pattern and the bay inside the hub box girder (between the web faces).
 
 Writes ``pcb_params`` (consumed by scripts/build_pcb.py through outputs/pcb/pcb_params.json)
 plus ``electronics_checks`` (each a value, a limit and pass/fail).  The KiCad files
@@ -219,18 +219,18 @@ def size_fc(state: DesignState, ctx: Context, cat: pd.DataFrame) -> tuple[dict, 
 def size_boards(state: DesignState, ctx: Context, cat: pd.DataFrame) -> tuple[dict, list]:
     el = ctx.di.electronics
     s_min = eq.stack_board_side(el.stack_pattern, el.stack_hole_d, el.hole_keepout, el.edge_margin)
-    clamp_len = float((state.get("clamp_params") or {}).get("length", float("nan")))
-    r_tube_in = float(state["r_clamp"]) - clamp_len
-    bay = eq.stack_bay_side(r_tube_in, el.bay_clearance)
-    boards = {"stack_side_min": s_min, "stack_bay_side": bay, "r_tube_in": r_tube_in,
+    hub = state["hub_params"]
+    inner = float(hub["side"]) - float(hub["t_web"])        # web centrelines -> web faces
+    bay = eq.stack_bay_side(inner, el.bay_clearance)
+    boards = {"stack_side_min": s_min, "stack_bay_side": bay, "hub_inner_side": inner,
               "stack_pattern": el.stack_pattern, "hole_d": el.stack_hole_d, "hole_keepout": el.hole_keepout,
               "edge_margin": el.edge_margin,
               "rotation_deg": 45.0,
               "fab": {"track": el.fab_min_track, "clearance": el.fab_min_clearance, "via_drill": el.fab_via_drill,
                       "via_pad": el.fab_via_pad, "thickness": el.board_thickness},
               "placement_density": el.placement_density, "courtyard_gap": el.courtyard_gap}
-    checks = [_check("FC (30.5 mm stack) fits the centre bay between the arm tubes", s_min, bay, "<=", "m",
-                     "board edges face the arms (45 deg to the body axes)")]
+    checks = [_check("FC (30.5 mm stack) fits the hub box (between the webs)", s_min, bay, "<=", "m",
+                     "board edges face the arms, turned with the box (45 deg to the body axes)")]
     return boards, checks
 
 
@@ -272,7 +272,7 @@ def run(state: DesignState, ctx: Context) -> dict:
                       "n_parts": len(b.comps), "n_unplaced": len(unplaced)}
         label = "PDB" if name == "pdb" else "FC"
         how = "greedy placement of the KiCad footprints" if layouts.get(name) else "courtyard-area estimate"
-        c3.append(_check(f"{label} outline fits the centre bay", side, boards["stack_bay_side"], "<=", "m", how))
+        c3.append(_check(f"{label} outline fits the hub box", side, boards["stack_bay_side"], "<=", "m", how))
         c3.append(_check(f"{label}: parts that did not fit", len(unplaced), 0, "<=", "-",
                          ", ".join(unplaced) if unplaced else "all placed"))
     cond = power["conductors"]

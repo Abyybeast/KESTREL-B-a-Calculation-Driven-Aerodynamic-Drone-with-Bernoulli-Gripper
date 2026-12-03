@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):  # see kestrel/__init__.py
+    os.environ.setdefault(_v, "1")
+
 # must be set before kestrel.core.paths is imported anywhere
 os.environ.setdefault("KESTREL_OUTPUTS", tempfile.mkdtemp(prefix="kestrel_test_outputs_"))
 

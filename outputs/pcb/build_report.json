@@ -38,8 +38,64 @@
      "example": "Silkscreen clipped by solder mask"
     }
    },
-   "unconnected": 63,
+   "unconnected": 22,
    "parity": {}
+  },
+  "drc_before_routing": {
+   "errors": 0,
+   "warnings": 23,
+   "unconnected": 63,
+   "by_type": {
+    "silk_overlap": {
+     "n": 1,
+     "severity": "warning",
+     "example": "Silkscreen overlap"
+    },
+    "silk_over_copper": {
+     "n": 22,
+     "severity": "warning",
+     "example": "Silkscreen clipped by solder mask"
+    }
+   }
+  },
+  "routing": {
+   "tool": {
+    "jar": "/root/.kicad-mcp/freerouting.jar",
+    "version": "2.6.0",
+    "sha256": "6d9ade5f0389df9a1f5825e938566d233a79f17e0f8696cb8048cc401cd85088"
+   },
+   "passes_max": 100,
+   "job_timeout_s": 1800,
+   "freerouting": {
+    "unrouted": 22,
+    "violations": 0,
+    "kicad_rules_used": [
+     "kestrel_pdb.kicad_pro"
+    ],
+    "state": "COMPLETED"
+   },
+   "exit_code": 0,
+   "pour_only_classes": {
+    "Battery": {
+     "nets": [
+      "/GND",
+      "/VBAT",
+      "/VBAT_IN"
+     ],
+     "reason": "track 27.366 mm is wider than its largest pad (5.000 mm): carried by the copper pour, not routed"
+    }
+   },
+   "dsn": "route/kestrel_pdb.dsn",
+   "ses": "route/kestrel_pdb.ses",
+   "board": {
+    "tracks": 177,
+    "vias": 27,
+    "track_length_mm": 329.03,
+    "unrouted_connections": 22,
+    "via_drills_restored": {
+     "0.6/0.4 -> 0.6/0.3 mm": 2
+    }
+   }
   },
   "files": {
    "schematic_pdf": "kestrel_pdb_schematic.pdf",
@@ -48,6 +104,10 @@
    "render_top": "kestrel_pdb_render_top.png",
    "render_bottom": "kestrel_pdb_render_bottom.png",
    "step": "kestrel_pdb.step"
+  },
+  "fabrication": {
+   "exported": false,
+   "reason": "22 connections unrouted, 0 DRC errors: no Gerbers for an incomplete board"
   }
  },
  "fc": {
@@ -79,7 +139,21 @@
   "drc": {
    "report": "kestrel_fc_drc.json",
    "errors": 0,
+   "warnings": 1,
+   "by_type": {
+    "lib_footprint_mismatch": {
+     "n": 1,
+     "severity": "warning",
+     "example": "Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'."
+    }
+   },
+   "unconnected": 8,
+   "parity": {}
+  },
+  "drc_before_routing": {
+   "errors": 0,
    "warnings": 2,
+   "unconnected": 137,
    "by_type": {
     "lib_footprint_mismatch": {
      "n": 1,
@@ -91,9 +165,35 @@
      "severity": "warning",
      "example": "Isolated copper fill"
     }
+   }
+  },
+  "routing": {
+   "tool": {
+    "jar": "/root/.kicad-mcp/freerouting.jar",
+    "version": "2.6.0",
+    "sha256": "6d9ade5f0389df9a1f5825e938566d233a79f17e0f8696cb8048cc401cd85088"
    },
-   "unconnected": 137,
-   "parity": {}
+   "passes_max": 100,
+   "job_timeout_s": 2400,
+   "freerouting": {
+    "unrouted": 1,
+    "violations": 16,
+    "kicad_rules_used": [
+     "kestrel_fc.kicad_pro"
+    ],
+    "state": "TIMED_OUT"
+   },
+   "exit_code": 0,
+   "pour_only_classes": {},
+   "dsn": "route/kestrel_fc.dsn",
+   "ses": "route/kestrel_fc.ses",
+   "board": {
+    "tracks": 843,
+    "vias": 138,
+    "track_length_mm": 1389.03,
+    "unrouted_connections": 8,
+    "via_drills_restored": {}
+   }
   },
   "files": {
    "schematic_pdf": "kestrel_fc_schematic.pdf",
@@ -102,6 +202,10 @@
    "render_top": "kestrel_fc_render_top.png",
    "render_bottom": "kestrel_fc_render_bottom.png",
    "step": "kestrel_fc.step"
+  },
+  "fabrication": {
+   "exported": false,
+   "reason": "8 connections unrouted, 0 DRC errors: no Gerbers for an incomplete board"
   }
  }
 }

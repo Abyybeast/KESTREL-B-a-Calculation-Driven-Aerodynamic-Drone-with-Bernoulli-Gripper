@@ -74,8 +74,8 @@ def _check(name, a_label, a, b_label, b, tol, kind="rel", note="") -> dict:
 
 
 # CAD part group -> mass estimate written by the sizing module before any CAD exists
-SIZING_MASS = {"canopy": "m_canopy", "arm_tubes": "m_arm_tubes", "arm_fairings": "m_arm_fairings", "plates": "m_plates",
-               "leg_fins": "m_leg_fins", "arm_clamps": "m_arm_clamps", "motor_pods": "m_motor_pods"}
+SIZING_MASS = {"canopy": "m_canopy", "canopy_ribs": "m_canopy_ribs", "arm_trusses": "m_arm_trusses",
+               "hub_webs": "m_hub_webs", "plates": "m_plates", "leg_fins": "m_leg_fins", "motor_pods": "m_motor_pods"}
 
 
 def cad_mass_pairs(state: DesignState) -> dict[str, tuple[float, float]]:
@@ -125,14 +125,24 @@ def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
                       "BEMT", state.get("P_shaft_bemt"), di.bemt_tolerance, note="Phase 2 gate"))
     fea = state.get("fea_report") or {}
     if fea.get("ran"):
-        out.append(_check("Arm tip deflection: beam vs FEA (CalculiX)", "FEA", fea.get("delta_tip"), "beam",
-                          state.get("delta_tip"), di.fea_tolerance))
-        if fea.get("f1"):
-            out.append(_check("Arm first mode: Rayleigh vs FEA (CalculiX)", "FEA", fea.get("f1"), "Rayleigh",
-                              state.get("f1_arm"), di.fea_tolerance))
+        pin, frame = fea.get("truss") or {}, fea.get("frame") or {}
+        # same model, other solver: pin-jointed truss elements must reproduce the direct stiffness method
+        out.append(_check("Arm tip deflection: direct stiffness vs CalculiX truss elements (pin joints)", "FEA",
+                          pin.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_tolerance,
+                          note="verifies the M4 solver chain; T3D2, same nodes, sections and loads"))
+        out.append(_check("Arm first mode: direct stiffness vs CalculiX truss elements (pin joints)", "FEA",
+                          pin.get("f1"), "DSM", state.get("f1_arm"), di.fea_tolerance,
+                          note="lumped node and tip masses in both"))
+        # other physics: bonded joints are closer to rigid; the sizing assumes pins (conservative for stiffness)
+        out.append(_check("Arm tip deflection: pin-jointed design vs rigid-jointed frame (CalculiX B31)", "FEA frame",
+                          frame.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_tolerance,
+                          note="joint rigidity effect; the frame is expected to be stiffer"))
+        out.append(_check("Arm first mode: pin-jointed design vs rigid-jointed frame (CalculiX B31)", "FEA frame",
+                          frame.get("f1"), "DSM", state.get("f1_arm"), di.fea_tolerance,
+                          note="joint rigidity effect; the frame is expected to be stiffer"))
     else:
-        out.append(_check("Arm tip deflection: beam vs FEA (CalculiX)", "FEA", None, "beam", state.get("delta_tip"),
-                          di.fea_tolerance, note=fea.get("reason", "FEA not run")))
+        out.append(_check("Arm tip deflection: direct stiffness vs FEA (CalculiX)", "FEA", None, "DSM",
+                          state.get("delta_tip"), di.fea_tolerance, note=fea.get("reason", "FEA not run")))
     cfd = state.get("cfd_report") or {}
     if cfd.get("ran") and cfd.get("D_cfd"):
         out.append(_check(f"Body drag at {cfd.get('V', di.cruise_speed):g} m/s: build-up vs CFD (OpenFOAM)", "CFD",

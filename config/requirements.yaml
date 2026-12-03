@@ -119,7 +119,6 @@ design_inputs:
   gripper_safety_factor: 2.0    # SF_g
   downwash_limit_ratio: 0.20    # F_downwash / F_lift limit
   drop_height: 1.0              # [m] R11
-  fairing_bonded: false         # fairing adds mass only, no stiffness
   printed_knockdown: 0.5        # across-layer strength factor
   arm_thrust_loss_target: 0.03  # per arm
   fea_tolerance: 0.15           # beam vs FEA
@@ -139,6 +138,31 @@ design_inputs:
   leg_load_angle_deg: 15.0      # landing force inclination from vertical (bending on the leg)
   leg_break_ratio: 2.2          # breakaway notch: leg breaks at 2.2 x limit landing load
   bpf_clearance: 0.10           # blade-pass frequency must stay 10 % away from f1 in the hover band
+  frame:                        # truss arms + box-girder hub (PLAN §7, truss frame)
+    n_bays: [2, 3, 4, 5, 6]     # grid of the arm trade (coarse grid of every second value, then the
+                                # neighbours of each option's best on the full grid)
+    h_root: [0.030, 0.045, 0.060, 0.075, 0.090]   # [m] truss depth at the hub, top to bottom chord
+    taper: [0.25, 0.4, 0.55, 0.7, 1.0]            # h_tip / h_root
+    b_root: [0.030, 0.045, 0.060, 0.075, 0.090]   # [m] top-chord spacing at the hub (b_tip = motor
+                                                  # bolt circle); a wide root widens the hub box
+    K_eff: 1.0                  # effective length factor, pin-ended members
+    slenderness_c: 200.0        # KL/r limit in compression (AISC 360-22 E2 user note)
+    slenderness_t: 300.0        # L/r limit in tension (AISC 360-22 D1 user note)
+    embed_min: 3.0              # socket embedment / gusset overlap, in member depths
+    socket_wall_min: 0.0012     # [m] printed socket wall, 3 perimeters with a 0.4 mm nozzle
+    adhesive_tau_cf: 22.0e6     # [Pa] Permabond ET5428 lap shear, lower end of 22-28 MPa (on aluminium; CF gave substrate failure)
+    adhesive_tau_printed: 5.0e6 # [Pa] ASSUMPTION for epoxy on printed PA-CF (no datasheet value): coupon test
+    strip_widths: [0.003, 0.004, 0.005, 0.006, 0.008, 0.010, 0.012, 0.015]  # [m] option A
+    airfoil_tc: 0.30            # option B member section NACA 0030
+    airfoil_chords: [0.004, 0.005, 0.006, 0.007, 0.008, 0.010, 0.012, 0.014, 0.016, 0.020]  # [m]
+    printed_min_thickness: 0.0016   # [m] thinnest printed member (4 perimeters)
+    bolt_d: 0.003               # [m] M3 root-node bolts (and motor screws)
+    canopy_cp_peak: 2.0         # suction peak |Cp| on the canopy for the rib spacing
+    canopy_rib_speed: 20.0      # [m/s] top of the M3 speed sweep
+    rib_t: 0.0016               # [m] printed rib thickness
+    rib_depth_min: 0.004        # [m] smallest rib depth (bonding land)
+    cruise_fraction: 0.5        # share of flight time at cruise speed, ASSUMPTION (pick-and-place transits);
+                                # weighs forward-flight drag against hover download in the arm trade
   gripper_model:                # M5 assumptions — replace with bench data (PLAN §11)
     k_turn: 0.2                 # loss at the axial-to-radial turn, on 1/2 rho u(r0)^2
     k_duct: 1.0                 # blower outlet to disc duct, on 1/2 rho v_duct^2
@@ -162,10 +186,10 @@ design_inputs:
   # that computes it has run (M2 catalog, M3/M4/M5 geometry, M7 CAD solids).
   seed_masses:                  # [kg], totals for all copies of a part
     canopy: 0.090
-    arm_tubes: 0.120
-    arm_fairings: 0.060
+    arm_trusses: 0.120
+    hub_webs: 0.020
+    canopy_ribs: 0.010
     plates: 0.070
-    arm_clamps: 0.040
     motor_pods: 0.040
     leg_fins: 0.040
     gripper: 0.180              # blower + duct + disc + fairing
@@ -175,7 +199,10 @@ design_inputs:
     escs: 0.060
     battery: 0.550
   seed_dims:                    # [m]
-    tube_do: 0.018
+    truss_h_root: 0.040         # truss depth at the hub
+    truss_node_r: 0.004         # half-size of a root node (chord to plate)
+    truss_b_root: 0.030         # top-chord spacing at the root (first iteration only)
+    arm_seed_d: 0.018           # iteration 1: arm download as an 18 mm round member (no truss yet)
     plate_t: 0.002
     motor_height: 0.030
     motor_outer_d: 0.042
@@ -256,7 +283,7 @@ design_inputs:
     stack_hole_d: 0.0032        # [m] M3 clearance hole
     hole_keepout: 0.0006        # [m] copper/courtyard keep-out ring around a stack hole
     edge_margin: 0.0005         # [m] hole keep-out to board edge
-    bay_clearance: 0.002        # [m] board edge to the arm-tube ends (wiring and assembly tolerance)
+    bay_clearance: 0.002        # [m] board edge to the hub web face (wiring and assembly tolerance)
     stack_clearance: 0.001      # [m] min. gap part -> next board / plate in the stack; slack is spread evenly
     stack_spacer_d: 0.005       # [m] M3 round nylon/aluminium spacer OD (common size; assumption)
     fab_min_track: 0.127e-3     # [m] 5 mil: standard 4-layer service

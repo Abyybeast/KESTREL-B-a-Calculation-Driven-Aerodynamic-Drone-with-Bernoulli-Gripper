@@ -6,7 +6,7 @@
 
 ## 1. Overview and requirements
 
-KESTREL-B is a 500 mm-class quadcopter in which every dimension of the frame, fairing and gripper comes out of a calculation, not a guess. The name joins the kestrel, a bird that hovers almost motionless while it picks its target, with B for Bernoulli, the non-contact gripper it carries.
+KESTREL-B is a 500 mm-class quadcopter in which every dimension of the frame, canopy and gripper comes out of a calculation, not a guess. The name joins the kestrel, a bird that hovers almost motionless while it picks its target, with B for Bernoulli, the non-contact gripper it carries.
 
 **Design philosophy**
 
@@ -44,13 +44,13 @@ kestrel-b/
 ├── pyproject.toml             # numpy, scipy, pandas, matplotlib, pyyaml, pydantic, pytest
 ├── config/
 │   ├── requirements.yaml      # R1–R12 targets, environment (rho, g, temp)
-│   ├── materials.yaml         # CF tube, CF plate, PETG, PA-CF, PLA properties
+│   ├── materials.yaml         # CF rod, CF plate, PETG, PA-CF, PLA properties
 │   └── catalog/               # motors.csv, props.csv, batteries.csv, blowers.csv
 ├── kestrel/
 │   ├── core/                  # units, params schema (pydantic), io, plotting style
 │   ├── m1_mass/               # mass budget + CG + inertia tensor
 │   ├── m2_propulsion/         # momentum theory, BEMT, motor model, battery, endurance
-│   ├── m3_aero/               # canopy optimiser, airfoil fairings, drag build-up, CFD drivers
+│   ├── m3_aero/               # canopy optimiser, truss member aero, drag build-up, CFD drivers
 │   ├── m4_structure/          # beam theory, laminate, FEA drivers, modal, impact
 │   ├── m5_gripper/            # radial-flow Bernoulli model, blower sizing
 │   ├── m6_dynamics/           # 6-DOF model, controller design, mission scenarios
@@ -116,7 +116,7 @@ $$
 \mathbf{I} = \sum_i \left[ \mathbf{I}_i + m_i \left( (\mathbf{d}_i \cdot \mathbf{d}_i)\mathbf{E} - \mathbf{d}_i \mathbf{d}_i^T \right) \right], \qquad \mathbf{d}_i = \mathbf{r}_i - \mathbf{r}_{CG}
 $$
 
-Each part's own inertia uses primitive shapes: cylinder for motors and tubes, box for battery, thin shell for the canopy.
+Each part's own inertia uses primitive shapes: cylinder for motors, lumped node masses for the truss arms, box for battery, thin shell for the canopy.
 
 **Checks**
 
@@ -174,17 +174,19 @@ The 10 % tip clearance keeps tip vortices of neighbouring props from interacting
 
 ## 6. Module 3 — Aerodynamics
 
-M3 shapes the canopy, arm fairings, motor pods and leg fins to cut drag in forward flight and blockage in hover, then proves the result with CFD.
+M3 shapes the canopy, weighs the open truss arms member by member, and proves the result with CFD.
 
-**3a. Arm fairing — downwash blockage in hover.** The arm sits in the prop's induced flow, so it costs thrust. With V_i(r) from M2:
+**3a. Truss arm in the rotor slipstream (hover download).** Each member is a slender body in cross-flow: only the velocity normal to its axis loads it (independence principle). With V_i(r) from M2 and the slipstream growing below the disk,
 
 $$
-\Delta T_{arm} = \int_{r_{hub}}^{R} \tfrac{1}{2} \rho \, V_{i}(r)^2 \, C_{D,arm} \, t_{arm} \, dr
+V(\rho, z) = V_i(\rho) \left(1 + \frac{z}{\sqrt{z^2 + R^2}}\right), \qquad
+\frac{dD}{ds} = \tfrac{1}{2} \rho_{air} |V_n|^2 \, c_{d\ell}(\alpha)
 $$
 
-- Compare round tube (C_D ≈ 1.0–1.2) against NACA 00xx fairings at thickness ratio 0.25–0.50 (C_D ≈ 0.1–0.3 at the arm's Reynolds number).
-- Optimise chord c and thickness ratio t/c: minimise ΔT_arm + fairing mass, subject to the tube fitting inside (t ≥ d_tube + 2 × wall).
-- Report thrust loss in percent per arm; target ≤ 3 %.
+- c_dℓ (drag area per length) for a rod 1.1 d; for a strip on edge 2.0 (w |sin α| + t |cos α|) + 2 C_f w |cos α|; for a NACA member c (c_d0 cos²α + 1.2 sin²α). In a vertical stream this is the classic sin³φ law of an inclined member.
+- Members are cut into segments; each sees the slipstream of the rotor above it (none outside the disk or inside the first BEMT station); no shielding by the members above (conservative).
+- The same member model gives the forward-flight drag of the arms; members inside the canopy wall (`r_canopy_arm`) are shielded.
+- Marginal power costs dP_hover/dm, dP_cruise/dm and dP_cruise/dD (finite differences of the trim model) let M4 trade download and drag against mass.
 
 **3b. Canopy shape — forward-flight drag.** Parametrise the body as a body of revolution with elliptical sections: length L, max width, max height, position of max thickness, nose and tail exponents.
 
@@ -215,60 +217,64 @@ The canopy is set at a nose-down incidence equal to θ at cruise, so it meets th
 
 - Tool: OpenFOAM (`simpleFoam`, k-ω SST), meshed with `snappyHexMesh` from the STL exported by M7.
 - Case 1: canopy + arms at cruise speed and cruise tilt, rotors off → C_D, pressure map.
-- Case 2: single arm in a uniform downward jet at V_i → blockage force.
+- Case 2: 2-D slab of the truss member with the largest download, in the slipstream speed at its position → drag per length vs the cross-flow c_dℓ of 3a.
 - Case 3 (later): rotors as actuator disks (`actuationDiskSource`) to see downwash under the body where the gripper sits.
 - Mesh independence on three mesh levels; accept when C_D changes by < 3 %.
 
-**Outputs:** `canopy_params`, `arm_chord`, `arm_tc`, `CD_body`, `D_total(V)`, `P_forward(V)`, `theta_cruise`, `thrust_loss_arm`.
+**Outputs:** `canopy_params`, `r_canopy_arm`, `CD_body`, `D_total(V)`, `P_forward(V)`, `theta_cruise`, `arm_download`, `thrust_loss_arm`, `marginal_power`.
 
 ## 7. Module 4 — Structure
 
-M4 sizes the carbon tube, plates, clamps and printed parts so the frame meets R8–R11 at minimum mass, then checks the whole assembly with FEA.
+M4 sizes the frame like a bridge: each arm is a tapered space truss, the hub is a closed box girder and the canopy is a non-structural skin held in shape by ring ribs. Every member, joint, plate and rib comes from a calculation; the way the arms are built is itself chosen by calculation.
 
-**4a. Arm as a cantilever.** Each arm is clamped at the body and loaded at the tip by maximum thrust T_max (from M2) times a dynamic factor k_dyn = 1.5 for manoeuvres and gusts, plus motor torque Q_max.
+**4a. Truss arms (`truss.py`).** A tri-chord cantilever truss: two top chords (spacing b, from b_root at the hub to the motor bolt circle at the tip), one bottom chord at depth h (h_root at the hub, h_tip = taper × h_root), Warren diagonals in the three faces and a section strut at every station. With 9 members per bay and 3 fixed root nodes it is statically determinate (m + 9 = 3j), so member forces follow from statics alone and do not depend on member sizes.
+
+- Analysis: direct stiffness method for a pin-jointed space truss; tip deflection by the unit-load method δ = Σ N n L / (E A); modes from the lumped-mass eigenproblem (joint masses, half of each member, motor + prop + pod at the tip).
+- Load cases: k_dyn T_max with ±Q_max at the tip (strength), k_dyn T_max alone (R8), and the leg breaking load F_break / SF radial and tangential, both signs, at the leg node (the leg is the weak link, the truss must carry what it lets through).
+- Member checks: strength with SF; column buckling with the Euler–Johnson curve (K = 1, pin ends); slenderness KL/r ≤ 200 in compression and 300 in tension (AISC 360-22 E2/D1 user notes); local member mode f = π/(2L²)√(EI/ρA) above R9 and outside the blade-pass band.
+- Fully stressed design, then members grow along their admissible section lists for R8 (exact unit-load sensitivity) and R9 (Rayleigh sensitivity dK − ω²dM).
+- Joints: socket nodes (embedment l_e = max(3d, SF N/(τ π d)), wall from the node stress), bonded gussets (overlap max(3w, SF N/(2τw))) or integral (printed); joint masses are part of the design.
+
+**Three ways to build the arm, chosen by calculation:**
+
+| Option | Members | Joints |
+|---|---|---|
+| A | strips cut from CF plate (on edge to the rotor stream) | bonded CF gussets |
+| B | PA-CF printed in one piece, NACA members turned into the rotor stream | integral; across-layer strength (knock-down 0.5) |
+| C | pultruded CF rods from the catalog | bonded into printed PA-CF socket nodes |
+
+Each option is sized over the geometry grid (bays, h_root, taper, b_root; coarse grid, then the neighbours of each option's best). The winner has the lowest mission-averaged equivalent mass
 
 $$
-\delta_{tip} = \frac{k_{dyn} T_{max} L_{arm}^3}{3 E I}, \qquad \sigma_{max} = \frac{k_{dyn} T_{max} L_{arm} \, (d_o/2)}{I}, \qquad I = \frac{\pi}{64}(d_o^4 - d_i^4)
+J = n\,m_{arm} + m_{webs} + m_{plates} + m_{canopy}(box)
+  + \frac{(1 - f)\,\frac{dP_h}{dm}\,\frac{n D_{hover}}{g} + f \,\frac{dP_c}{dD}\,(D_{arms} + D_{canopy}(box))}{(1 - f)\frac{dP_h}{dm} + f \frac{dP_c}{dm}}
 $$
 
-$$
-\tau_{torsion} = \frac{Q_{max} (d_o/2)}{J}, \qquad J = 2I
-$$
+with f the cruise share of flight time (assumption, `cruise_fraction`). m_canopy(box) and D_canopy(box) come from the M3 canopy optimiser run on what the candidate puts inside the canopy (battery + hub box of that side and depth), cached per box size; a candidate whose box no canopy can close around within the attached-flow tail limit, at the largest wheelbase, is not feasible. The report writes the best of each option and why the winner won.
 
-- Sweep tube outer diameter 12–22 mm and wall 0.75–2.0 mm from the catalog of real CF tube sizes.
-- Pick the lightest tube with δ_tip ≤ 1.0 mm (R8) and SF ≥ 2 on stress.
-- Include the fairing's added stiffness only if it is bonded to the tube; otherwise treat it as mass only.
+**4b. Natural frequency vs rotor speed.** R9: f_1 ≥ 1.3 × f_rotor,max, first mode outside the blade-pass band (2 × f_rotor over the hover band); Campbell diagram of the truss modes vs rotor speed.
 
-**4b. Natural frequency vs rotor speed.** An arm that resonates with the rotor shakes the IMU and fatigues the joints.
+**4c. Hub box girder and canopy ribs (`box.py`).** The hub is a square box turned so each web faces one arm (a girder framing into a cross-girder). Its side is the larger of the board bay (30.5 mm stack boards + clearance) and the arm root (b_root + 2 node half-sizes); root nodes sit just outboard of the webs, so a wide root also means a bigger box and a shorter arm.
 
-$$
-f_1 = \frac{1.875^2}{2\pi L_{arm}^2} \sqrt{\frac{E I}{\mu}}
-$$
+- Flanges (top and base plates): F = M/h_box; strength over the chord spacing; plate buckling σ_cr = 4π²E/(12(1 − ν²)) (t/a)².
+- Webs: τ = V/(h_w t_w) + q, Bredt shear flow q = T/(2A) for torsion; shear buckling k_s = 5.35 + 4(h/a)².
+- Bolts and lugs: bearing F/(d t), shear F/(π d²/4), printed lug thickness SF R/(d σ_br).
+- Plates: octagons, one edge distance past the root nodes and the box corners.
+- Canopy ribs: the skin between two ribs as a clamped strip under the suction peak (σ = q s²/(2t²), w = (1 − ν²) q s⁴/(32 E t³) ≤ t) gives the spacing; ring buckling p_cr = 3EI/R³ at the largest radius of the section gives the rib depth.
 
-- μ = arm mass per unit length; the motor + pod mass at the tip lowers f_1, so use the tip-mass corrected form.
-- Requirement R9: f_1 ≥ 1.3 × f_rotor,max, where f_rotor = RPM / 60. Also keep clear of the blade-pass frequency (2 × f_rotor for 2-blade props).
-- Campbell diagram: arm modes vs rotor RPM from idle to max.
+**4d. Printed parts.** Canopy shell, pods, leg fins, socket nodes and gripper fairing in PETG or PA-CF with the across-layer knock-down of 0.5.
 
-**4c. Body plates and clamps.** Classical laminate theory for the carbon plates (layup from the supplier datasheet). Clamp bolt preload and contact pressure so the tube cannot rotate under Q_max. Bearing stress at every bolt hole.
-
-**4d. Printed parts.** Canopy shell, pods, leg fins and gripper fairing in PETG or PA-CF. Use the material's printed (anisotropic) strength from `materials.yaml`, not the bulk value, with a knock-down factor of 0.5 across layers.
-
-**4e. Crash and landing loads (R11).** Energy method for a 1 m drop onto the leg fins:
+**4e. Crash and landing loads (R11).** Energy method for a 1 m drop onto the leg fins (leg in series with the truss stiffness at the leg node):
 
 $$
 F_{impact} \approx m_{AUW} g \left( 1 + \sqrt{1 + \frac{2h}{\delta_{st}}} \right)
 $$
 
-The leg fin is designed as the weak link: it should break before the arm or the canopy, so a crash costs a cheap printed part.
+The leg fin is the weak link: it breaks before the truss, so a crash costs a cheap printed part.
 
-**4f. FEA verification.**
+**4f. FEA verification (CalculiX).** The chosen arm twice: pin-jointed truss elements (T3D2) must reproduce the direct stiffness method (solver-chain check), and a rigid-jointed frame (B31, real sections) shows how much the bonded joints stiffen it. Modal step with the same lumped masses.
 
-- Tool: CalculiX (via FreeCAD FEM or `ccx` directly), mesh from the M7 STEP export.
-- Load cases: hover (1 g), max thrust × 1.5, single motor at max with the others at idle (asymmetric), landing impact.
-- Modal analysis: first six modes of the whole frame with lumped motor and battery masses.
-- Accept when FEA tip deflection is within 15 % of beam theory; if not, find out why before moving on.
-
-**Outputs:** `tube_do`, `tube_wall`, `plate_t`, `delta_tip`, `SF_min`, `f1_arm`, `campbell_ok`, `F_impact`, `fea_report`.
+**Outputs:** `truss`, `truss_option`, `truss_trade`, `m_arm_trusses`, `hub_params`, `plate_t`, `rib_params`, `leg_params`, `delta_tip`, `f1_arm`, `SF_min`, `campbell_ok`, `F_impact`, `fea_report`.
 
 ## 8. Module 5 — Bernoulli gripper
 
@@ -383,12 +389,12 @@ M7 writes a FreeCAD macro from `design_state.json`, so the CAD always matches th
 | Part | Method | Driven by |
 |---|---|---|
 | Canopy shell | Loft through elliptical sections, then thickness (shell) | M3 `canopy_params`, M4 wall |
-| Arm fairing × 4 | NACA profile sketch swept along arm axis, tube bore | M3 chord, t/c; M4 `tube_do` |
-| Carbon tube × 4 | Cylinder, bought part | M4 `tube_do`, `tube_wall` |
-| Arm clamps | Split clamp with bolt bosses | M4 clamp preload, bolt size |
+| Canopy ring ribs | Rings following the inner canopy section | M4 `rib_params` |
+| Truss arm × 4 | One solid per member (rod, strip or NACA prism, turned to the rotor stream) and per node | M4 `truss` |
+| Hub box webs × 4 | Plates on the box sides, each facing one arm | M4 `hub_params` |
 | Motor pod × 4 | Revolved streamlined profile with motor seat | M2 motor diameter, bolt pattern |
 | Leg fin × 4 | NACA 00xx sketch extruded down, with breakaway notch | M4 impact sizing |
-| Base plate | Laminate outline from canopy footprint | M4 `plate_t` |
+| Top and base plates | Octagonal laminate (box flanges) | M4 `plate_t`, layout plate outline |
 | Gripper fairing + disc | Revolved profile, inlet channel, rim pads | M5 `R_g`, `h_star`, blower size |
 | Reference bodies | Motors, props (disk), battery, FC, payload | M1, M2 catalog dimensions |
 
@@ -398,7 +404,7 @@ M7 writes a FreeCAD macro from `design_state.json`, so the CAD always matches th
 - `kestrel_b_assembly.step` for M4 FEA and design review
 - One STL per printed part for slicing, plus a combined STL for M3 CFD meshing
 - Mass properties of every solid fed back to M1 (closing the mass loop with real geometry)
-- 2D drawings (FreeCAD TechDraw) of the clamp and plate for cutting or ordering
+- 2D drawings of the plates and the truss arm for cutting or ordering
 
 **Rule for Claude Code:** never edit the generated macro by hand. Change the template or the calculation, then regenerate.
 
@@ -410,7 +416,7 @@ M8 checks every requirement against the computed values, writes one design repor
 
 - A requirements matrix: R1–R12, target, computed value, margin, pass/fail, source module.
 - Cross-method agreement: momentum vs BEMT, beam vs FEA, drag build-up vs CFD, analytic gripper vs bench data once available. Flag any disagreement above the tolerance set for that pair.
-- Sensitivity study: ±10 % on key inputs (AUW, prop efficiency, C_D, E of the tube) and the effect on endurance and margins, shown as a tornado chart.
+- Sensitivity study: ±10 % on key inputs (AUW, prop efficiency, C_D, E of the arm material) and the effect on endurance and margins, shown as a tornado chart.
 - Report built as Markdown + PDF with all plots, in English, MATLAB-style figures.
 
 **Physical test plan (after the build)**
@@ -418,7 +424,7 @@ M8 checks every requirement against the computed values, writes one design repor
 | Test | Equipment | Compares against |
 |---|---|---|
 | Thrust stand, one motor + prop | Load cell, wattmeter, tachometer | M2 thrust, power, RPM maps |
-| Arm blockage | Thrust stand with and without arm fairing under the prop | M3 thrust loss |
+| Arm blockage | Thrust stand with and without a truss arm under the prop | M3 truss download |
 | Arm stiffness | Hanging weights + dial gauge at the tip | M4 deflection |
 | Tap test | Phone accelerometer or IMU, FFT | M4 first natural frequency |
 | Gripper bench | Load cell, feeler gauges, flow meter | M5 lift vs gap, flow |
@@ -438,7 +444,7 @@ Build one phase per Claude Code session, and do not start the next phase until t
 2. **Phase 1 — Requirements + catalog.** Fill `requirements.yaml`, `materials.yaml` and the catalog CSVs with real parts you can buy in Taiwan. Gate: every catalog row has a source link.
 3. **Phase 2 — M1 + M2.** Mass budget and propulsion, first convergence loop. Gate: momentum and BEMT agree within 15 % on hover power; one Pareto-best combination chosen.
 4. **Phase 3 — M4 beam + M5 analytic.** Tube selection and gripper curves. Gate: R8, R9, R2 pass on paper.
-5. **Phase 4 — M3 analytic + optimiser.** Canopy and fairing shapes. Gate: drag build-up done, three candidate canopies.
+5. **Phase 4 — M3 analytic + optimiser.** Canopy shape and truss member aero. Gate: drag build-up done, three candidate canopies.
 6. **Phase 5 — M7 CAD.** Headless FreeCAD build from `design_state.json`. Gate: STEP and STL export with no errors; CAD mass within 5 % of M1.
 7. **Phase 6 — CFD + FEA.** OpenFOAM and CalculiX cases on the CAD. Gate: cross-method agreement within tolerance.
 8. **Phase 7 — M6 simulation.** 6-DOF and all scenarios. Gate: all scenario criteria pass.
@@ -489,8 +495,8 @@ The biggest technical risk is the gripper: rotor downwash and a low-pressure blo
 |---|---|---|
 | Blower too weak at drone-legal mass | R2 fails | Vortex gripper option (5f); shroud skirt; smaller payload target |
 | Downwash pushes payload off | Dropped part in flight | CFD case 3 early; gripper deeper under body |
-| Fairings add more mass than drag they save | Lower endurance | M3 optimises drag + mass together; fairings optional per part |
-| Printed parts creep in sun or near motors | Loose clamps, warped canopy | PA-CF or PETG only, never PLA; creep knock-down in M4 |
+| An open truss has more drag than a faired tube | Lower cruise endurance | M4 J weighs cruise drag and hover download against mass with the M3 marginal power costs; option B turns NACA members into the stream |
+| Printed parts creep in sun or near motors | Loose socket nodes, warped canopy | PA-CF or PETG only, never PLA; creep knock-down in M4 |
 | Catalog data wrong or missing | Bad selection | Thrust-stand tests early; source link per row |
 | CFD and FEA setup time | Schedule slip | Analytic models first; CFD/FEA only verify, never block early phases |
 | Arm resonance with rotor | IMU noise, fatigue | Campbell diagram in M4; soft-mounted FC |
