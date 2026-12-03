@@ -108,6 +108,32 @@ def test_cfd_case_directory_complete(st, ctx, tmp_path, case):
         assert info["write_only"] is True and len(info["disks"]) == ctx.di.n_rotors
 
 
+def test_cfd_rewrite_clears_stale_solver_output(st, ctx, tmp_path):
+    # Allrun starts from latestTime: a time directory left by an earlier run would make snappyHexMesh
+    # write the snapped mesh there and simpleFoam start at endTime, so a rewrite must clear them.
+    d = cfd.write_case(st, ctx, 2, "coarse", root=tmp_path)
+    stale = [d / "2000" / "U", d / "processor0" / "2000" / "U", d / "constant" / "polyMesh" / "boundary",
+             d / "postProcessing" / "forces" / "0" / "force.dat", d / "log.simpleFoam", d / "results.json"]
+    for f in stale:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("stale")
+    d2 = cfd.write_case(st, ctx, 2, "coarse", root=tmp_path)
+    assert d2 == d
+    for f in stale:
+        assert not f.exists(), f
+    assert not any(p.name.startswith("processor") for p in d.iterdir())
+    assert cfd.latest_time_dirs(d) == []
+    for f in COMMON:
+        assert (d / f).is_file(), f
+
+
+def test_cfd_clear_refuses_a_foreign_directory(tmp_path):
+    (tmp_path / "notes.txt").write_text("keep")
+    with pytest.raises(ValueError):
+        cfd.clear_case(tmp_path)
+    assert (tmp_path / "notes.txt").read_text() == "keep"
+
+
 def test_cfd_levels_refine(st, ctx, tmp_path):
     h = [json.loads((cfd.write_case(st, ctx, 1, lv, root=tmp_path) / "case.json").read_text())["h0"]
          for lv in ("coarse", "medium", "fine")]
