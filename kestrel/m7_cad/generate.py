@@ -35,14 +35,15 @@ SOURCE = "m7_cad"
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 NACA_COEFFS = [0.2969, -0.1260, -0.3516, 0.2843, -0.1036, 5.0]  # NACA 4-digit, closed TE
 
-# M1 part groups (cad key -> CAD parts).  M1 reads cad_parts[<group>]["mass"].
+# M1 part groups (cad key -> CAD parts).  M1 reads cad_parts[<group>]["mass"]; M8 compares each group with the
+# sizing-module estimate (m_<group>).
 GROUPS = {
     "canopy": ["canopy"],
-    "arm_tubes": ["arm_tube"],
-    "arm_fairings": ["arm_fairing"],
-    "motor_pods": ["motor_pod"],
-    "arm_clamps": ["arm_clamp"],
+    "canopy_ribs": ["canopy_rib"],
+    "arm_trusses": ["truss_members", "truss_nodes"],
+    "hub_webs": ["hub_web"],
     "plates": ["base_plate", "top_plate"],
+    "motor_pods": ["motor_pod"],
     "leg_fins": ["leg_fin"],
     "gripper_structure": ["gripper_fairing", "gripper_disc"],
 }
@@ -50,19 +51,22 @@ GROUPS = {
 # parameter aliases each FreeCAD part needs
 _ARM = ["n_rotors", "arm_psi0"]
 _CANOPY = ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc"]
+_PLATE = _ARM + ["plate_half_side", "plate_r_clip", "plate_t"]
+_POD = _ARM + ["r_motor", "r_root", "truss_L", "b_tip", "pod_r", "pod_t", "pod_z0", "saddle_len", "saddle_w", "naca_xc"]
 NEEDS_BASE = {
     "canopy": _CANOPY,
-    "arm_tube": _ARM + ["tube_do", "tube_di", "tube_r_in", "tube_r_out"],
-    "arm_fairing": _ARM + ["arm_fairing", "arm_chord", "arm_tc", "fair_xc", "canopy_t", "tube_do", "fair_r_in", "fair_r_out"],
-    "motor_pod": _ARM + ["tube_do", "pod_seat", "pod_tail", "pod_r", "pod_wall", "canopy_ntail", "r_motor"],
-    "arm_clamp": _ARM + ["tube_do", "clamp_wall", "r_clamp", "clamp_len", "boss_w"],
-    "base_plate": _CANOPY + ["plate_z_top", "plate_clear", "plate_t", "r_clamp"],
-    "top_plate": _CANOPY + ["plate_z_top", "plate_clear", "plate_t", "r_clamp", "top_plate_z_bot"],
-    "leg_fin": ["leg_chord", "leg_tc", "notch_depth", "leg_z_bottom", "leg_h", "notch_z_frac", "notch_h", "fair_xc", "notch_min"]
+    "canopy_rib": _CANOPY + ["rib_n", "rib_t", "rib_depth"],
+    "truss_members": _ARM + ["r_root", "naca_xc"],
+    "truss_nodes": _ARM + ["r_root"],
+    "hub_web": _ARM + ["hub_side", "t_web", "z_web_lo", "z_web_hi"],
+    "base_plate": _PLATE + ["z_base_plate"],
+    "top_plate": _PLATE + ["z_top_plate"],
+    "motor_pod": _POD,
+    "leg_fin": ["leg_chord", "leg_tc", "notch_depth", "leg_z_bottom", "leg_h", "notch_z_frac", "notch_h", "naca_xc", "notch_min"]
     + [f"leg{i}_{c}" for i in range(4) for c in "xy"],
     "gripper_fairing": ["z_face", "disc_t", "blower_d", "canopy_t", "R_g", "gfair_h"],
     "gripper_disc": ["R_g", "disc_t", "z_face", "r_0", "pad_count", "pad_size", "h_star"],
-    "motor": _ARM + ["tube_do", "pod_seat", "motor_d", "motor_h", "r_motor"],
+    "motor": _ARM + ["pod_z0", "pod_t", "motor_d", "motor_h", "r_motor"],
     "prop_disk": _ARM + ["prop_D", "prop_t", "r_motor", "z_rotor"],
     "battery": ["bat_L", "bat_W", "bat_H", "bat_x", "bat_y", "bat_z"],
     "fc": ["fc_L", "fc_W", "fc_H", "bat_z", "bat_H"],
@@ -74,9 +78,13 @@ _STACK = ["stack_pattern", "stack_hole_d", "pcb_yaw"]
 OPTIONAL_NEEDS = {"base_plate": _STACK, "top_plate": _STACK}
 # KiCad board models stacked between the plates, bottom first (scripts/build_pcb.py writes them)
 PCB_BOARDS = ["pdb", "fc"]
-STRUCTURAL = ["canopy", "arm_tube", "arm_fairing", "motor_pod", "arm_clamp", "base_plate", "top_plate", "leg_fin",
-              "gripper_fairing", "gripper_disc"]
-EXTERIOR = ["canopy", "arm_tube", "arm_fairing", "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc", "motor"]
+STRUCTURAL = ["canopy", "canopy_rib", "truss_members", "truss_nodes", "hub_web", "base_plate", "top_plate",
+              "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc"]
+EXTERIOR = ["canopy", "truss_members", "truss_nodes", "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc",
+            "motor"]
+# part kinds whose FreeCAD solids are fused and cut where the mesh path only sums closed shells:
+# socket node = sphere U sleeves - bores; pod = floor U saddles - node seats (see freecad_vs_mesh)
+BOOLEAN_PARTS = ["truss_nodes", "motor_pod"]
 MACRO_STATIONS = 21
 
 
@@ -103,25 +111,61 @@ def macro_params(p: dict, n_stations: int = MACRO_STATIONS) -> tuple[list[dict],
     return rows, stations
 
 
+def rib_aliases(p: dict) -> list[list[str]]:
+    """[xi alias, section-factor alias] of every canopy rib, nose first."""
+    return [[f"rib_xi_{k:02d}", f"rib_f_{k:02d}"] for k in range(G.rib_count(p))]
+
+
+def truss_macro_data(T: dict) -> dict:
+    """The truss of params.truss_cad in mm (CAD boundary) for the macro's TRUSS block."""
+    mm = 1e3
+
+    def scale(rows, keys):
+        return [{k: (v * mm if k in keys else v) for k, v in r.items()} for r in rows]
+
+    return {
+        "joint": T["joint"],
+        "nodes": (np.asarray(T["nodes"]) * mm).round(6).tolist(),
+        "members": T["members"],
+        "kind": T["kind"],
+        "deep": [d * mm for d in T["deep"]],
+        "thin": [d * mm for d in T["thin"]],
+        "axis": T["axis"],
+        "deep_dir": T["deep_dir"],
+        "length": [d * mm for d in T["length"]],
+        "trim": (np.asarray(T["trim"]) * mm).tolist(),
+        "node_R": [r * mm for r in T["node_R"]],
+        "sleeves": scale(T["sleeves"], {"r_in", "r_out", "s0", "s1"}),
+        "cheeks": scale(T["cheeks"], {"l_ov", "w", "thin", "t"}),
+        "tip_top": T["tip_top"],
+    }
+
+
 def render_macro(p: dict, ctx, out_dir: Path, iteration: int = 0) -> str:
     env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), undefined=StrictUndefined, keep_trailing_newline=True)
     tpl = env.get_template("kestrel_b.FCMacro.j2")
     rows, stations = macro_params(p)
     st_aliases = [a for pair in stations for a in pair]
+    ribs = rib_aliases(p)
     needs = {}
     for part, aliases in NEEDS_BASE.items():
         if any(a not in p for a in aliases):
-            continue  # optional part (e.g. fc without fc_dims)
-        extra = st_aliases if part in ("canopy", "base_plate", "top_plate") else []
+            continue  # optional part (e.g. fc without fc_dims, no ribs)
+        if part == "truss_nodes" and not p.truss["node_material"]:
+            continue  # integral joints: no node solids
+        extra = st_aliases if part == "canopy" else [a for pair in ribs for a in pair] if part == "canopy_rib" else []
         opt = [a for a in OPTIONAL_NEEDS.get(part, []) if a in p]
         needs[part] = aliases + extra + opt
-    printed = [k for k in STRUCTURAL if ctx.mats.materials[ctx.mats.assignments[k]].kind == "printed"]
+    mat = G.part_materials(p)
+    printed = [k for k in STRUCTURAL if k in mat and ctx.mats.materials[ctx.mats.assignments[mat[k]]].kind == "printed"]
     return tpl.render(
         iteration=iteration,
         out_dir=str(out_dir),
         params=rows,
         needs=needs,
         canopy_stations=stations,
+        rib_stations=ribs,
+        truss=truss_macro_data(p.truss),
         naca_coeffs=NACA_COEFFS,
         res={"naca": 40, "revolve": 24, "stl_lin_mm": 0.05, "stl_ang_rad": 0.2, "preview_mm": 0.5},
         structural=STRUCTURAL,
@@ -307,7 +351,7 @@ def run(state, ctx) -> dict:
     assign = ctx.mats.assignments
     detail = G.mass_properties(parts, ctx.mats, assign)
     notes = [f"{k}: {n}" for k, pt in parts.items() for n in pt.notes]
-    printed = [k for k in STRUCTURAL if k in parts and ctx.mats.materials[assign[k]].kind == "printed"]
+    printed = [k for k in STRUCTURAL if k in parts and ctx.mats.materials[assign[parts[k].material]].kind == "printed"]
     files = write_stls(parts, out, printed)
     files["preview"] = str(write_preview(G.build_assembly(p, G.Resolution.preview()), out / "kestrel_b_preview.json",
                                          ctx.mats, assign))
@@ -329,7 +373,7 @@ def run(state, ctx) -> dict:
         files["combined_freecad"] = str(out / "kestrel_b_combined_freecad.stl")
         for k, d in fc.get("parts", {}).items():
             if k in detail and d.get("volume_mm3", 0) > 0:
-                mat = ctx.mats.materials[assign[k]]
+                mat = ctx.mats.materials[detail[k]["material"]]
                 v = d["volume_mm3"] * 1e-9
                 detail[k]["volume_mesh"] = detail[k]["volume"]
                 detail[k]["volume"] = v

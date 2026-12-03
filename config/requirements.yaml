@@ -141,8 +141,10 @@ design_inputs:
   frame:                        # truss arms + box-girder hub (PLAN §7, truss frame)
     n_bays: [2, 3, 4, 5, 6]     # grid of the arm trade (coarse grid of every second value, then the
                                 # neighbours of each option's best on the full grid)
-    h_root: [0.030, 0.045, 0.060, 0.075, 0.090]   # [m] truss depth at the hub, top to bottom chord
-    taper: [0.25, 0.4, 0.55, 0.7, 1.0]            # h_tip / h_root
+    h_root: [0.020, 0.025, 0.030, 0.040, 0.050, 0.060, 0.075]   # [m] truss depth at the hub, top to bottom
+                                # chord; a deep hub box needs a fat canopy (no canopy closes within the
+                                # tail limit around boxes much deeper than 50 mm), so the grid reaches down
+    taper: [0.25, 0.4, 0.55, 0.7, 1.0]            # h_tip / h_root (1 = uniform depth, the physical end)
     b_root: [0.030, 0.045, 0.060, 0.075, 0.090]   # [m] top-chord spacing at the hub (b_tip = motor
                                                   # bolt circle); a wide root widens the hub box
     K_eff: 1.0                  # effective length factor, pin-ended members

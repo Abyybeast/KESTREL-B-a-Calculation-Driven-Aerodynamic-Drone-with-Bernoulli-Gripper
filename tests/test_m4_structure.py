@@ -100,6 +100,11 @@ def test_trade_grid_helpers(ctx_min):
     assert mid in nb and len(nb) <= 81
     edge = m4.on_grid_edge(ctx_min, dict(zip(m4.GRID_DIMS, mid)))
     assert all("min" not in e and "max" not in e for e in edge) or len(getattr(fd, "n_bays")) < 3
+    # the shallowest root is a grid edge; uniform depth (taper 1) is the physical end and is not reported
+    row = dict(zip(m4.GRID_DIMS, mid), h_root=min(fd.h_root), taper=1.0)
+    edge = m4.on_grid_edge(ctx_min, row)
+    assert any(e.startswith("h_root") and "min" in e for e in edge)
+    assert not any(e.startswith("taper") for e in edge) or max(fd.taper) < 1.0
 
 
 def test_canopy_cost_feasibility_and_cache():

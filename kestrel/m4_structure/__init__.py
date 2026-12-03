@@ -323,11 +323,15 @@ def neighbours(ctx: Context, point: tuple) -> list[tuple]:
 
 
 def on_grid_edge(ctx: Context, row: dict) -> list[str]:
-    """Dimensions where the chosen point is at the end of the grid (the optimum may lie beyond it)."""
+    """Dimensions where the chosen point is at the end of the grid (the optimum may lie beyond it).
+    taper = 1 (uniform depth) is the end of the physical range, not of the grid: a cantilever truss deeper
+    at the tip than at the root is not considered, so it is not reported."""
     fd = ctx.di.frame
     out = []
     for k in GRID_DIMS:
         v = sorted(getattr(fd, k))
+        if k == "taper" and row[k] == v[-1] >= 1.0:
+            continue
         if len(v) > 1 and row[k] in (v[0], v[-1]):
             out.append(f"{k} = {row[k]:g} ({'min' if row[k] == v[0] else 'max'})")
     return out

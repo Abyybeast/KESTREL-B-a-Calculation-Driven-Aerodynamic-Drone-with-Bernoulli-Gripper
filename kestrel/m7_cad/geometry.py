@@ -1,4 +1,4 @@
-"""Pure-numpy CAD of KESTREL-B.
+"""Pure-numpy CAD of KESTREL-B (truss frame).
 
 Builds the same parts as the FreeCAD macro from the same parameter set
 (:func:`kestrel.m7_cad.params.cad_params`), as watertight triangle meshes.  It is
@@ -9,20 +9,26 @@ used to
 * export STL for slicing and for CFD meshing,
 * feed the web preview and the three-view plot.
 
+A part is a set of closed shells.  Where shells of one part overlap (the sleeves
+of a socket node and its core sphere, a pod saddle over its node) the mesh volume
+counts the overlap twice, as the M4 mass model does; the FreeCAD macro fuses and
+cuts them, so its volume is the exact one (``freecad_vs_mesh`` in the results).
+
 Frame: body frame of docs/INTERFACES.md (x forward, y left, z up, origin on the
-arm-axis plane).  All lengths in metres.
+top-chord plane of the truss arms).  Arm frame: x along the arm from the root
+nodes, z up; body = Rz(psi) (arm + r_root x).  All lengths in metres.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from functools import lru_cache
 
 import numpy as np
-from scipy.spatial import ConvexHull
 
 from . import mesh as M
-from .params import (P, arm_angles, canopy_factor, canopy_stations, naca00_half_thickness, naca00_loop)
+from .params import P, arm_angles, canopy_factor, canopy_stations, naca00_loop, plate_polygon
 
 
 @dataclass
@@ -31,35 +37,37 @@ class Resolution:
     circ: int = 64          # points around circles / ellipses
     stations: int = 41      # canopy loft stations
     naca: int = 40          # points per NACA surface
-    revolve: int = 24       # profile stations for revolved parts
+    revolve: int = 24       # profile stations for revolved parts (spheres included)
+    rod: int = 24           # points around a truss rod or sleeve
 
     @classmethod
     def preview(cls) -> "Resolution":
-        return cls(circ=28, stations=19, naca=14, revolve=10)
+        return cls(circ=28, stations=19, naca=14, revolve=10, rod=12)
 
 
 @dataclass
 class Part:
     name: str
     mesh: M.Mesh
-    material: str | None          # materials.yaml key; None for reference bodies
+    material: str | None          # materials.yaml assignment key; None for reference bodies
     count: int = 1
     structural: bool = True       # False: reference body (bought part, visual only)
     exterior: bool = True         # included in the combined STL for CFD
     color: str = "#999999"
-    unit_mesh: M.Mesh | None = None   # one printable instance (for slicing STL)
+    unit_mesh: M.Mesh | None = None   # one instance (for slicing STL)
     notes: list[str] = field(default_factory=list)
 
 
 COLORS = {
     "canopy": "#D9D9D9",
-    "arm_tube": "#2B2B2B",
-    "arm_fairing": "#0072BD",
-    "motor_pod": "#4DBEEE",
-    "arm_clamp": "#7E2F8E",
-    "leg_fin": "#77AC30",
+    "canopy_rib": "#BDBDBD",
+    "truss_members": "#2B2B2B",
+    "truss_nodes": "#0072BD",
+    "hub_web": "#5A5A5A",
     "base_plate": "#3A3A3A",
     "top_plate": "#3A3A3A",
+    "motor_pod": "#4DBEEE",
+    "leg_fin": "#77AC30",
     "gripper_fairing": "#EDB120",
     "gripper_disc": "#D95319",
     "motor": "#A2142F",
@@ -73,13 +81,64 @@ COLORS = {
     "payload": "#9ACD32",
 }
 
+# parts that are not truss parts: materials.yaml assignment key = part name
+FIXED_MATERIAL = ["canopy", "canopy_rib", "hub_web", "base_plate", "top_plate", "motor_pod", "leg_fin",
+                  "gripper_fairing", "gripper_disc"]
+
+
+def part_materials(p: dict[str, P]) -> dict[str, str]:
+    """materials.yaml assignment key of every structural part."""
+    out = {k: k for k in FIXED_MATERIAL}
+    out["truss_members"] = p.truss["member_material"]
+    if p.truss["node_material"]:
+        out["truss_nodes"] = p.truss["node_material"]
+    return out
+
 
 def _v(p: dict[str, P], k: str) -> float:
     return p[k].value
 
 
 # ---------------------------------------------------------------------------
-# canopy
+# primitives with the true volume (polygon radius scaled to the circle's area)
+# ---------------------------------------------------------------------------
+
+def _k_circle(n: int) -> float:
+    """Radius factor that gives an n-gon the area of its circle."""
+    return math.sqrt(2.0 * math.pi / (n * math.sin(2.0 * math.pi / n)))
+
+
+@lru_cache(maxsize=16)
+def _k_sphere(n_circ: int, n_st: int) -> float:
+    th = np.linspace(0.0, np.pi, n_st)
+    unit = M.revolve(np.sin(th), -np.cos(th), n=n_circ)
+    return (4.0 / 3.0 * math.pi / unit.volume) ** (1.0 / 3.0)
+
+
+def sphere(R: float, centre, res: Resolution) -> M.Mesh:
+    n_st = max(res.revolve, 6)
+    th = np.linspace(0.0, np.pi, n_st)
+    Rk = R * _k_sphere(res.circ, n_st)
+    return M.revolve(Rk * np.sin(th), -Rk * np.cos(th), n=res.circ, centre=centre)
+
+
+def rod(r: float, s0: float, s1: float, n: int, origin, axis) -> M.Mesh:
+    return M.cylinder(r * _k_circle(n), s0, s1, n=n, centre=origin, axis=axis)
+
+
+def sleeve(r_out: float, r_in: float, s0: float, s1: float, n: int, origin, axis) -> M.Mesh:
+    k = _k_circle(n)
+    return M.tube(r_out * k, r_in * k, s0, s1, n=n, origin=origin, axis=axis)
+
+
+def _to_body(m: M.Mesh, psi: float, r_root: float) -> M.Mesh:
+    """Arm frame -> body frame: shift by r_root along x, turn by psi about z."""
+    R = M.rot_z(psi)
+    return m.transformed(R, R @ np.array([r_root, 0.0, 0.0]))
+
+
+# ---------------------------------------------------------------------------
+# canopy and ribs
 # ---------------------------------------------------------------------------
 
 def canopy_sections(p: dict[str, P], res: Resolution):
@@ -100,6 +159,14 @@ def _ellipse_loop(x: float, a: float, b: float, zc: float, n: int) -> np.ndarray
     return np.column_stack([np.full(n, x), a * np.cos(th), zc + b * np.sin(th)])
 
 
+def _canopy_frame(p: dict[str, P], m: M.Mesh) -> M.Mesh:
+    """Nose-up incidence = rotation about +y by -inc around the canopy axis (x-forward, z-up frame)."""
+    zc = _v(p, "canopy_zc")
+    R = M.rot_y(-math.radians(_v(p, "canopy_inc")))
+    c = np.array([0.0, 0.0, zc])
+    return M.Mesh((m.vertices - c) @ R.T + c, m.faces)
+
+
 def build_canopy(p: dict[str, P], res: Resolution) -> M.Mesh:
     x, a, b, ai, bi, inner = canopy_sections(p, res)
     zc = _v(p, "canopy_zc")
@@ -109,176 +176,169 @@ def build_canopy(p: dict[str, P], res: Resolution) -> M.Mesh:
     if len(idx) >= 2:
         inn = M.loft([_ellipse_loop(x[i], ai[i], bi[i], zc, res.circ) for i in idx])
         parts.append(inn.flipped())
-    shell = M.Mesh.merge(parts)
-    inc = math.radians(_v(p, "canopy_inc"))
-    # nose-up incidence = rotation about +y by -inc (x-forward, z-up frame)
-    R = M.rot_y(-inc)
-    c = np.array([0.0, 0.0, zc])
-    return M.Mesh((shell.vertices - c) @ R.T + c, shell.faces)
+    return _canopy_frame(p, M.Mesh.merge(parts))
 
 
-def build_canopy_inner_solid(p: dict[str, P], res: Resolution) -> M.Mesh:
-    x, a, b, ai, bi, inner = canopy_sections(p, res)
-    zc = _v(p, "canopy_zc")
-    idx = np.where(inner)[0]
-    m = M.loft([_ellipse_loop(x[i], ai[i], bi[i], zc, res.circ) for i in idx])
-    R = M.rot_y(-math.radians(_v(p, "canopy_inc")))
-    c = np.array([0.0, 0.0, zc])
-    return M.Mesh((m.vertices - c) @ R.T + c, m.faces)
+def rib_count(p: dict[str, P]) -> int:
+    return int(round(_v(p, "rib_n"))) if "rib_n" in p else 0
+
+
+def build_rib(p: dict[str, P], res: Resolution, k: int) -> M.Mesh | None:
+    """Ring rib k: inside the skin (outer edge on the inner skin surface), rib_depth deep, rib_t thick."""
+    L, W, H, t = _v(p, "canopy_L"), _v(p, "canopy_W"), _v(p, "canopy_H"), _v(p, "canopy_t")
+    xi, f = _v(p, f"rib_xi_{k:02d}"), _v(p, f"rib_f_{k:02d}")
+    d, tr = _v(p, "rib_depth"), _v(p, "rib_t")
+    ao, bo = f * W / 2.0 - t, f * H / 2.0 - t
+    ai, bi = ao - d, bo - d
+    if ai <= 0.0 or bi <= 0.0:
+        return None
+    x = _v(p, "canopy_xc") + (_v(p, "canopy_xmax") - xi) * L
+    th = np.linspace(0.0, 2.0 * np.pi, res.circ, endpoint=False)
+    outer = np.column_stack([ao * np.cos(th), bo * np.sin(th)])
+    inner = np.column_stack([ai * np.cos(th), bi * np.sin(th)])
+    ring = M.extrude_ring(outer, inner, x - tr / 2.0, x + tr / 2.0, origin=(0.0, 0.0, _v(p, "canopy_zc")),
+                          e_u=(0, 1, 0), e_v=(0, 0, 1), axis=(1, 0, 0))
+    return _canopy_frame(p, ring)
 
 
 # ---------------------------------------------------------------------------
-# frame
+# truss arm (arm frame)
 # ---------------------------------------------------------------------------
 
-def _arm_frame(psi: float):
+def member_profile(kind: str, deep: float, thin: float, xc: float, res: Resolution) -> np.ndarray:
+    """Section outline in (deep direction, thin direction); airfoil leading edge at +deep."""
+    if kind == "rod":
+        return M.circle(deep / 2.0 * _k_circle(res.rod), res.rod)
+    if kind == "strip":
+        return np.array([[-deep / 2, -thin / 2], [deep / 2, -thin / 2], [deep / 2, thin / 2], [-deep / 2, thin / 2]])
+    if kind == "airfoil":
+        loop = naca00_loop(deep, thin / deep, res.naca)
+        return np.column_stack([xc * deep - loop[:, 0], loop[:, 1]])
+    raise ValueError(kind)
+
+
+def _member_basis(T: dict, i: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    ax = np.asarray(T["axis"][i])
+    dd = np.asarray(T["deep_dir"][i])
+    return ax, dd, np.cross(ax, dd)
+
+
+def truss_member_meshes(p: dict[str, P], res: Resolution) -> list[M.Mesh]:
+    """One closed prism per member, between the trimmed ends (arm frame)."""
+    T, xc = p.truss, _v(p, "naca_xc")
+    out = []
+    for i, (a, _) in enumerate(T["members"]):
+        ax, dd, tv = _member_basis(T, i)
+        s0, s1 = T["trim"][i]
+        prof = member_profile(T["kind"][i], T["deep"][i], T["thin"][i], xc, res)
+        out.append(M.extrude(prof, s0, T["length"][i] - s1, origin=T["nodes"][a], e_u=dd, e_v=tv, axis=ax))
+    return out
+
+
+def _end_dir(T: dict, i: int, end: int) -> np.ndarray:
+    """Unit vector along member i pointing away from its node at `end` (0: first node, 1: second)."""
+    ax = np.asarray(T["axis"][i])
+    return ax if end == 0 else -ax
+
+
+def truss_node_meshes(p: dict[str, P], res: Resolution, solid_sleeves: bool = False) -> list[M.Mesh]:
+    """Joint solids of one arm (arm frame): socket core spheres and sleeves, or gusset cheeks.
+    solid_sleeves: sleeves as full cylinders (outer surface only, for CFD)."""
+    T = p.truss
+    out = []
+    if T["joint"] == "socket":
+        for n, R in enumerate(T["node_R"]):
+            if R > 0.0:
+                out.append(sphere(R, T["nodes"][n], res))
+        for s in T["sleeves"]:
+            d = _end_dir(T, s["member"], s["end"])
+            if solid_sleeves:
+                out.append(rod(s["r_out"], s["s0"], s["s1"], res.rod, T["nodes"][s["node"]], d))
+            else:
+                out.append(sleeve(s["r_out"], s["r_in"], s["s0"], s["s1"], res.rod, T["nodes"][s["node"]], d))
+    elif T["joint"] == "gusset":
+        for c in T["cheeks"]:
+            i = c["member"]
+            _, dd, tv = _member_basis(T, i)
+            d = _end_dir(T, i, c["end"])
+            h, t = c["w"] / 2.0 + c["t"], c["t"]
+            for sgn in (+1.0, -1.0):
+                v0, v1 = sgn * c["thin"] / 2.0, sgn * (c["thin"] / 2.0 + t)
+                rect = np.array([[-h, v0], [h, v0], [h, v1], [-h, v1]])
+                out.append(M.extrude(rect, 0.0, c["l_ov"], origin=T["nodes"][c["node"]], e_u=dd, e_v=tv, axis=d))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# hub box girder and plates
+# ---------------------------------------------------------------------------
+
+def build_webs(p: dict[str, P]) -> list[M.Mesh]:
+    """Four webs, web k facing arm k, between the plates.  Webs 0 and 2 run past the corners (side + t),
+    webs 1 and 3 stop inside them (side - t): a closed box with 4 side t h of material (M4 m_webs)."""
+    a, t = _v(p, "hub_side"), _v(p, "t_web")
+    z0, z1 = _v(p, "z_web_lo"), _v(p, "z_web_hi")
+    out = []
+    for k, psi in enumerate(arm_angles(4)):
+        n = np.array([math.cos(psi), math.sin(psi)])
+        tv = np.array([-math.sin(psi), math.cos(psi)])
+        half = (a + (t if k % 2 == 0 else -t)) / 2.0
+        c = n * a / 2.0
+        rect = np.array([c - n * t / 2 - tv * half, c + n * t / 2 - tv * half, c + n * t / 2 + tv * half,
+                         c - n * t / 2 + tv * half])
+        out.append(M.extrude(rect, z0, z1))
+    return out
+
+
+def plate_outline(p: dict[str, P]) -> np.ndarray:
+    return plate_polygon(_v(p, "plate_half_side"), _v(p, "plate_r_clip"), math.radians(_v(p, "arm_psi0")),
+                         int(round(_v(p, "n_rotors"))))
+
+
+def build_plate(p: dict[str, P], z_mid: float) -> M.Mesh:
+    t = _v(p, "plate_t")
+    return M.extrude(plate_outline(p), z_mid - t / 2.0, z_mid + t / 2.0)
+
+
+# ---------------------------------------------------------------------------
+# motor pods, motors, props
+# ---------------------------------------------------------------------------
+
+def pod_meshes(p: dict[str, P], res: Resolution, psi: float) -> list[M.Mesh]:
+    """Floor disc under the motor plus a saddle over each tip top node (M4 pod model)."""
     d = np.array([math.cos(psi), math.sin(psi), 0.0])
-    n = np.array([-math.sin(psi), math.cos(psi), 0.0])
-    return d, n, np.array([0.0, 0.0, 1.0])
-
-
-def build_tube(p, res, psi) -> M.Mesh:
-    d, _, _ = _arm_frame(psi)
-    return M.tube(_v(p, "tube_do") / 2.0, _v(p, "tube_di") / 2.0, _v(p, "tube_r_in"), _v(p, "tube_r_out"),
-                  n=res.circ, axis=d)
-
-
-def fairing_profile(p: dict[str, P], res: Resolution):
-    """Outer NACA loop and matched inner loop in (z, v) coordinates, tube centre at (0, 0).
-
-    Printed fairing = hollow NACA sleeve slid over the tube: the cavity is the outer
-    profile scaled about the tube centre so the wall at the tube station equals the
-    canopy shell thickness (PLAN 3a: t >= d_tube + 2 x wall).  If the profile is too
-    thin for a sleeve, the fairing is solid with a bore for the tube.
-    Returns (outer, inner, fits, half_t, mode).
-    """
-    c, tc, xc = _v(p, "arm_chord"), _v(p, "arm_tc"), _v(p, "fair_xc")
-    loop = naca00_loop(c, tc, res.naca)            # (u, v), u from LE
-    z = xc * c - loop[:, 0]                        # LE up (faces the downwash)
-    v = loop[:, 1]
-    outer = np.column_stack([z, v])
-    r = _v(p, "tube_do") / 2.0
-    wall = _v(p, "canopy_t")
-    half_t = float(naca00_half_thickness(xc, tc) * c)
-    if half_t - wall >= r:
-        inner = outer * ((half_t - wall) / half_t)
-        return outer, inner, True, half_t, "sleeve"
-    ang = np.arctan2(v, z)
-    inner = np.column_stack([r * np.cos(ang), r * np.sin(ang)])
-    return outer, inner, half_t > r, half_t, "solid_bore"
-
-
-def build_fairing(p, res, psi) -> M.Mesh | None:
-    if _v(p, "arm_fairing") < 0.5 or _v(p, "arm_chord") <= 0:
-        return None
-    outer, inner, fits, _, _ = fairing_profile(p, res)
-    if not fits:
-        return None
-    d, n, ez = _arm_frame(psi)
-    # (u, v) in the profile -> (z, lateral n); extrude along the arm direction d
-    return M.extrude_ring(outer, inner, _v(p, "fair_r_in"), _v(p, "fair_r_out"), origin=(0, 0, 0),
-                          e_u=ez, e_v=n, axis=d)
-
-
-def pod_profile(p: dict[str, P], res: Resolution):
-    """Outer and inner radius vs z of the revolved motor pod (shell with a solid seat)."""
-    do, rp, seat, tail = _v(p, "tube_do"), _v(p, "pod_r"), _v(p, "pod_seat"), _v(p, "pod_tail")
-    wall = _v(p, "pod_wall")
-    n_tail = _v(p, "canopy_ntail")
-    z_top = do / 2.0 + seat
-    Lt = do / 2.0 + tail
-    zeta = np.linspace(0.0, 1.0, res.revolve)
-    z_tail = -zeta * Lt
-    r_tail = rp * np.clip(1.0 - zeta ** n_tail, 0.0, None)
-    z = np.concatenate([[z_top], z_tail])
-    r = np.concatenate([[rp], r_tail])
-    # inner cavity: offset by the wall, closed under the seat
-    zi_top = do / 2.0
-    keep = r_tail - wall > wall
-    zi = np.concatenate([[zi_top], z_tail[keep]])
-    ri = np.concatenate([[rp - wall], r_tail[keep] - wall])
-    return z, r, zi, ri, z_top
-
-
-def build_pod(p, res, psi) -> M.Mesh:
-    d, _, _ = _arm_frame(psi)
-    centre = d * _v(p, "r_motor")
-    z, r, zi, ri, _ = pod_profile(p, res)
-    # revolve() expects increasing z
-    outer = M.revolve(r[::-1], z[::-1], n=res.circ, centre=centre)
-    inner = M.revolve(ri[::-1], zi[::-1], n=res.circ, centre=centre)
-    return M.Mesh.merge([outer, inner.flipped()])
-
-
-def build_clamp(p, res, psi) -> M.Mesh:
-    d, n, ez = _arm_frame(psi)
-    r_out = _v(p, "tube_do") / 2.0 + _v(p, "clamp_wall")
-    s0, s1 = _v(p, "r_clamp") - _v(p, "clamp_len"), _v(p, "r_clamp")
-    ring = M.tube(r_out, _v(p, "tube_do") / 2.0, s0, s1, n=res.circ, axis=d)
-    bw = _v(p, "boss_w")
-    bosses = []
-    for side in (+1.0, -1.0):
-        rect = np.array([[-r_out, side * r_out], [r_out, side * r_out], [r_out, side * (r_out + bw)],
-                         [-r_out, side * (r_out + bw)]])
-        bosses.append(M.extrude(rect, s0, s1, origin=(0, 0, 0), e_u=ez, e_v=n, axis=d))
-    return M.Mesh.merge([ring] + bosses)
+    z0, t = _v(p, "pod_z0"), _v(p, "pod_t")
+    floor = rod(_v(p, "pod_r"), z0, z0 + t, res.circ, d * _v(p, "r_motor"), (0, 0, 1))
+    out = [floor]
+    xl, hl, hw = _v(p, "truss_L"), _v(p, "saddle_len") / 2.0, _v(p, "saddle_w") / 2.0
+    for sgn in (+1.0, -1.0):
+        y = sgn * _v(p, "b_tip") / 2.0
+        box = M.box((xl - hl, y - hw, -z0), (xl + hl, y + hw, z0))
+        out.append(_to_body(box, psi, _v(p, "r_root")))
+    return out
 
 
 def build_motor(p, res, psi) -> M.Mesh:
-    d, _, _ = _arm_frame(psi)
-    z0 = _v(p, "tube_do") / 2.0 + _v(p, "pod_seat")
+    d = np.array([math.cos(psi), math.sin(psi), 0.0])
+    z0 = _v(p, "pod_z0") + _v(p, "pod_t")
     return M.cylinder(_v(p, "motor_d") / 2.0, z0, z0 + _v(p, "motor_h"), n=res.circ, centre=d * _v(p, "r_motor"))
 
 
 def build_prop(p, res, psi) -> M.Mesh:
-    d, _, _ = _arm_frame(psi)
+    d = np.array([math.cos(psi), math.sin(psi), 0.0])
     zr = _v(p, "z_rotor")
     t = _v(p, "prop_t")
     return M.cylinder(_v(p, "prop_D") / 2.0, zr - t / 2.0, zr + t / 2.0, n=res.circ, centre=d * _v(p, "r_motor"))
 
 
-def plate_outline(p: dict[str, P], res: Resolution) -> tuple[np.ndarray, list[str]]:
-    """Base-plate outline: canopy inner-wall footprint at the plate top, inset by the clearance."""
-    notes = []
-    inner = build_canopy_inner_solid(p, res)
-    z_top = _v(p, "plate_z_top")
-    pts = M.slice_z(inner, z_top)
-    if len(pts) < 3:
-        r = _v(p, "r_clamp")
-        notes.append("plate plane below the canopy; outline falls back to a square of half-size r_clamp")
-        return np.array([[r, r], [-r, r], [-r, -r], [r, -r]]), notes
-    hull = pts[ConvexHull(pts).vertices]                # counter-clockwise
-    return offset_convex(hull, _v(p, "plate_clear")), notes
-
-
-def offset_convex(poly: np.ndarray, d: float) -> np.ndarray:
-    """Inward offset of a counter-clockwise convex polygon by d (mitred corners, like a 2-D CAD offset)."""
-    e = np.roll(poly, -1, axis=0) - poly
-    e /= np.maximum(np.linalg.norm(e, axis=1), 1e-15)[:, None]
-    n = np.column_stack([-e[:, 1], e[:, 0]])            # left normal = inward for CCW
-    n_prev = np.roll(n, 1, axis=0)
-    miter = (n_prev + n) / (1.0 + np.sum(n_prev * n, axis=1))[:, None]
-    return poly + d * miter
-
-
-def build_plate(p, res) -> tuple[M.Mesh, list[str]]:
-    outline, notes = plate_outline(p, res)
-    z_top = _v(p, "plate_z_top")
-    return M.extrude(outline, z_top - _v(p, "plate_t"), z_top), notes
-
-
-def build_top_plate(p, res) -> M.Mesh:
-    """Top plate of the tube sandwich: same outline as the base plate, above the tubes."""
-    outline, _ = plate_outline(p, res)
-    z0 = _v(p, "top_plate_z_bot")
-    return M.extrude(outline, z0, z0 + _v(p, "plate_t"))
-
+# ---------------------------------------------------------------------------
+# legs
+# ---------------------------------------------------------------------------
 
 def leg_loops(p: dict[str, P], res: Resolution, x0: float, y0: float):
     c, tc = _v(p, "leg_chord"), _v(p, "leg_tc")
     loop = naca00_loop(c, tc, res.naca)
-    xc = _v(p, "fair_xc")
-    u = xc * c - loop[:, 0] + x0       # LE forward (+x)
+    u = _v(p, "naca_xc") * c - loop[:, 0] + x0       # LE forward (+x)
     v = loop[:, 1]
     zb = _v(p, "leg_z_bottom")
     zt = zb + _v(p, "leg_h")
@@ -287,13 +347,16 @@ def leg_loops(p: dict[str, P], res: Resolution, x0: float, y0: float):
     zn1 = zt - _v(p, "notch_z_frac") * _v(p, "leg_h")
     zn0 = zn1 - _v(p, "notch_h")
     levels = [(zb, 1.0), (zn0, 1.0), (zn0, s_notch), (zn1, s_notch), (zn1, 1.0), (zt, 1.0)]
-    loops = [np.column_stack([u, y0 + s * v, np.full(len(u), z)]) for z, s in levels]
-    return loops
+    return [np.column_stack([u, y0 + s * v, np.full(len(u), z)]) for z, s in levels]
 
 
 def build_leg(p, res, i) -> M.Mesh:
     return M.loft(leg_loops(p, res, _v(p, f"leg{i}_x"), _v(p, f"leg{i}_y")))
 
+
+# ---------------------------------------------------------------------------
+# gripper and reference bodies
+# ---------------------------------------------------------------------------
 
 def build_gripper_disc(p, res) -> M.Mesh:
     zf, t = _v(p, "z_face"), _v(p, "disc_t")
@@ -355,9 +418,15 @@ def build_payload(p, res) -> M.Mesh:
 # assembly
 # ---------------------------------------------------------------------------
 
-def build_assembly(p: dict[str, P], res: Resolution | None = None, n_rotors: int = 4) -> dict[str, Part]:
+def _psis(p: dict[str, P]) -> list[float]:
+    return arm_angles(int(round(_v(p, "n_rotors"))))
+
+
+def build_assembly(p: dict[str, P], res: Resolution | None = None) -> dict[str, Part]:
     res = res or Resolution()
-    psis = arm_angles(int(round(_v(p, "n_rotors"))) if "n_rotors" in p else n_rotors)
+    psis = _psis(p)
+    r_root = _v(p, "r_root")
+    mat = part_materials(p)
     parts: dict[str, Part] = {}
 
     def add(name, meshes, material, structural=True, exterior=True, notes=None):
@@ -368,26 +437,24 @@ def build_assembly(p: dict[str, P], res: Resolution | None = None, n_rotors: int
                            exterior=exterior, color=COLORS.get(name, "#999999"), unit_mesh=meshes[0],
                            notes=list(notes or []))
 
-    add("canopy", [build_canopy(p, res)], "canopy")
-    add("arm_tube", [build_tube(p, res, s) for s in psis], "arm_tube")
-    fair_notes = []
-    if _v(p, "arm_fairing") >= 0.5:
-        _, _, fits, half_t, mode = fairing_profile(p, res)
-        fair_notes.append(f"fairing mode: {mode}")
-        if not fits:
-            fair_notes.append(f"fairing half-thickness {half_t*1e3:.2f} mm does not cover the tube; fairing omitted")
-    add("arm_fairing", [build_fairing(p, res, s) for s in psis], "arm_fairing", notes=fair_notes)
-    add("motor_pod", [build_pod(p, res, s) for s in psis], "motor_pod")
-    add("arm_clamp", [build_clamp(p, res, s) for s in psis], "arm_clamp", exterior=False)
-    plate, pnotes = build_plate(p, res)
-    add("base_plate", [plate], "base_plate", exterior=False, notes=pnotes)
-    add("top_plate", [build_top_plate(p, res)], "top_plate", exterior=False)
+    add("canopy", [build_canopy(p, res)], mat["canopy"])
+    add("canopy_rib", [build_rib(p, res, k) for k in range(rib_count(p))], mat["canopy_rib"], exterior=False)
+    members = M.Mesh.merge(truss_member_meshes(p, res))
+    add("truss_members", [_to_body(members, s, r_root) for s in psis], mat["truss_members"],
+        notes=[f"{p.truss['joint']} joints, sections {sorted(set(p.truss['label']))}"] + p.truss["notes"])
+    if "truss_nodes" in mat:
+        nodes = M.Mesh.merge(truss_node_meshes(p, res))
+        add("truss_nodes", [_to_body(nodes, s, r_root) for s in psis], mat["truss_nodes"])
+    add("hub_web", build_webs(p), mat["hub_web"], exterior=False)
+    add("base_plate", [build_plate(p, _v(p, "z_base_plate"))], mat["base_plate"], exterior=False)
+    add("top_plate", [build_plate(p, _v(p, "z_top_plate"))], mat["top_plate"], exterior=False)
+    add("motor_pod", [M.Mesh.merge(pod_meshes(p, res, s)) for s in psis], mat["motor_pod"])
     leg_notes = []
     if _v(p, "notch_depth") >= _v(p, "leg_tc") * _v(p, "leg_chord") / 2.0:
         leg_notes.append("notch depth >= fin half-thickness; notch clamped to notch_min_fraction")
-    add("leg_fin", [build_leg(p, res, i) for i in range(4) if f"leg{i}_x" in p], "leg_fin", notes=leg_notes)
-    add("gripper_fairing", [build_gripper_fairing(p, res)], "gripper_fairing")
-    add("gripper_disc", [build_gripper_disc(p, res)], "gripper_disc")
+    add("leg_fin", [build_leg(p, res, i) for i in range(4) if f"leg{i}_x" in p], mat["leg_fin"], notes=leg_notes)
+    add("gripper_fairing", [build_gripper_fairing(p, res)], mat["gripper_fairing"])
+    add("gripper_disc", [build_gripper_disc(p, res)], mat["gripper_disc"])
     # reference bodies (bought parts / payload): visual and CFD only
     add("motor", [build_motor(p, res, s) for s in psis], None, structural=False)
     add("prop_disk", [build_prop(p, res, s) for s in psis], None, structural=False, exterior=False)
@@ -402,34 +469,10 @@ def build_assembly(p: dict[str, P], res: Resolution | None = None, n_rotors: int
 # wetted solids for CFD (outer surfaces only, closed, may overlap each other)
 # ---------------------------------------------------------------------------
 
-def _canopy_frame(p: dict[str, P], m: M.Mesh) -> M.Mesh:
-    zc = _v(p, "canopy_zc")
-    R = M.rot_y(-math.radians(_v(p, "canopy_inc")))
-    c = np.array([0.0, 0.0, zc])
-    return M.Mesh((m.vertices - c) @ R.T + c, m.faces)
-
-
 def build_canopy_outer_solid(p: dict[str, P], res: Resolution) -> M.Mesh:
     x, a, b, _, _, _ = canopy_sections(p, res)
     zc = _v(p, "canopy_zc")
     return _canopy_frame(p, M.loft([_ellipse_loop(xx, aa, bb, zc, res.circ) for xx, aa, bb in zip(x, a, b)]))
-
-
-def build_arm_solid(p: dict[str, P], res: Resolution, psi: float) -> list[M.Mesh]:
-    """Bare tube (solid) plus the NACA fairing outer prism when the fairing is fitted."""
-    d, n, ez = _arm_frame(psi)
-    out = [M.cylinder(_v(p, "tube_do") / 2.0, _v(p, "tube_r_in"), _v(p, "tube_r_out"), n=res.circ, axis=d)]
-    if _v(p, "arm_fairing") >= 0.5 and _v(p, "arm_chord") > 0:
-        outer, _, fits, _, _ = fairing_profile(p, res)
-        if fits:
-            out.append(M.extrude(outer, _v(p, "fair_r_in"), _v(p, "fair_r_out"), e_u=ez, e_v=n, axis=d))
-    return out
-
-
-def build_pod_solid(p: dict[str, P], res: Resolution, psi: float) -> M.Mesh:
-    d, _, _ = _arm_frame(psi)
-    z, r, _, _, _ = pod_profile(p, res)
-    return M.revolve(r[::-1], z[::-1], n=res.circ, centre=d * _v(p, "r_motor"))
 
 
 def build_gripper_solid(p: dict[str, P], res: Resolution) -> list[M.Mesh]:
@@ -441,29 +484,23 @@ def build_gripper_solid(p: dict[str, P], res: Resolution) -> list[M.Mesh]:
 def cfd_solids(p: dict[str, P], res: Resolution | None = None) -> dict[str, list[M.Mesh]]:
     """Closed outer surfaces of every wetted body, grouped by CFD patch name.
 
-    Shell cavities, bores and internal parts are left out; the bodies overlap
-    where they join (snappyHexMesh keeps the fluid region around all of them).
-    Rotors are not bodies here (Case 3 models them as momentum sources).
+    "arms" holds every truss member and joint solid (socket sleeves as full cylinders) of the four arms.
+    Shell cavities, bores and internal parts are left out; the bodies overlap where they join
+    (snappyHexMesh keeps the fluid region around all of them).  Rotors are not bodies here (Case 3
+    models them as momentum sources).
     """
     res = res or Resolution()
-    psis = arm_angles(int(round(_v(p, "n_rotors"))))
+    psis = _psis(p)
+    r_root = _v(p, "r_root")
+    arm = truss_member_meshes(p, res) + truss_node_meshes(p, res, solid_sleeves=True)
     groups: dict[str, list[M.Mesh]] = {"canopy": [build_canopy_outer_solid(p, res)], "arms": [], "pods": [],
                                        "motors": [], "legs": [], "gripper": build_gripper_solid(p, res)}
     for s in psis:
-        groups["arms"] += build_arm_solid(p, res, s)
-        groups["pods"].append(build_pod_solid(p, res, s))
+        groups["arms"] += [_to_body(m, s, r_root) for m in arm]
+        groups["pods"] += pod_meshes(p, res, s)
         groups["motors"].append(build_motor(p, res, s))
     groups["legs"] = [build_leg(p, res, i) for i in range(4) if f"leg{i}_x" in p]
     return {k: v for k, v in groups.items() if v}
-
-
-def arm_section(p: dict[str, P], res: Resolution) -> tuple[np.ndarray, str]:
-    """2-D outer section of the arm in (vertical, lateral) coordinates, LE up."""
-    if _v(p, "arm_fairing") >= 0.5 and _v(p, "arm_chord") > 0:
-        outer, _, fits, _, _ = fairing_profile(p, res)
-        if fits:
-            return outer, "faired"
-    return M.circle(_v(p, "tube_do") / 2.0, res.circ), "bare_tube"
 
 
 def mass_properties(parts: dict[str, Part], mats, assignments: dict[str, str]) -> dict[str, dict]:
@@ -472,7 +509,7 @@ def mass_properties(parts: dict[str, Part], mats, assignments: dict[str, str]) -
     for name, part in parts.items():
         if not part.structural:
             continue
-        key = assignments.get(part.material or name)
+        key = assignments[part.material or name]
         mat = mats.materials[key]
         vol = part.mesh.volume
         mass = mat.rho * vol * mat.infill_factor
@@ -482,6 +519,7 @@ def mass_properties(parts: dict[str, Part], mats, assignments: dict[str, str]) -
             "mass_each": mass / part.count,
             "cg": part.mesh.centroid().tolist(),
             "material": key,
+            "assignment": part.material or name,
             "count": part.count,
             "watertight": part.mesh.is_watertight(),
             "source": "mesh",

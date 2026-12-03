@@ -177,8 +177,15 @@ def truss_cad(tr: dict) -> dict:
         if trim[i].sum() >= lengths[i]:
             raise ValueError(f"truss member {i} is shorter than its two node cores")
 
+    clashes = member_clashes(nodes, members, [s["deep"] / 2.0 for s in secs], trim)
+    for c in clashes:
+        notes.append(f"node {c['node']}: members {c['members'][0]} and {c['members'][1]} ({c['angle_deg']:.0f} deg "
+                     f"apart) overlap up to {c['s_clear'] * 1e3:.1f} mm from the node centre "
+                     f"(member ends at {c['trim'] * 1e3:.1f} mm)")
+
     nb = int(tr["n_bays"])
     return {
+        "clashes": clashes,
         "joint": joint,
         "nodes": nodes.tolist(),
         "members": members.tolist(),
@@ -198,6 +205,45 @@ def truss_cad(tr: dict) -> dict:
         "node_material": NODE_MATERIAL.get(joint),
         "notes": notes,
     }
+
+
+def _point_segment_distance(pts: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    ab = b - a
+    t = np.clip((pts - a) @ ab / max(float(ab @ ab), 1e-30), 0.0, 1.0)
+    return np.linalg.norm(pts - (a + t[:, None] * ab), axis=1)
+
+
+def member_clashes(nodes: np.ndarray, members: np.ndarray, radius: list[float], trim: np.ndarray,
+                   n_samples: int = 200) -> list[dict]:
+    """Members that run into each other next to a shared node.
+
+    Each member is taken as a cylinder of its bounding radius (rod: d/2; strip, airfoil: deep/2) from its
+    trimmed end to mid-length.  Two members at a node clash where the axis of one comes closer to the axis
+    of the other than the sum of their radii; s_clear is the farthest such point from the node centre.
+    The joint model of M4 does not check this, so a clash is reported, not resolved.
+    """
+    out = []
+    ends: dict[int, list[tuple[int, int]]] = {}
+    for i, (a, b) in enumerate(members):
+        ends.setdefault(int(a), []).append((i, 0))
+        ends.setdefault(int(b), []).append((i, 1))
+    for n, inc in ends.items():
+        c = nodes[n]
+        rays = []
+        for i, end in inc:
+            other = nodes[members[i][1 - end]]
+            L = float(np.linalg.norm(other - c))
+            rays.append((i, (other - c) / L, float(trim[i, end]), 0.5 * L))
+        for k, (i, di, ti, hi) in enumerate(rays):
+            for j, dj, tj, hj in rays[k + 1:]:
+                s = np.linspace(ti, hi, n_samples)
+                d = _point_segment_distance(c + np.outer(s, di), c + dj * tj, c + dj * hj)
+                hit = d < radius[i] + radius[j]
+                if hit.any():
+                    ang = math.degrees(math.acos(float(np.clip(di @ dj, -1.0, 1.0))))
+                    out.append({"node": n, "members": [i, j], "angle_deg": ang, "s_clear": float(s[hit].max()),
+                                "trim": max(ti, tj)})
+    return out
 
 
 def cad_params(state, ctx) -> CadParams:
