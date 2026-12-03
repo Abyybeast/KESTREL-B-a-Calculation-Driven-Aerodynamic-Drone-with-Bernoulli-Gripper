@@ -345,20 +345,28 @@ def _truss_cad_mass(ctx):
 
 
 def test_truss_mass_close_to_m4(ctx):
-    """CAD arm (rods ending at s_end, plugs and sleeves) vs the M4 joint model: the node solids match M4's
-    m_nodes; the rods are rho A (L - s_end_a - s_end_b) each (they end at the set-back rod ends)."""
+    """CAD arm (rods ending at s_end, plugs and sleeves) vs the M4 joint model.  M4 counts the union (each plug
+    outside the core sphere only, truss.socket_plug); the mesh path sums closed shells, so each plug cylinder
+    pi R^2 (s_end - s0) also counts its part inside the sphere once more.  The rods are rho A (L - s_end_a -
+    s_end_b) each (they end at the set-back rod ends)."""
+    from kestrel.m4_structure.truss import socket_plug
+
     tr, T, m_members, m_nodes = _truss_cad_mass(ctx)
-    assert m_nodes == pytest.approx(tr["m_nodes"], rel=0.05)
+    inside = 0.0
+    for j in tr["joint_detail"]:
+        R = tr["sections"][j["member"]]["deep"] / 2 + j["wall"]
+        s0 = math.sqrt(max(j["R_core"] ** 2 - R**2, 0.0))
+        inside += math.pi * R**2 * (j["s_end"] - s0) - socket_plug(R, j["R_core"], j["s_end"])
+    assert m_nodes == pytest.approx(tr["m_nodes"] + tr["rho_node"] * inside, rel=0.02)
     cut = sum(s["A"] * (L - t0 - t1) for s, L, (t0, t1) in zip(tr["sections"], T["length"], T["trim"]))
     assert m_members == pytest.approx(tr["rho_member"] * cut, rel=1e-6)
 
 
-@pytest.mark.xfail(strict=True, reason="M4 counts each rod over the full node-to-node length (m_members = rho A L); "
-                                       "the rods end at the set-back s_end, so the CAD arm is lighter (reported, "
-                                       "not tuned)")
-def test_truss_total_mass_matches_m4(ctx):
-    tr, _, m_members, m_nodes = _truss_cad_mass(ctx)
-    assert m_members + m_nodes == pytest.approx(tr["mass"], rel=0.05)
+def test_truss_member_mass_matches_m4(ctx):
+    """M4 counts each rod between its socket ends, rho A (L - s_end_a - s_end_b), as the CAD builds it.  (The
+    node total is compared on the FreeCAD union in test_freecad_build: the mesh path counts plug overlaps twice.)"""
+    tr, _, m_members, _ = _truss_cad_mass(ctx)
+    assert m_members == pytest.approx(tr["m_members"], rel=1e-6)
 
 
 def test_cfd_solids_closed(ctx):
@@ -443,6 +451,11 @@ def test_freecad_build(tmp_path):
             # pod = floor U saddles - node seats), so those two parts come out lighter in FreeCAD
             tol = 0.30 if name in BOOLEAN_PARTS else 0.02
             assert abs(d["freecad_vs_mesh"]) < tol, name
+    # FreeCAD fuses the node solids like M4's joint model counts them (union): same arm mass within M8's 5 %
+    tr_ = st["truss"]
+    det = st["cad_parts_detail"]
+    assert det["truss_nodes"]["mass_each"] == pytest.approx(tr_["m_nodes"], rel=0.05)
+    assert det["truss_members"]["mass_each"] == pytest.approx(tr_["m_members"], rel=0.02)
     fc = json.loads((paths.CAD / "kestrel_b_massprops_freecad.json").read_text())
     assert all(v["valid"] for v in fc["parts"].values())
     assert fc["parts"]["motor_pod"]["n_solids"] == 4                 # one solid per pod, no boolean slivers

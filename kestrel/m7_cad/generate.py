@@ -406,6 +406,13 @@ def run(state, ctx) -> dict:
             files["three_view"] = str(plot_three_view(parts, state, ctx.di.n_rotors))
         except Exception as exc:  # noqa: BLE001 - a plot must never stop the pipeline
             notes.append(f"three-view plot failed: {exc}")
+        try:
+            from .render import render_views
+
+            for k, v in render_views(Path(files["preview"]), f"iteration {state.iteration}").items():
+                files[k] = str(v)
+        except Exception as exc:  # noqa: BLE001
+            notes.append(f"shaded views failed: {exc}")
 
     state.set("cad_parts", groups, "kg, m^3, m", SOURCE, note="M1 cad keys; members in cad_parts_detail")
     state.set("cad_parts_detail", detail, "kg, m^3, m", SOURCE)

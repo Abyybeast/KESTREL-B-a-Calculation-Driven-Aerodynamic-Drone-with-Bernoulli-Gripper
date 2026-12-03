@@ -155,9 +155,26 @@ def test_joint_sizes():
     assert w == pytest.approx(0.00171407, rel=1e-5)
     l_e, w = tr.socket_size(0.002, 10.0, rule, 2.0)
     assert (l_e, w) == pytest.approx((0.006, 0.001))          # minimums govern
-    g = tr.JointRule("gusset", tau_adh=5e6, embed_min=3.0)
-    assert tr.gusset_overlap(0.010, 300.0, g, 2.0) == pytest.approx(0.030)    # 3 w governs
+    g = tr.JointRule("gusset", tau_adh=5e6, overlap_min=0.0125)
+    # 600 / (2 5e6 0.01) = 6 mm: the 12.5 mm lap-shear coupon overlap governs
+    assert tr.gusset_overlap(0.010, 300.0, g, 2.0) == pytest.approx(0.0125)
     assert tr.gusset_overlap(0.010, 3000.0, g, 2.0) == pytest.approx(0.060)   # 6000 / (2 5e6 0.01)
+
+
+def test_socket_plug():
+    # equal core and socket radius (R_c = R = 3 mm, s0 = 0), rod end 5 mm out: the plug outside the sphere is
+    # the cylinder pi R^2 x 5 minus the sphere's half pi R^3 2/3 = 141.372 - 56.549 = 84.823 mm^3
+    assert tr.socket_plug(0.003, 0.003, 0.005) == pytest.approx(math.pi * 9e-6 * 0.005 - 2 / 3 * math.pi * 27e-9)
+    # rod end inside the sphere (s_end = 2 mm < R_c): pi [0 + 8 / 3] = 8.3776 mm^3
+    assert tr.socket_plug(0.003, 0.003, 0.002) == pytest.approx(math.pi * 8e-9 / 3, rel=1e-9)
+    # a smaller socket on a bigger core: R = 2, R_c = 4 mm, s0 = sqrt(12) = 3.4641, end at 6 mm:
+    # pi [(4 - 16)(4 - 3.4641) + (64 - 41.569) / 3] + pi 4 (6 - 4) = pi [-6.4308 + 7.4770 + 8] = 28.418 mm^3
+    s0 = math.sqrt(12.0)
+    exp = math.pi * ((4 - 16) * (4 - s0) + (64 - s0**3) / 3 + 4 * 2) * 1e-9
+    assert tr.socket_plug(0.002, 0.004, 0.006) == pytest.approx(exp, rel=1e-9)
+    assert exp == pytest.approx(28.418e-9, rel=1e-4)
+    # the rod ends before the sphere is as narrow as the socket: no plug
+    assert tr.socket_plug(0.002, 0.004, 0.003) == 0.0
 
 
 def test_joint_mass_socket_tripod():
@@ -174,11 +191,17 @@ def test_joint_mass_socket_tripod():
     # core (the sleeve's outer radius equals the core radius, so it leaves the sphere at s0 = 0) to there
     s_end = 2 * R / math.sqrt(1 - 0.25**2)
     assert s_end == pytest.approx(0.0056062, rel=1e-4)
-    plug = math.pi * R**2 * s_end
+    # plug outside the sphere: pi R^3 / 3 (from s0 = 0 to R_c = R) + pi R^2 (s_end - R)
+    plug = math.pi * R**3 / 3 + math.pi * R**2 * (s_end - R)
     assert m[0] == pytest.approx(1200.0 * (3 * ring + sphere + 3 * plug), rel=1e-4)    # apex: 3 sockets
-    assert m[1] == pytest.approx(1200.0 * (ring + sphere), rel=1e-4)                   # foot: 1 socket
+    # foot: one socket, the rod ends where it leaves the sphere, s_core = sqrt(R^2 - r^2) = 2.5231 mm, and
+    # the plug fills the annulus between bore and sleeve there: pi s_core^3 / 3
+    s_core = math.sqrt(R**2 - 0.001**2)
+    assert m[1] == pytest.approx(1200.0 * (ring + sphere + math.pi * s_core**3 / 3), rel=1e-4)
     apex = [j for j in info["detail"] if j["node"] == 0]
     assert all(j["s_end"] == pytest.approx(s_end, rel=1e-4) for j in apex)
+    # each leg (length sqrt 2) runs between its two rod ends
+    assert info["trim"] == pytest.approx(np.array([[s_end, s_core]] * 3), rel=1e-4)
     m0, _ = tr.joint_mass(T, secs, np.full(3, 300.0), tr.JointRule("integral"), 2.0)
     assert not m0.any()
 
@@ -211,14 +234,16 @@ def test_gusset_setback_lengthens_cheeks():
     nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(math.radians(30)), 0.1 * 0.5, 0.0]])
     T = tr.Truss(nodes, np.array([[0, 1], [0, 2]]), ["a", "a"], np.array([0.0, 0.1]), np.ones(2), np.ones(2),
                  np.array([1, 2]))
-    g = tr.JointRule("gusset", tau_adh=5e6, rho_node=1500.0, embed_min=3.0)
+    g = tr.JointRule("gusset", tau_adh=5e6, rho_node=1500.0, overlap_min=0.0125)
     secs = [tr.strip(0.001, 0.006)] * 2
     m, info = tr.joint_mass(T, secs, np.full(2, 100.0), g, 2.0, t_cheek=0.001)
     sb = 2 * (0.0005 + 0.001) / 0.5                    # 6 mm
-    l_ov = 0.018                                        # 3 w governs (200 / (2 5e6 0.006) = 3.3 mm)
+    l_ov = 0.0125                                       # coupon overlap governs (200 / (2 5e6 0.006) = 3.3 mm)
     vol = 2 * (2 * 0.001 * (sb + l_ov) * (0.006 + 0.002))
     assert m[0] == pytest.approx(1500.0 * vol, rel=1e-9)
     assert [j["setback"] for j in info["detail"] if j["node"] == 0] == pytest.approx([sb, sb])
+    # the strips run from 6 mm past the node to their free ends (single-member nodes: no setback there)
+    assert info["trim"] == pytest.approx(np.array([[sb, 0.0], [sb, 0.0]]))
     # the same pair in a vertical plane meets deep side to deep side: 2 (3 + 1) / 0.5 = 16 mm
     nodes_v = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(math.radians(30)), 0.0, 0.1 * 0.5]])
     T_v = tr.Truss(nodes_v, T.members, T.group, T.stations, T.h, T.b, T.fixed)
@@ -227,6 +252,38 @@ def test_gusset_setback_lengthens_cheeks():
     # the inclined strip's deep direction (the vertical projected normal to it) also lies in that plane,
     # so both present their deep half-width w/2 + t_cheek = 4 mm: (4 + 4) / sin 30 = 16 mm
     assert sb_v == pytest.approx([0.016, 0.016], rel=1e-9)
+
+
+def test_gusset_setback_at_90_deg_and_beyond():
+    # gussets have no core: members 90 deg or more apart also need a setback.  Three horizontal 1 x 6 mm strips
+    # leave node 0 along x, y and at 210 deg (120 deg from y, 150 from x); seen in the horizontal plane each is
+    # t/2 + t_cheek = 1.5 mm wide either side.  s_i >= h_j sin(theta_ij):
+    #   x: max(1.5 sin 90, 1.5 sin 150) = 1.5 mm;  y: max(1.5 sin 90, 1.5 sin 120) = 1.5 mm;
+    #   210 deg: max(1.5 sin 150, 1.5 sin 120) = 1.299 mm
+    a = math.radians(210)
+    nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.0, 0.1, 0.0], [0.1 * math.cos(a), 0.1 * math.sin(a), 0.0]])
+    T = tr.Truss(nodes, np.array([[0, 1], [0, 2], [0, 3]]), ["a"] * 3, np.array([0.0, 0.1]), np.ones(2), np.ones(2),
+                 np.array([1, 2, 3]))
+    g = tr.JointRule("gusset", tau_adh=5e6, rho_node=1500.0, overlap_min=0.0125)
+    _, info = tr.joint_mass(T, [tr.strip(0.001, 0.006)] * 3, np.full(3, 100.0), g, 2.0, t_cheek=0.001)
+    sb = {j["member"]: j["setback"] for j in info["detail"] if j["node"] == 0}
+    assert [sb[0], sb[1], sb[2]] == pytest.approx([0.0015, 0.0015, 0.0015 * math.sin(math.radians(120))])
+    # sockets keep 0 for these pairs: the core sphere holds them apart
+    r = tr.JointRule("socket", tau_adh=5e6, sigma_node=30e6, rho_node=1200.0, wall_min=0.001)
+    _, si = tr.joint_mass(T, [tr.rod(0.002)] * 3, np.full(3, 10.0), r, 2.0)
+    assert all(j["setback"] == 0.0 for j in si["detail"] if j["node"] == 0)
+
+
+def test_overlapping_cheeks_are_counted_once():
+    # a 20 mm strip between two single-member nodes: both ends want the 12.5 mm coupon overlap (25 mm in all),
+    # so the two cheek pairs meet and each is cut to 12.5 x 20 / 25 = 10 mm: one pair over the whole strip
+    nodes = np.array([[0.0, 0.0, 0.0], [0.02, 0.0, 0.0]])
+    T = tr.Truss(nodes, np.array([[0, 1]]), ["a"], np.array([0.0, 0.02]), np.ones(2), np.ones(2), np.array([1]))
+    g = tr.JointRule("gusset", tau_adh=5e6, rho_node=1500.0, overlap_min=0.0125)
+    m, info = tr.joint_mass(T, [tr.strip(0.001, 0.006)], np.array([100.0]), g, 2.0, t_cheek=0.001)
+    assert [j["l_ov"] for j in info["detail"]] == pytest.approx([0.010, 0.010])
+    assert [j["l_ov_req"] for j in info["detail"]] == pytest.approx([0.0125, 0.0125])
+    assert m.sum() == pytest.approx(1500.0 * 2 * 0.001 * 0.020 * 0.008, rel=1e-9)   # 2 t L (w + 2 t)
 
 
 def test_thrust_and_leg_load_resultants():
@@ -276,7 +333,10 @@ def test_size_meets_strength_and_is_fully_stressed():
         cap_t, cap_c, lam = tr.member_capacity(lighter, opt.material, L[i], 1.0)
         assert (cap_t < 2 * d.N_t[i]) or (cap_c < 2 * d.N_c[i]) or (d.N_c[i] > 0 and lam > 200) or lam > 300
     assert d.mass == pytest.approx(d.m_members + d.m_nodes)
-    assert d.m_members == pytest.approx(sum(1500 * s.A * l for s, l in zip(d.sections, L)))
+    # each rod runs between its two socket ends: rho A (L - s_end_a - s_end_b)
+    trim = d.joints["trim"]
+    assert np.all(trim > 0) and np.all(trim.sum(axis=1) < L)
+    assert d.m_members == pytest.approx(sum(1500 * s.A * (l - t.sum()) for s, l, t in zip(d.sections, L, trim)))
 
 
 def test_size_upsizes_for_deflection_and_frequency():

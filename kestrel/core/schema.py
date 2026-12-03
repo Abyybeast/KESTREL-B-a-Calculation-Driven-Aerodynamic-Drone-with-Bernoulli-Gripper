@@ -161,6 +161,7 @@ class Frame(BaseModel):
     slenderness_c: float = Field(200.0, gt=0)
     slenderness_t: float = Field(300.0, gt=0)
     embed_min: float = Field(3.0, gt=0)
+    gusset_overlap_min: float = Field(0.0125, gt=0, description="[m] minimum bonded gusset overlap")
     socket_wall_min: float = Field(gt=0)
     adhesive_tau_cf: float = Field(gt=0, description="[Pa]")
     adhesive_tau_printed: float = Field(gt=0, description="[Pa]")

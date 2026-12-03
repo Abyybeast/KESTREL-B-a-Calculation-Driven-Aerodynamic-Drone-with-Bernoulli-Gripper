@@ -151,7 +151,10 @@ design_inputs:
     K_eff: 1.0                  # effective length factor, pin-ended members
     slenderness_c: 200.0        # KL/r limit in compression (AISC 360-22 E2 user note)
     slenderness_t: 300.0        # L/r limit in tension (AISC 360-22 D1 user note)
-    embed_min: 3.0              # socket embedment / gusset overlap, in member depths
+    embed_min: 3.0              # socket embedment, in rod diameters (design rule)
+    gusset_overlap_min: 0.0125  # [m] smallest bonded gusset overlap: the 12.5 mm overlap of the standard
+                                # single-lap shear coupon (ISO 4587, ASTM D1002 0.5 in) on which adhesive
+                                # lap-shear strengths are measured; longer if the member force needs it
     socket_wall_min: 0.0012     # [m] printed socket wall, 3 perimeters with a 0.4 mm nozzle
     adhesive_tau_cf: 22.0e6     # [Pa] Permabond ET5428 lap shear, lower end of 22-28 MPa (on aluminium; CF gave substrate failure)
     adhesive_tau_printed: 5.0e6 # [Pa] ASSUMPTION for epoxy on printed PA-CF (no datasheet value): coupon test

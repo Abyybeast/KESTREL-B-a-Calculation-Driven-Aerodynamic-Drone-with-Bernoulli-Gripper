@@ -233,7 +233,7 @@ M4 sizes the frame like a bridge: each arm is a tapered space truss, the hub is 
 - Load cases: k_dyn T_max with ±Q_max at the tip (strength), k_dyn T_max alone (R8), and the leg breaking load F_break / SF radial and tangential, both signs, at the leg node (the leg is the weak link, the truss must carry what it lets through).
 - Member checks: strength with SF; column buckling with the Euler–Johnson curve (K = 1, pin ends); slenderness KL/r ≤ 200 in compression and 300 in tension (AISC 360-22 E2/D1 user notes); local member mode f = π/(2L²)√(EI/ρA) above R9 and outside the blade-pass band.
 - Fully stressed design, then members grow along their admissible section lists for R8 (exact unit-load sensitivity) and R9 (Rayleigh sensitivity dK − ω²dM).
-- Joints: socket nodes (embedment l_e = max(3d, SF N/(τ π d)), wall from the node stress), bonded gussets (overlap max(3w, SF N/(2τw))) or integral (printed); joint masses are part of the design.
+- Joints: socket nodes (embedment l_e = max(3d, SF N/(τ π d)), wall from the node stress), bonded gussets (overlap max(12.5 mm lap-shear coupon overlap, SF N/(2τw)); setback also from members ≥ 90° apart) or integral (printed); joint masses are part of the design; each member runs only between its two joints (its mass is ρA(L − s_a − s_b)), and where the sleeves or cheeks of its two ends meet they are counted once.
 
 **Three ways to build the arm, chosen by calculation:**
 

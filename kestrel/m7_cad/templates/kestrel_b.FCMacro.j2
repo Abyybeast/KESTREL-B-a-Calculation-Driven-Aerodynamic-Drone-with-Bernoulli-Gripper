@@ -126,13 +126,21 @@ def ellipse_wire(x, a, b, zc):
 
 def canopy_lofts(o):
     outer, inner = [], []
-    for xi_a, f_a in CANOPY_STATIONS:
-        xi, f = getattr(o, xi_a), getattr(o, f_a)
-        x = o.canopy_xc + (o.canopy_xmax - xi) * o.canopy_L
+    st = [(o.canopy_xc + (o.canopy_xmax - getattr(o, xi_a)) * o.canopy_L, getattr(o, f_a))
+          for xi_a, f_a in CANOPY_STATIONS]
+    # the inner loft stops one shell thickness inside both truncated ends, so the shell keeps a closed end
+    # cap at the nose and the tail (with shared end planes the cut would leave both ends open)
+    x_hi, x_lo = max(x for x, _ in st) - o.canopy_t, min(x for x, _ in st) + o.canopy_t
+    x_last = None
+    for x, f in st:
         a, b = f * o.canopy_W / 2.0, f * o.canopy_H / 2.0
         outer.append(ellipse_wire(x, a, b, o.canopy_zc))
+        xc = min(max(x, x_lo), x_hi)
+        if xc == x_last:
+            continue  # two end stations clamped onto the same plane: keep the first
         if a - o.canopy_t > o.canopy_t and b - o.canopy_t > o.canopy_t:
-            inner.append(ellipse_wire(x, a - o.canopy_t, b - o.canopy_t, o.canopy_zc))
+            inner.append(ellipse_wire(xc, a - o.canopy_t, b - o.canopy_t, o.canopy_zc))
+            x_last = xc
     so = Part.makeLoft(outer, True, False)
     si = Part.makeLoft(inner, True, False)
     for s in (so, si):
