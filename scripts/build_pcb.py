@@ -13,10 +13,12 @@ Stages per board: schematic + placed board with pours (kicad_build.build), then 
 with Freerouting 2.x (scripts/kicad_route.py exports the Specctra DSN, Freerouting routes it
 headless with the board's own net classes and KiCad rules, the session is imported and the zones
 refilled), then DRC again. A net class whose track is wider than every pad it must enter (the
-PDB battery trunk) is left to its copper pours and reported, never narrowed: kicad_board.py gives
-each of its pads that sits on a layer without its net's pour vias to that pour (counted from the
-pad current, M9), and after the import every pour island of a net poured on several layers is
-stitched to the net's main copper (kicad_route.stitch_islands). Gerber, drill,
+PDB battery trunk) is left to its copper pours and reported, never narrowed: each of its pads that
+sits on a layer without its net's pour gets vias to that pour (counted from the pad current, M9),
+placed by kicad_board.py on the unrouted board and, when routing runs, left out of the router's
+job and placed again after the import in the copper the routes left free. After the import every
+pour island of a net poured on several layers is stitched to the net's main copper
+(kicad_route.stitch_islands). Gerber, drill,
 placement and BOM files are written to <board>/gerbers/ only when routing is complete and the
 DRC has no errors.
 
@@ -97,7 +99,9 @@ def route(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: in
     if p.returncode != 0 or not ses.exists():
         rep["error"] = f"Freerouting exited {p.returncode} without a session file"
         return rep
-    r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "import", str(pcb), str(ses)])
+    # the layout spec carries the pour-only links, placed again after the import (kicad_route.py)
+    r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "import", str(pcb), str(ses),
+                 str(out / f"{name}.layout.json")])
     rep["board"] = json.loads(r.stdout.strip().splitlines()[-1])
     return rep
 
@@ -189,6 +193,11 @@ def main(argv=None) -> int:
                 print(f"[{key}] routed with Freerouting {rr['tool']['version']}: {rr['board']['tracks']} tracks, "
                       f"{rr['board']['vias']} vias, {rr['board']['track_length_mm']} mm; via drills restored "
                       f"{rr['board']['via_drills_restored'] or 'none'}")
+                pl = rr["board"].get("pour_links", {})
+                if pl.get("pads"):
+                    print(f"[{key}] pour-only nets after routing: {pl['vias']} layer-change vias from {pl['pads']} "
+                          "pads, placed in the copper the routes left free"
+                          + (f"; missing: {'; '.join(pl['missing'])}" if pl["missing"] else ""))
                 for net, sv in rr["board"].get("stitching", {}).items():
                     print(f"[{key}] {net} pour islands: {sv['vias']} stitching vias "
                           f"({sv['via_mm'][0]}/{sv['via_mm'][1]} mm), {sv['groups_apart']} groups still apart "

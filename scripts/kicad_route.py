@@ -6,10 +6,14 @@ Runs in KiCad's own Python (needs ``pcbnew``) and has no project imports, like k
     /usr/bin/python3 scripts/kicad_route.py export <board.kicad_pcb> <out.dsn>
         Writes the DSN and prints one JSON line: per net class its track width and the largest
         pad it has to enter (min side of each pad, mm) - the input of pcb_route.pour_only_classes.
-    /usr/bin/python3 scripts/kicad_route.py import <board.kicad_pcb> <in.ses>
+        The layer-change links of the pour-only nets (kicad_board.py) are left out of the DSN, so
+        the router has the whole board for the signal nets.
+    /usr/bin/python3 scripts/kicad_route.py import <board.kicad_pcb> <in.ses> [<layout.json>]
         Replaces the board's unlocked tracks with the session's wires and vias, refills the zones,
-        stitches pour islands to their net's main copper (stitch_islands), saves the board and prints
-        one JSON line: tracks, vias, track length, stitching vias, unrouted connections.
+        places the pour-only links again from the layout spec in the copper the routing left free
+        (add_pour_links), stitches pour islands to their net's main copper (stitch_islands), saves
+        the board and prints one JSON line: tracks, vias, track length, pour links, stitching vias,
+        unrouted connections.
 
 Also imported by kicad_board.py for the layer-change vias of the pour-only nets (add_pour_links):
 the via-site checks (Copper) read every clearance from the board's own rules.
@@ -55,11 +59,30 @@ def _netclass_pads(board):
     return out
 
 
+def _strip_pour_only(board, netclasses):
+    """Remove every track and via of the pour-only nets (pcb_route.pour_only_classes of
+    ``netclasses``, the _netclass_pads report) from the board in memory; returns how many.  Before
+    routing the only copper these nets have besides pads and zones is the layer-change links
+    kicad_board.py placed, so this takes exactly those away."""
+    nets = {board.FindNet(n).GetNetCode() for c in pcb_route.pour_only_classes(netclasses)
+            for n in netclasses[c]["nets"]}
+    gone = [t for t in board.GetTracks() if t.GetNetCode() in nets]
+    for t in gone:
+        board.Remove(t)
+    board.BuildConnectivity()       # stale connectivity after a removal crashes the DSN export
+    return len(gone)
+
+
 def export(pcb_path, dsn_path):
     board = pcbnew.LoadBoard(pcb_path)
+    # the pour-only links are placed again after the import, in the space the signal routes leave:
+    # as fixed items in the DSN they would take corridors the router needs (a link via of the TVS
+    # ground on the PDB closed the one F.Cu path of the buck switch node)
+    classes = _netclass_pads(board)
+    stripped = _strip_pour_only(board, classes)
     if not pcbnew.ExportSpecctraDSN(board, dsn_path):
         raise SystemExit(f"ExportSpecctraDSN failed for {pcb_path}")
-    print(json.dumps({"dsn": dsn_path, "netclasses": _netclass_pads(board)}))
+    print(json.dumps({"dsn": dsn_path, "netclasses": classes, "pour_only_items_left_out": stripped}))
 
 
 # ------------------------------------------------------------------------------ via sites
@@ -228,8 +251,9 @@ def add_pour_links(board, links, via_d_mm, via_drill_mm, reach_mm, step_mm):
     Each link is a pad whose net has no pour on the pad's layer: it gets ``vias`` vias that land in
     the net's pour on layer ``to``, each with a stub of width ``stub_w`` from the pad centre, at the
     nearest lattice sites (pcb_route.site_offsets) that keep every board rule (Copper.via_ok /
-    track_ok).  Vias and stubs are locked, so the router treats them as fixed and the SES import keeps
-    them.  Needs filled zones; returns {"placed": n, "missing": [...]}.
+    track_ok).  Vias and stubs are locked (fixed items for any later edit or router).  Called by
+    kicad_board.py on the placed board and again by import_ses on the routed one.  Needs filled
+    zones; returns {"placed": n, "missing": [...]}.
     """
     cu, fills = Copper(board), _fills(board)
     d, drill = pcbnew.FromMM(via_d_mm), pcbnew.FromMM(via_drill_mm)
@@ -406,13 +430,22 @@ def _restore_via_drills(board, ses_text):
     return changed
 
 
-def import_ses(pcb_path, ses_path):
+def import_ses(pcb_path, ses_path, spec_path=None):
     board = pcbnew.LoadBoard(pcb_path)
+    # the pre-routing pour-only links are locked, so the import would keep them under the new wires
+    # (export left them out of the DSN): take them away first and place them again below
+    _strip_pour_only(board, _netclass_pads(board))
     if not pcbnew.ImportSpecctraSES(board, ses_path):
         raise SystemExit(f"ImportSpecctraSES failed for {ses_path}")
     with open(ses_path) as fh:
         drills_fixed = _restore_via_drills(board, fh.read())
     refill(board, pcb_path)
+    spec = json.load(open(spec_path)) if spec_path else {}
+    links = {"placed": 0, "missing": []}
+    if spec.get("pour_links"):
+        lv = spec["link_via"]
+        links = add_pour_links(board, spec["pour_links"], lv["d"], lv["drill"], lv["reach"], lv["step"])
+        refill(board, pcb_path)
     before = board.GetConnectivity().GetUnconnectedCount(False)
     # the router sees a pour as one plane; filled around its tracks a pour falls into islands, which
     # stitching vias join to the net's main copper on another layer (search lattice: the fab minimum
@@ -423,11 +456,13 @@ def import_ses(pcb_path, ses_path):
     vias = [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA"]
     print(json.dumps({"tracks": len(tracks), "vias": len(vias),
                       "track_length_mm": round(sum(pcbnew.ToMM(t.GetLength()) for t in tracks), 2),
+                      "pour_links": {"pads": len(spec.get("pour_links", [])), "vias": links["placed"],
+                                     "missing": links["missing"]},
                       "unrouted_before_stitching": before, "stitching": stitch,
                       "unrouted_connections": board.GetConnectivity().GetUnconnectedCount(False),
                       "via_drills_restored": drills_fixed}))
 
 
 if __name__ == "__main__":
-    cmd, a, b = sys.argv[1:4]
-    {"export": export, "import": import_ses}[cmd](a, b)
+    cmd, a, b, *rest = sys.argv[1:]
+    {"export": export, "import": import_ses}[cmd](a, b, *rest)

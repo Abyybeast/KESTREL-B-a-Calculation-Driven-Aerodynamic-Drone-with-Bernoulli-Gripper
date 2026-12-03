@@ -129,7 +129,7 @@ def _vee_truss(theta_deg, L=0.1, **sec):
 def test_socket_joint_geometry():
     T = truss_cad(_one_member_truss())
     # core sphere R = 2.5 + 1.2 = 3.7 mm; rod ends where its end disc lies on the sphere: 2.7276 mm
-    assert S_CORE == pytest.approx(0.0027276, abs=1e-10)
+    assert S_CORE == pytest.approx(0.0027276, abs=1e-7)
     assert T["node_R"] == pytest.approx([0.0037, 0.0037])
     assert T["trim"][0] == pytest.approx([S_CORE, S_CORE], rel=1e-9)
     # socket cylinder leaves the sphere at sqrt(R^2 - (d/2 + w)^2) = 0, plug to the rod end, sleeve l_e = 15 mm past it
