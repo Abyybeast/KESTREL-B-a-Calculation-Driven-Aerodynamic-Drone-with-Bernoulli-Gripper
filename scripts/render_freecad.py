@@ -178,7 +178,7 @@ def _fit(view) -> None:
 
 
 def _finish(path: Path, caption: str) -> None:
-    """Scale the 2x render down (smooth) and write the caption."""
+    """Scale the 2x render down (smooth) and write the caption (one or two lines, split at a newline)."""
     from PySide import QtCore, QtGui
 
     img = QtGui.QImage(str(path))
@@ -189,7 +189,7 @@ def _finish(path: Path, caption: str) -> None:
     f.setPixelSize(22)
     p.setFont(f)
     p.setPen(QtGui.QColor(40, 40, 40))
-    p.drawText(QtCore.QRect(24, img.height() - 64, img.width() - 48, 56), QtCore.Qt.AlignLeft | QtCore.Qt.AlignBottom,
+    p.drawText(QtCore.QRect(24, img.height() - 84, img.width() - 48, 76), QtCore.Qt.AlignLeft | QtCore.Qt.AlignBottom,
                caption)
     p.end()
     img.save(str(path))
@@ -224,7 +224,7 @@ def main() -> None:
         out = RENDERS / f"freecad_{name}.png"
         view.saveImage(str(out), 2 * SIZE[0], 2 * SIZE[1], "White")
         _restore(doc, saved)
-        _finish(out, f"{head}  |  {text}")
+        _finish(out, f"{head}\n{text}")   # design line, then what the view shows (one line overflows)
         print(f"render: {out}")
 
 
