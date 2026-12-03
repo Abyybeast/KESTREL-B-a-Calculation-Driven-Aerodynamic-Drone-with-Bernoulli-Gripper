@@ -136,6 +136,41 @@
    ]
   },
   {
+   "net": "/VBAT_IN",
+   "layer": "F.Cu",
+   "priority": 2,
+   "polygon": [
+    [
+     88.2,
+     84.45
+    ],
+    [
+     94.4,
+     84.45
+    ],
+    [
+     105.65,
+     88.8
+    ],
+    [
+     105.65,
+     91.8
+    ],
+    [
+     94.575,
+     97.8
+    ],
+    [
+     90.025,
+     97.8
+    ],
+    [
+     88.2,
+     95.65
+    ]
+   ]
+  },
+  {
    "net": "/GRIP_OUT",
    "layer": "F.Cu",
    "priority": 1,
@@ -168,9 +203,216 @@
   }
  ],
  "zone_notes": [
-  "VBAT_IN zone on F.Cu dropped (would isolate R1.2); left to routing",
-  "+5V zone on F.Cu dropped (would isolate U2.2, F1.1); left to routing"
+  "+5V zone on F.Cu dropped (would isolate R1.2, U2.2, F1.1); left to routing"
  ],
+ "pour_links": [
+  {
+   "ref": "D1",
+   "pad": "2",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "U1",
+   "pad": "2",
+   "net": "/VBAT_IN",
+   "layer": "B.Cu",
+   "to": "F.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "U1",
+   "pad": "3",
+   "net": "/VBAT",
+   "layer": "B.Cu",
+   "to": "F.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "R2",
+   "pad": "1",
+   "net": "/VBAT",
+   "layer": "B.Cu",
+   "to": "F.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "U2",
+   "pad": "1",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 1.8,
+   "vias": 2,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "C2",
+   "pad": "2",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.8732,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "C3",
+   "pad": "2",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.8732,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "C5",
+   "pad": "2",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "C6",
+   "pad": "2",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.878,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "C7",
+   "pad": "2",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.878,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "C8",
+   "pad": "2",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.878,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "R6",
+   "pad": "1",
+   "net": "/VBAT",
+   "layer": "B.Cu",
+   "to": "F.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "J6",
+   "pad": "1",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "J10",
+   "pad": "1",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "J14",
+   "pad": "1",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "J18",
+   "pad": "1",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "J22",
+   "pad": "1",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "J23",
+   "pad": "5",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 1.8,
+   "vias": 2,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "J23",
+   "pad": "6",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 1.8,
+   "vias": 2,
+   "stub_w": 0.127
+  },
+  {
+   "ref": "J24",
+   "pad": "8",
+   "net": "/GND",
+   "layer": "F.Cu",
+   "to": "B.Cu",
+   "current": 0.0,
+   "vias": 1,
+   "stub_w": 0.127
+  }
+ ],
+ "link_via": {
+  "d": 0.6,
+  "drill": 0.3,
+  "reach": 8.975,
+  "step": 0.127
+ },
  "footprints": [
   {
    "ref": "J1",
@@ -264,7 +506,7 @@
    "side": "F",
    "x": 92.3,
    "y": 99.55,
-   "rot": 90.0,
+   "rot": 270.0,
    "path": "/8b93b0b8-19f3-5897-8caa-dac02e4c195f",
    "pads": {
     "2": "/VBAT",
@@ -274,13 +516,13 @@
     "1": [
      [
       92.3,
-      102.5125
+      96.5875
      ]
     ],
     "2": [
      [
       92.3,
-      96.5875
+      102.5125
      ]
     ]
    },
