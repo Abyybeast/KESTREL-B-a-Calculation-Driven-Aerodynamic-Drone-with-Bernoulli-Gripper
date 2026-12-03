@@ -1,0 +1,4 @@
+id,manufacturer,model,kv_rpm_per_v,rm_ohm,i0_a,i0_test_v,mass_kg,i_max_a,p_max_w,cells_min,cells_max,stator_d_mm,stator_h_mm,outer_d_m,height_m,bolt_circle_m,shaft_d_m,price_usd,source_url,data_status,notes
+tm_a_380,Test,A380,380,0.16,0.4,10,0.090,22,500,4,6,35,8,0.042,0.030,0.019,0.004,,,test,fixture
+tm_a_580,Test,A580,580,0.11,0.6,10,0.085,25,450,3,6,35,8,0.042,0.030,0.019,0.004,,,test,fixture
+tm_a_700,Test,A700,700,0.08,0.7,10,0.085,28,450,3,4,35,8,0.042,0.030,0.019,0.004,,,test,fixture

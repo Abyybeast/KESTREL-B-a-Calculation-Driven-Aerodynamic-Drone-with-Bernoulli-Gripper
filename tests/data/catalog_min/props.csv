@@ -1,0 +1,4 @@
+id,manufacturer,model,diameter_m,pitch_m,blades,mass_kg,material,hub_d_m,price_usd,source_url,data_status,notes
+tp_12x4,Test,12x4,0.3048,0.1016,2,0.015,cf,0.02,,,test,fixture
+tp_13x44,Test,13x4.4,0.3302,0.11176,2,0.017,cf,0.02,,,test,fixture
+tp_14x48,Test,14x4.8,0.3556,0.12192,2,0.020,cf,0.02,,,test,fixture

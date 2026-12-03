@@ -1,0 +1,199 @@
+# KESTREL-B — single source of truth for requirements and design inputs.
+# All values SI.  Provisional targets, to be confirmed in Phase 0 (see docs/PLAN.md §1).
+project: KESTREL-B
+
+environment:
+  rho: 1.225                 # sea-level standard air [kg/m^3]
+  g: 9.80665                 # [m/s^2]
+  temperature_k: 288.15      # [K]
+  mu: 1.789e-5               # dynamic viscosity [Pa s]
+  p_atm: 101325.0            # [Pa]
+  hot_day_temperature_k: 308.15   # Changhua summer case (35 C), used in sensitivity study
+
+requirements:
+  R1:
+    text: All-up mass incl. gripper (payload excluded)
+    quantity: m_auw
+    comparator: "<="
+    target: 2.0
+    unit: kg
+    verified_by: Mass budget + scale
+  R2:
+    text: Gripper payload capacity (with SF_g on payload x (g + a_z,max))
+    quantity: gripper_payload_capacity
+    comparator: ">="
+    target: 0.100
+    unit: kg
+    verified_by: Gripper model + bench test
+  R3:
+    text: Hover endurance, gripper off
+    quantity: t_hover
+    comparator: ">="
+    target: 1500.0
+    unit: s
+    verified_by: Propulsion model + flight log
+  R4:
+    text: Hover endurance, gripper on (payload held)
+    quantity: t_hover_gripper
+    comparator: ">="
+    target: 900.0
+    unit: s
+    verified_by: Propulsion + blower power
+  R5:
+    text: Thrust-to-weight ratio (with payload)
+    quantity: tw_ratio
+    comparator: ">="
+    target: 2.0
+    unit: "-"
+    verified_by: Thrust stand
+  R6:
+    text: Hover throttle (gripper off)
+    quantity: throttle_hover
+    comparator: between
+    target: [0.40, 0.55]
+    unit: "-"
+    verified_by: Motor map + flight log
+  R7:
+    text: Minimum-power speed at the 10 m/s cruise speed
+    quantity: V_min_power
+    comparator: abs_le
+    reference: 10.0
+    target: 2.0
+    unit: m/s
+    verified_by: Drag build-up + CFD
+    note: interpreted as |V_min_power - 10 m/s| <= 2 m/s
+  R8:
+    text: Arm tip deflection at max thrust (x k_dyn)
+    quantity: delta_tip
+    comparator: "<="
+    target: 1.0e-3
+    unit: m
+    verified_by: Beam theory + FEA
+  R9:
+    text: Arm first natural frequency / max rotor frequency
+    quantity: f1_ratio
+    comparator: ">="
+    target: 1.3
+    unit: "-"
+    verified_by: Modal FEA + tap test
+  R10:
+    text: Static safety factor, all printed and structural parts
+    quantity: SF_min
+    comparator: ">="
+    target: 2.0
+    unit: "-"
+    verified_by: FEA
+  R11:
+    text: 1 m drop onto leg fins, no structural failure (leg fin is the weak link)
+    quantity: drop_ok
+    comparator: "true"
+    target: true
+    unit: "-"
+    verified_by: Impact estimate + drop test
+  R12:
+    text: Hold position in 8 m/s steady wind + turbulence (max horizontal error)
+    quantity: wind_pos_error
+    comparator: "<="
+    target: 0.5
+    unit: m
+    verified_by: 6-DOF simulation
+
+design_inputs:
+  n_rotors: 4
+  blades: 2                     # assumption: two-blade props
+  seed_auw: 1.8                 # [kg] first-iteration AUW
+  k_margin: 0.10                # wiring, fasteners, glue
+  k_dyn: 1.5                    # manoeuvre + gust factor on T_max
+  sf_static: 2.0                # R10
+  tip_clearance_ratio: 0.10     # c_tip = 0.1 D
+  wheelbase_max: 0.55           # [m] 500 mm-class envelope (assumption, confirm)
+  convergence_tol: 0.01         # AUW change between iterations
+  max_iterations: 8
+  cruise_speed: 10.0            # [m/s]
+  wind_speed: 8.0               # [m/s] R12
+  avionics_power: 6.0           # [W] FC + GPS + RX + telemetry
+  depth_of_discharge: 0.80
+  peukert_k: 1.05
+  figure_of_merit_seed: 0.65    # replaced by the BEMT value
+  esc_efficiency: 0.95
+  gripper_safety_factor: 2.0    # SF_g
+  downwash_limit_ratio: 0.20    # F_downwash / F_lift limit
+  drop_height: 1.0              # [m] R11
+  fairing_bonded: false         # fairing adds mass only, no stiffness
+  printed_knockdown: 0.5        # across-layer strength factor
+  arm_thrust_loss_target: 0.03  # per arm
+  fea_tolerance: 0.15           # beam vs FEA
+  cfd_tolerance: 0.25           # drag build-up vs CFD
+  bemt_tolerance: 0.15          # momentum vs BEMT on hover power
+  cad_mass_tolerance: 0.05      # CAD mass vs M1
+  a_z_seed: 3.0                 # [m/s^2] until M6 returns a_z,max
+  a_xy_seed: 3.0                # [m/s^2] until M6 returns a_xy,max
+  blower_power_seed: 25.0       # [W] until M5 sizes the blower
+  esc_current_margin: 1.2       # ESC continuous rating / peak motor current
+  printed_wall_min: 0.0008      # [m] 2 perimeters with a 0.4 mm nozzle (fairings)
+  canopy_clearance: 0.004       # [m] canopy to battery / FC
+  disk_clearance: 0.010         # [m] prop disk to canopy outline, plan view
+  tail_angle_max_deg: 25.0      # canopy closure half-angle limit (attached flow)
+  landing_load_factor: 3.0      # limit landing load = 3 W (small-UAV practice)
+  leg_load_angle_deg: 15.0      # landing force inclination from vertical (bending on the leg)
+  leg_break_ratio: 2.2          # breakaway notch: leg breaks at 2.2 x limit landing load
+  bpf_clearance: 0.10           # blade-pass frequency must stay 10 % away from f1 in the hover band
+  gripper_model:                # M5 assumptions — replace with bench data (PLAN §11)
+    k_turn: 0.2                 # loss at the axial-to-radial turn, on 1/2 rho u(r0)^2
+    k_duct: 1.0                 # blower outlet to disc duct, on 1/2 rho v_duct^2
+    duct_d: 0.020               # [m] duct diameter blower -> disc
+    disc_t_min: 0.003           # [m] flatness / printability of the disc
+    fairing_wall: 0.0008        # [m]
+    mach_max: 0.30              # incompressible model limit at r0
+    r0_min: 0.003               # [m] inlet radius search range
+    r0_max: 0.015
+    rim_coverage: 0.95          # R_g / payload radius
+    downwash_spill: 0.30        # fraction of mean v_i reaching the payload edge (outside the disks; CFD case 3 to confirm)
+    vortex_tip_speed: 80.0      # [m/s] impeller tip speed (printed impeller)
+    vortex_kappa: 0.70          # fluid swirl / impeller speed
+    vortex_cm: 0.04             # impeller torque coefficient Q = cm 1/2 rho w^2 R^5
+    vortex_motor_eff: 0.70
+    vortex_motor_mass: 0.025    # [kg] small outrunner + ESC
+    vortex_gap_scale: 0.05      # lift halves at h = scale x R (leakage), assumption
+    selection: lift_per_watt   # PLAN 5f: keep the better lift/W; or force 'bernoulli' / 'vortex'
+  # First-iteration estimates only.  Each one is replaced as soon as the module
+  # that computes it has run (M2 catalog, M3/M4/M5 geometry, M7 CAD solids).
+  seed_masses:                  # [kg], totals for all copies of a part
+    canopy: 0.090
+    arm_tubes: 0.120
+    arm_fairings: 0.060
+    plates: 0.070
+    arm_clamps: 0.040
+    motor_pods: 0.040
+    leg_fins: 0.040
+    gripper: 0.180              # blower + duct + disc + fairing
+    avionics: 0.090             # FC + GPS + RX + telemetry + power module
+    motors: 0.360
+    props: 0.068
+    escs: 0.060
+    battery: 0.550
+  seed_dims:                    # [m]
+    tube_do: 0.018
+    plate_t: 0.002
+    motor_height: 0.030
+    motor_outer_d: 0.042
+    prop_D: 0.3302
+    L_wheelbase: 0.52
+    battery_l: 0.140
+    battery_w: 0.045
+    battery_h: 0.045
+    canopy_L: 0.26
+    canopy_W: 0.12
+    canopy_H: 0.09
+    pod_base_t: 0.004           # printed pod floor under the motor
+    prop_hub_offset: 0.008      # motor top to prop plane
+    fc_h: 0.016                 # FC stack between the plates
+    blower_d: 0.070
+    blower_l: 0.040
+    gripper_duct_l: 0.010
+    gripper_disc_t: 0.004
+  payload:
+    mass: 0.100                 # [kg] R2
+    diameter: 0.1016            # [m] 4-inch wafer dummy
+    thickness: 0.010            # [m] acrylic/CD stack dummy (assumption)
+    friction_coefficient: 0.5   # silicone rim pads on acrylic (assumption)

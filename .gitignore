@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+
+# large or machine-specific solver output (case files and summaries are kept)
+outputs/cfd_results/*/processor*/
+outputs/cfd_results/*/[1-9]*/
+outputs/cfd_results/*/constant/polyMesh/
+outputs/cfd_results/*/log.*
+outputs/fea_results/*/*.frd
+outputs/fea_results/*/*.sta
+outputs/fea_results/*/*.cvg
+outputs/fea_results/*/spooles.out

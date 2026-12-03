@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kestrel-b"
+version = "0.1.0"
+description = "Calculation-driven aerodynamic quadcopter with a Bernoulli gripper"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "matplotlib>=3.7",
+    "pyyaml>=6.0",
+    "pydantic>=2.0",
+    "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+aero = ["neuralfoil>=0.3"]  # XFOIL-trained polars for BEMT; an analytic polar is used without it
+
+[tool.setuptools.packages.find]
+include = ["kestrel*"]
+
+[tool.setuptools.package-data]
+"kestrel.m7_cad" = ["templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "slow: long-running simulation tests",
+    "external: needs an external solver (CalculiX, OpenFOAM, FreeCAD)",
+]

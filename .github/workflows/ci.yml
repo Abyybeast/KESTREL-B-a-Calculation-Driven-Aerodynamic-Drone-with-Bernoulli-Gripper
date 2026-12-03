@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: pip install -e ".[dev,aero]"
+      - name: Unit tests (hand-calculated references)
+        run: pytest -m "not external"
+      - name: Pipeline smoke run on the synthetic catalog
+        run: python scripts/run_pipeline.py --until m5 --fast --no-external --no-plots --catalog tests/data/catalog_min --quiet
+        env:
+          KESTREL_OUTPUTS: ${{ runner.temp }}/kestrel_outputs
+
+  solvers:
+    # CalculiX cross-check of the beam model (Phase 6 gate); OpenFOAM is too slow for CI.
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install CalculiX
+        run: sudo apt-get update && sudo apt-get install -y calculix-ccx
+      - name: Install
+        run: pip install -e ".[dev,aero]"
+      - name: Solver tests
+        run: pytest -m external

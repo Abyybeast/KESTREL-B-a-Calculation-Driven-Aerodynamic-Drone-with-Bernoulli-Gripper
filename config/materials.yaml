@@ -1,0 +1,101 @@
+# Material properties [SI].  Printed parts use printed (XY) strength; M4 applies the
+# across-layer knock-down from requirements.yaml.  Values are typical datasheet /
+# handbook values — replace with supplier data and coupon tests where available.
+materials:
+  cf_tube:
+    name: Carbon fibre tube, roll-wrapped (UD + twill)
+    kind: composite
+    rho: 1550
+    E: 70.0e9
+    G: 5.0e9
+    nu: 0.30
+    sigma_t: 600.0e6
+    sigma_c: 450.0e6
+    tau: 60.0e6
+    source: typical roll-wrapped CF tube properties (Rock West / DragonPlate class); confirm with tube supplier
+  cf_plate:
+    name: Carbon fibre plate, 3K twill, quasi-isotropic
+    kind: composite
+    rho: 1550
+    E: 50.0e9
+    G: 18.0e9
+    nu: 0.30
+    sigma_t: 450.0e6
+    sigma_c: 400.0e6
+    tau: 80.0e6
+    bearing: 250.0e6
+    E1: 62.0e9
+    E2: 62.0e9
+    G12: 4.5e9
+    nu12: 0.05
+    t_ply: 0.25e-3
+    layup_deg: [0, 45, -45, 90, 90, -45, 45, 0]
+    available_t: [1.0e-3, 1.5e-3, 2.0e-3, 2.5e-3, 3.0e-3]
+    source: typical woven 3K/epoxy ply data; layup to be taken from plate supplier datasheet
+  petg:
+    name: PETG, FDM printed
+    kind: printed
+    rho: 1270
+    E: 2.0e9
+    nu: 0.38
+    sigma_t: 45.0e6
+    tau: 25.0e6
+    bearing: 60.0e6
+    hdt_c: 70
+    infill_factor: 1.0
+    source: typical printed XY properties (Prusament / Polymaker PETG TDS class)
+  pa_cf:
+    name: PA-CF (carbon-filled nylon), FDM printed
+    kind: printed
+    rho: 1180
+    E: 6.0e9
+    nu: 0.35
+    sigma_t: 75.0e6
+    tau: 40.0e6
+    bearing: 90.0e6
+    hdt_c: 150
+    infill_factor: 1.0
+    friction: 0.25
+    source: typical printed XY properties (PA6-CF / PAHT-CF TDS class)
+  pla:
+    name: PLA (not allowed — creeps in sun and near motors)
+    kind: printed
+    rho: 1240
+    E: 3.5e9
+    nu: 0.36
+    sigma_t: 55.0e6
+    hdt_c: 55
+    allowed: false
+    source: handbook
+  al6061:
+    name: Aluminium 6061-T6
+    kind: metal
+    rho: 2700
+    E: 68.9e9
+    nu: 0.33
+    sigma_t: 276.0e6
+    tau: 207.0e6
+    bearing: 386.0e6
+    source: ASM handbook 6061-T6
+  steel_8_8:
+    name: Steel bolt, property class 8.8
+    kind: metal
+    rho: 7850
+    E: 200.0e9
+    nu: 0.29
+    sigma_t: 640.0e6
+    tau: 380.0e6
+    source: ISO 898-1 proof stress
+
+assignments:
+  arm_tube: cf_tube
+  base_plate: cf_plate
+  top_plate: cf_plate
+  canopy: petg
+  arm_fairing: petg
+  motor_pod: pa_cf
+  arm_clamp: pa_cf
+  leg_fin: petg
+  gripper_fairing: petg
+  gripper_disc: pa_cf
+  bolts: steel_8_8
