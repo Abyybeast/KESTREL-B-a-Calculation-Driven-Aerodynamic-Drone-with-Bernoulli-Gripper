@@ -2,10 +2,11 @@
 """KESTREL-B design pipeline (PLAN §3).
 
     M1 mass -> M2 propulsion -> M3 aero, M4 structure, M5 gripper -> M6 dynamics -> M7 CAD -> M1 mass
-    repeat until |delta AUW| / AUW < convergence_tol (1 %) or max_iterations, then M9 electronics
+    repeat until |delta AUW| / AUW < convergence_tol (1 %) and the frame M4 chose is the one M3 sized the dome
+    for (or max_iterations), then M9 electronics
     (board values, outlines, checks; KiCad files via scripts/build_pcb.py) and M8 verification + report.
 
-Feedback paths: M3 canopy -> M2 wheelbase; M5 blower power -> M2 endurance; M6 a_z,max / a_xy,max -> M5;
+Feedback paths: M3 canopy and M4 wheelbase trade -> M2/M3 wheelbase; M5 blower power -> M2 endurance; M6 a_z,max / a_xy,max -> M5;
 M6 peak motor current -> M2 ESC; M7 CAD masses -> M1.
 
 Examples
@@ -155,19 +156,27 @@ def main(argv: list[str] | None = None) -> int:
         run_module("m1", state, ctx, timing)
         if last == 0:
             break
+        L_dome = None
         for k in loop_mods:
             run_module(k, state, ctx, timing)
+            if k == "m3":
+                L_dome = float(state["L_wheelbase"])     # the frame M3 sized the dome for
         run_module("m1", state, ctx, timing)  # close the loop with the new part masses
+        # the geometry has settled when M4's wheelbase trade kept the frame the dome was sized for
+        L_frame = state.get("L_wheelbase_frame")
+        wb_settled = L_dome is None or L_frame is None or abs(float(L_frame) - L_dome) < 1e-9
         m_new = float(state["m_auw"])
         dm = (m_new - m_prev) / m_prev
         state.history.append({"iteration": it, "m_auw": m_new, "dm_rel": dm, "prop_id": state.get("prop_id"),
                               "motor_id": state.get("motor_id"), "battery_id": state.get("battery_id"),
                               "L_wheelbase": state.get("L_wheelbase"), "t_hover": state.get("t_hover"),
-                              "gripper_type": state.get("gripper_type"), "P_blower": state.get("P_blower")})
-        ctx.log(f"  -> m_auw {m_prev:.4f} -> {m_new:.4f} kg ({dm:+.2%})")
+                              "gripper_type": state.get("gripper_type"), "P_blower": state.get("P_blower"),
+                              "wheelbase_settled": wb_settled})
+        ctx.log(f"  -> m_auw {m_prev:.4f} -> {m_new:.4f} kg ({dm:+.2%})"
+                + ("" if wb_settled else f"; wheelbase {L_dome * 1e3:.1f} -> {float(L_frame) * 1e3:.1f} mm (dome to resize)"))
         state.save(paths.DESIGN_STATE)
         m_prev = m_new
-        if it >= 2 and abs(dm) < di.convergence_tol:
+        if it >= 2 and abs(dm) < di.convergence_tol and wb_settled:
             converged = True
             break
     state.meta["converged"] = converged if last >= ORDER.index("m3") else None

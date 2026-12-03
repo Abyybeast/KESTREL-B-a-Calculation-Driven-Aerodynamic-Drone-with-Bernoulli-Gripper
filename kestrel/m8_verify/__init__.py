@@ -118,9 +118,24 @@ def _cfd_note(case: dict, level: str) -> str:
     return "; ".join(parts)
 
 
+def disk_gap_check(state: DesignState, di) -> dict:
+    """Plan-view gap between the lens dome and each prop disk on the final frame, L_wb / 2 - D / 2 - R, against
+    the required disk clearance.  The dome (M3) and the wheelbase (M4) come from different modules: this catches a
+    dome sized for another frame than the one built."""
+    cp, L, D = state.get("canopy_params"), state.get("L_wheelbase"), state.get("prop_D")
+    name = "Lens dome to prop-disk gap (plan) on the final wheelbase"
+    if not cp or L is None or D is None:
+        return _check(name, "gap", None, "required", di.disk_clearance, 0.0, kind="abs")
+    gap = float(L) / 2 - float(D) / 2 - float(cp["R"])
+    ok = gap >= di.disk_clearance - 1e-9
+    return {"check": name, "a": "gap", "b": "required", "value_a": gap, "value_b": float(di.disk_clearance),
+            "error": max(0.0, float(di.disk_clearance) - gap), "tolerance": 0.0, "kind": "abs",
+            "status": "pass" if ok else "fail", "note": "gap must be at least the required clearance"}
+
+
 def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
     di = ctx.di
-    out = []
+    out = [disk_gap_check(state, di)]
     out.append(_check("Hover shaft power: momentum (FM seed) vs BEMT", "momentum", state.get("P_shaft_momentum"),
                       "BEMT", state.get("P_shaft_bemt"), di.bemt_tolerance, note="Phase 2 gate"))
     fea = state.get("fea_report") or {}

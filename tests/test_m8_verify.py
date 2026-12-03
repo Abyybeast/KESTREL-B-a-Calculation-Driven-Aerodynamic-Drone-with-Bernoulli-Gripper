@@ -31,6 +31,20 @@ def test_check_helper():
     assert c["error"] == pytest.approx(0.02) and c["status"] == "pass"
 
 
+def test_disk_gap_check_hand_values(ctx_min):
+    from kestrel.core.reference_state import reference_state
+
+    st = reference_state()
+    # L_wb 0.52, prop D 0.3302, dome R 0.090: gap = 0.26 - 0.1651 - 0.090 = 0.0049 m < 0.010 m required
+    c = m8.disk_gap_check(st, ctx_min.di)
+    assert c["value_a"] == pytest.approx(0.0049, abs=1e-9) and c["status"] == "fail"
+    assert c["error"] == pytest.approx(0.0051, abs=1e-9)
+    # L_wb 0.54: gap = 0.27 - 0.1651 - 0.090 = 0.0149 m
+    st.set("L_wheelbase", 0.54, "m", "test")
+    c = m8.disk_gap_check(st, ctx_min.di)
+    assert c["value_a"] == pytest.approx(0.0149, abs=1e-9) and c["status"] == "pass" and c["error"] == 0.0
+
+
 def test_targets_formatting(ctx_min):
     req = ctx_min.req.requirements
     assert m8.fmt_target(req["R3"]) == ">= 25 min"
