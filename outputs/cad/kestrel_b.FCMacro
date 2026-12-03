@@ -22,16 +22,16 @@ DOC_NAME = "kestrel_b"
 
 # alias, value, unit, description  (lengths in mm at this CAD boundary)
 PARAMS = [
-    ("canopy_L", 263.035603, "mm", "canopy length"),
-    ("canopy_W", 110.973233, "mm", "canopy max width"),
-    ("canopy_H", 131.240519, "mm", "canopy max height"),
-    ("canopy_xmax", 0.315926984, "-", "max-thickness position / L"),
-    ("canopy_nnose", 2.550996039, "-", "nose exponent"),
-    ("canopy_ntail", 1.281289759, "-", "tail exponent"),
+    ("canopy_L", 263.201557, "mm", "canopy length"),
+    ("canopy_W", 111.102631, "mm", "canopy max width"),
+    ("canopy_H", 131.175496, "mm", "canopy max height"),
+    ("canopy_xmax", 0.316709151, "-", "max-thickness position / L"),
+    ("canopy_nnose", 2.533364431, "-", "nose exponent"),
+    ("canopy_ntail", 1.281274342, "-", "tail exponent"),
     ("canopy_t", 0.8, "mm", "canopy shell thickness"),
     ("canopy_zc", 16.75, "mm", "canopy axis height above O"),
     ("canopy_xc", 0.0, "mm", "body-frame x of the canopy max-thickness station"),
-    ("canopy_inc", 6.018944269, "deg", "canopy nose-up incidence (negative = nose down)"),
+    ("canopy_inc", 6.018902159, "deg", "canopy nose-up incidence (negative = nose down)"),
     ("canopy_tip_xi", 0.002, "-", "nose/tail truncation of the canopy loft, fraction of canopy length (keeps end sections non-degenerate)"),
     ("n_rotors", 4.0, "-", "number of arms"),
     ("arm_psi0", 45.0, "deg", "first arm direction from +x (X configuration)"),
@@ -39,8 +39,8 @@ PARAMS = [
     ("r_motor", 261.835325, "mm", "motor axis radius from O"),
     ("tube_do", 25.0, "mm", "arm tube outer diameter"),
     ("tube_di", 23.0, "mm", "arm tube inner diameter"),
-    ("L_arm", 194.924765, "mm", "free cantilever length"),
-    ("r_clamp", 66.91056, "mm", "clamp (cantilever root) radius"),
+    ("L_arm", 194.894178, "mm", "free cantilever length"),
+    ("r_clamp", 66.941147, "mm", "clamp (cantilever root) radius"),
     ("clamp_len", 45.0, "mm", "clamp length along the arm"),
     ("clamp_wall", 2.5, "mm", "clamp wall"),
     ("clamp_bolt_d", 3.0, "mm", "clamp bolt diameter"),
@@ -48,7 +48,7 @@ PARAMS = [
     ("motor_d", 41.8, "mm", "motor outer diameter"),
     ("motor_h", 20.0, "mm", "motor height"),
     ("motor_bc", 18.81, "mm", "motor bolt circle"),
-    ("tube_r_in", 21.91056, "mm", "inner end of the tube (clamp inboard edge)"),
+    ("tube_r_in", 21.941147, "mm", "inner end of the tube (clamp inboard edge)"),
     ("tube_r_out", 282.735325, "mm", "tube runs past the motor axis by this fraction of the motor diameter"),
     ("arm_fairing", 0.0, "-", "1 = NACA fairing fitted"),
     ("arm_chord", 25.0, "mm", "fairing chord"),
@@ -58,7 +58,7 @@ PARAMS = [
     ("pod_tail", 37.62, "mm", "pod tail length below the tube / motor diameter"),
     ("pod_seat", 1.6, "mm", "motor seat thickness of the pod / canopy shell thickness"),
     ("pod_wall", 0.8, "mm", "pod wall = canopy shell thickness"),
-    ("fair_r_in", 66.91056, "mm", "fairing inboard end radius"),
+    ("fair_r_in", 66.941147, "mm", "fairing inboard end radius"),
     ("fair_r_out", 240.935325, "mm", "fairing outboard end radius (pod start)"),
     ("prop_D", 330.2, "mm", "prop diameter"),
     ("z_rotor", 44.5, "mm", "prop plane height above O"),
@@ -67,22 +67,27 @@ PARAMS = [
     ("plate_z_top", -12.5, "mm", "base plate top face (tube underside)"),
     ("top_plate_z_bot", 12.5, "mm", "top plate bottom face (tube top side)"),
     ("plate_clear", 0.8, "mm", "gap between base-plate edge and canopy inner wall, in canopy shell thicknesses"),
+    ("stack_pattern", 30.5, "mm", "FC/PDB M3 hole pattern (square)"),
+    ("stack_hole_d", 3.2, "mm", "M3 clearance hole in the plates"),
+    ("pcb_yaw", 225.0, "deg", "board yaw about +z: each ESC edge faces its motor arm (PX4 quad X)"),
+    ("stack_clear", 1.0, "mm", "min. gap part -\u003e next board or plate; the slack is spread evenly"),
+    ("spacer_d", 5.0, "mm", "M3 round spacer outer diameter"),
     ("leg_chord", 20.0, "mm", "leg fin chord"),
     ("leg_tc", 0.18, "-", "leg fin thickness ratio"),
     ("leg_h", 49.3, "mm", "leg fin height"),
     ("leg_z_bottom", -61.8, "mm", "leg fin bottom (ground contact)"),
-    ("notch_depth", 0.369514, "mm", "breakaway notch depth per side"),
-    ("notch_h", 0.554272, "mm", "breakaway-notch height / notch depth"),
+    ("notch_depth", 0.369562, "mm", "breakaway notch depth per side"),
+    ("notch_h", 0.554343, "mm", "breakaway-notch height / notch depth"),
     ("notch_z_frac", 0.15, "-", "notch position below the leg root, fraction of leg height"),
     ("notch_min", 0.1, "-", "minimum remaining thickness fraction at the notch (if notch_depth \u003e= half thickness)"),
-    ("leg0_x", 66.758347, "mm", "leg 0 x"),
-    ("leg0_y", 66.758347, "mm", "leg 0 y"),
-    ("leg1_x", -66.758347, "mm", "leg 1 x"),
-    ("leg1_y", 66.758347, "mm", "leg 1 y"),
-    ("leg2_x", -66.758347, "mm", "leg 2 x"),
-    ("leg2_y", -66.758347, "mm", "leg 2 y"),
-    ("leg3_x", 66.758347, "mm", "leg 3 x"),
-    ("leg3_y", -66.758347, "mm", "leg 3 y"),
+    ("leg0_x", 66.779975, "mm", "leg 0 x"),
+    ("leg0_y", 66.779975, "mm", "leg 0 y"),
+    ("leg1_x", -66.779975, "mm", "leg 1 x"),
+    ("leg1_y", 66.779975, "mm", "leg 1 y"),
+    ("leg2_x", -66.779975, "mm", "leg 2 x"),
+    ("leg2_y", -66.779975, "mm", "leg 2 y"),
+    ("leg3_x", 66.779975, "mm", "leg 3 x"),
+    ("leg3_y", -66.779975, "mm", "leg 3 y"),
     ("R_g", 48.26, "mm", "gripper disc radius"),
     ("r_0", 0.0, "mm", "gripper inlet radius"),
     ("h_star", 0.3, "mm", "operating gap"),
@@ -102,53 +107,53 @@ PARAMS = [
     ("payload_d", 101.6, "mm", "payload diameter"),
     ("payload_t", 10.0, "mm", "payload thickness"),
     ("cs_xi_00", 0.002, "-", "canopy station 0: s/L"),
-    ("cs_f_00", 0.198039771, "-", "canopy station 0: section factor"),
+    ("cs_f_00", 0.19509976, "-", "canopy station 0: section factor"),
     ("cs_xi_01", 0.008131206, "-", "canopy station 1: s/L"),
-    ("cs_f_01", 0.3411557, "-", "canopy station 1: section factor"),
+    ("cs_f_01", 0.337393438, "-", "canopy station 1: section factor"),
     ("cs_xi_02", 0.026373855, "-", "canopy station 2: s/L"),
-    ("cs_f_02", 0.531468611, "-", "canopy station 2: section factor"),
+    ("cs_f_02", 0.527362278, "-", "canopy station 2: section factor"),
     ("cs_xi_03", 0.056278751, "-", "canopy station 3: s/L"),
-    ("cs_f_03", 0.693944889, "-", "canopy station 3: section factor"),
+    ("cs_f_03", 0.690147583, "-", "canopy station 3: section factor"),
     ("cs_xi_04", 0.097109537, "-", "canopy station 4: s/L"),
-    ("cs_f_04", 0.822877913, "-", "canopy station 4: section factor"),
+    ("cs_f_04", 0.819816364, "-", "canopy station 4: section factor"),
     ("cs_xi_05", 0.147860823, "-", "canopy station 5: s/L"),
-    ("cs_f_05", 0.916300233, "-", "canopy station 5: section factor"),
+    ("cs_f_05", 0.91422715, "-", "canopy station 5: section factor"),
     ("cs_xi_06", 0.207282944, "-", "canopy station 6: s/L"),
-    ("cs_f_06", 0.973721811, "-", "canopy station 6: section factor"),
+    ("cs_f_06", 0.972697832, "-", "canopy station 6: section factor"),
     ("cs_xi_07", 0.273912731, "-", "canopy station 7: s/L"),
-    ("cs_f_07", 0.997714913, "-", "canopy station 7: section factor"),
-    ("cs_xi_08", 0.315926984, "-", "canopy station 8: s/L"),
+    ("cs_f_07", 0.997516898, "-", "canopy station 7: section factor"),
+    ("cs_xi_08", 0.316709151, "-", "canopy station 8: s/L"),
     ("cs_f_08", 1.0, "-", "canopy station 8: section factor"),
     ("cs_xi_09", 0.346109537, "-", "canopy station 9: s/L"),
-    ("cs_f_09", 0.981659616, "-", "canopy station 9: section factor"),
+    ("cs_f_09", 0.982239482, "-", "canopy station 9: section factor"),
     ("cs_xi_10", 0.422095636, "-", "canopy station 10: s/L"),
-    ("cs_f_10", 0.908103161, "-", "canopy station 10: section factor"),
+    ("cs_f_10", 0.908833562, "-", "canopy station 10: section factor"),
     ("cs_xi_11", 0.5, "-", "canopy station 11: s/L"),
-    ("cs_f_11", 0.813996589, "-", "canopy station 11: section factor"),
+    ("cs_f_11", 0.814733547, "-", "canopy station 11: section factor"),
     ("cs_xi_12", 0.577904364, "-", "canopy station 12: s/L"),
-    ("cs_f_12", 0.707646103, "-", "canopy station 12: section factor"),
+    ("cs_f_12", 0.708332472, "-", "canopy station 12: section factor"),
     ("cs_xi_13", 0.653890463, "-", "canopy station 13: s/L"),
-    ("cs_f_13", 0.594839411, "-", "canopy station 13: section factor"),
+    ("cs_f_13", 0.595443478, "-", "canopy station 13: section factor"),
     ("cs_xi_14", 0.726087269, "-", "canopy station 14: s/L"),
-    ("cs_f_14", 0.480766207, "-", "canopy station 14: section factor"),
+    ("cs_f_14", 0.48127064, "-", "canopy station 14: section factor"),
     ("cs_xi_15", 0.792717056, "-", "canopy station 15: s/L"),
-    ("cs_f_15", 0.370311923, "-", "canopy station 15: section factor"),
+    ("cs_f_15", 0.370709905, "-", "canopy station 15: section factor"),
     ("cs_xi_16", 0.852139177, "-", "canopy station 16: s/L"),
-    ("cs_f_16", 0.26804666, "-", "canopy station 16: section factor"),
+    ("cs_f_16", 0.26833993, "-", "canopy station 16: section factor"),
     ("cs_xi_17", 0.902890463, "-", "canopy station 17: s/L"),
-    ("cs_f_17", 0.178125934, "-", "canopy station 17: section factor"),
+    ("cs_f_17", 0.17832342, "-", "canopy station 17: section factor"),
     ("cs_xi_18", 0.943721249, "-", "canopy station 18: s/L"),
-    ("cs_f_18", 0.104167192, "-", "canopy station 18: section factor"),
+    ("cs_f_18", 0.10428379, "-", "canopy station 18: section factor"),
     ("cs_xi_19", 0.973626145, "-", "canopy station 19: s/L"),
-    ("cs_f_19", 0.04912866, "-", "canopy station 19: section factor"),
+    ("cs_f_19", 0.049184008, "-", "canopy station 19: section factor"),
     ("cs_xi_20", 0.991868794, "-", "canopy station 20: s/L"),
-    ("cs_f_20", 0.015204465, "-", "canopy station 20: section factor"),
+    ("cs_f_20", 0.015221659, "-", "canopy station 20: section factor"),
     ("cs_xi_21", 0.998, "-", "canopy station 21: s/L"),
-    ("cs_f_21", 0.00374452, "-", "canopy station 21: section factor"),
+    ("cs_f_21", 0.00374876, "-", "canopy station 21: section factor"),
 ]
 
 # aliases each part needs (FeaturePython property names = aliases)
-NEEDS = {"arm_clamp": ["n_rotors", "arm_psi0", "tube_do", "clamp_wall", "r_clamp", "clamp_len", "boss_w"], "arm_fairing": ["n_rotors", "arm_psi0", "arm_fairing", "arm_chord", "arm_tc", "fair_xc", "canopy_t", "tube_do", "fair_r_in", "fair_r_out"], "arm_tube": ["n_rotors", "arm_psi0", "tube_do", "tube_di", "tube_r_in", "tube_r_out"], "base_plate": ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc", "plate_z_top", "plate_clear", "plate_t", "r_clamp", "cs_xi_00", "cs_f_00", "cs_xi_01", "cs_f_01", "cs_xi_02", "cs_f_02", "cs_xi_03", "cs_f_03", "cs_xi_04", "cs_f_04", "cs_xi_05", "cs_f_05", "cs_xi_06", "cs_f_06", "cs_xi_07", "cs_f_07", "cs_xi_08", "cs_f_08", "cs_xi_09", "cs_f_09", "cs_xi_10", "cs_f_10", "cs_xi_11", "cs_f_11", "cs_xi_12", "cs_f_12", "cs_xi_13", "cs_f_13", "cs_xi_14", "cs_f_14", "cs_xi_15", "cs_f_15", "cs_xi_16", "cs_f_16", "cs_xi_17", "cs_f_17", "cs_xi_18", "cs_f_18", "cs_xi_19", "cs_f_19", "cs_xi_20", "cs_f_20", "cs_xi_21", "cs_f_21"], "battery": ["bat_L", "bat_W", "bat_H", "bat_x", "bat_y", "bat_z"], "blower": ["z_face", "disc_t", "gfair_h", "blower_l", "blower_d"], "canopy": ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc", "cs_xi_00", "cs_f_00", "cs_xi_01", "cs_f_01", "cs_xi_02", "cs_f_02", "cs_xi_03", "cs_f_03", "cs_xi_04", "cs_f_04", "cs_xi_05", "cs_f_05", "cs_xi_06", "cs_f_06", "cs_xi_07", "cs_f_07", "cs_xi_08", "cs_f_08", "cs_xi_09", "cs_f_09", "cs_xi_10", "cs_f_10", "cs_xi_11", "cs_f_11", "cs_xi_12", "cs_f_12", "cs_xi_13", "cs_f_13", "cs_xi_14", "cs_f_14", "cs_xi_15", "cs_f_15", "cs_xi_16", "cs_f_16", "cs_xi_17", "cs_f_17", "cs_xi_18", "cs_f_18", "cs_xi_19", "cs_f_19", "cs_xi_20", "cs_f_20", "cs_xi_21", "cs_f_21"], "gripper_disc": ["R_g", "disc_t", "z_face", "r_0", "pad_count", "pad_size", "h_star"], "gripper_fairing": ["z_face", "disc_t", "blower_d", "canopy_t", "R_g", "gfair_h"], "leg_fin": ["leg_chord", "leg_tc", "notch_depth", "leg_z_bottom", "leg_h", "notch_z_frac", "notch_h", "fair_xc", "notch_min", "leg0_x", "leg0_y", "leg1_x", "leg1_y", "leg2_x", "leg2_y", "leg3_x", "leg3_y"], "motor": ["n_rotors", "arm_psi0", "tube_do", "pod_seat", "motor_d", "motor_h", "r_motor"], "motor_pod": ["n_rotors", "arm_psi0", "tube_do", "pod_seat", "pod_tail", "pod_r", "pod_wall", "canopy_ntail", "r_motor"], "payload": ["payload_d", "payload_t", "z_face", "h_star"], "prop_disk": ["n_rotors", "arm_psi0", "prop_D", "prop_t", "r_motor", "z_rotor"], "top_plate": ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc", "plate_z_top", "plate_clear", "plate_t", "r_clamp", "top_plate_z_bot", "cs_xi_00", "cs_f_00", "cs_xi_01", "cs_f_01", "cs_xi_02", "cs_f_02", "cs_xi_03", "cs_f_03", "cs_xi_04", "cs_f_04", "cs_xi_05", "cs_f_05", "cs_xi_06", "cs_f_06", "cs_xi_07", "cs_f_07", "cs_xi_08", "cs_f_08", "cs_xi_09", "cs_f_09", "cs_xi_10", "cs_f_10", "cs_xi_11", "cs_f_11", "cs_xi_12", "cs_f_12", "cs_xi_13", "cs_f_13", "cs_xi_14", "cs_f_14", "cs_xi_15", "cs_f_15", "cs_xi_16", "cs_f_16", "cs_xi_17", "cs_f_17", "cs_xi_18", "cs_f_18", "cs_xi_19", "cs_f_19", "cs_xi_20", "cs_f_20", "cs_xi_21", "cs_f_21"]}
+NEEDS = {"arm_clamp": ["n_rotors", "arm_psi0", "tube_do", "clamp_wall", "r_clamp", "clamp_len", "boss_w"], "arm_fairing": ["n_rotors", "arm_psi0", "arm_fairing", "arm_chord", "arm_tc", "fair_xc", "canopy_t", "tube_do", "fair_r_in", "fair_r_out"], "arm_tube": ["n_rotors", "arm_psi0", "tube_do", "tube_di", "tube_r_in", "tube_r_out"], "base_plate": ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc", "plate_z_top", "plate_clear", "plate_t", "r_clamp", "cs_xi_00", "cs_f_00", "cs_xi_01", "cs_f_01", "cs_xi_02", "cs_f_02", "cs_xi_03", "cs_f_03", "cs_xi_04", "cs_f_04", "cs_xi_05", "cs_f_05", "cs_xi_06", "cs_f_06", "cs_xi_07", "cs_f_07", "cs_xi_08", "cs_f_08", "cs_xi_09", "cs_f_09", "cs_xi_10", "cs_f_10", "cs_xi_11", "cs_f_11", "cs_xi_12", "cs_f_12", "cs_xi_13", "cs_f_13", "cs_xi_14", "cs_f_14", "cs_xi_15", "cs_f_15", "cs_xi_16", "cs_f_16", "cs_xi_17", "cs_f_17", "cs_xi_18", "cs_f_18", "cs_xi_19", "cs_f_19", "cs_xi_20", "cs_f_20", "cs_xi_21", "cs_f_21", "stack_pattern", "stack_hole_d", "pcb_yaw"], "battery": ["bat_L", "bat_W", "bat_H", "bat_x", "bat_y", "bat_z"], "blower": ["z_face", "disc_t", "gfair_h", "blower_l", "blower_d"], "canopy": ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc", "cs_xi_00", "cs_f_00", "cs_xi_01", "cs_f_01", "cs_xi_02", "cs_f_02", "cs_xi_03", "cs_f_03", "cs_xi_04", "cs_f_04", "cs_xi_05", "cs_f_05", "cs_xi_06", "cs_f_06", "cs_xi_07", "cs_f_07", "cs_xi_08", "cs_f_08", "cs_xi_09", "cs_f_09", "cs_xi_10", "cs_f_10", "cs_xi_11", "cs_f_11", "cs_xi_12", "cs_f_12", "cs_xi_13", "cs_f_13", "cs_xi_14", "cs_f_14", "cs_xi_15", "cs_f_15", "cs_xi_16", "cs_f_16", "cs_xi_17", "cs_f_17", "cs_xi_18", "cs_f_18", "cs_xi_19", "cs_f_19", "cs_xi_20", "cs_f_20", "cs_xi_21", "cs_f_21"], "gripper_disc": ["R_g", "disc_t", "z_face", "r_0", "pad_count", "pad_size", "h_star"], "gripper_fairing": ["z_face", "disc_t", "blower_d", "canopy_t", "R_g", "gfair_h"], "leg_fin": ["leg_chord", "leg_tc", "notch_depth", "leg_z_bottom", "leg_h", "notch_z_frac", "notch_h", "fair_xc", "notch_min", "leg0_x", "leg0_y", "leg1_x", "leg1_y", "leg2_x", "leg2_y", "leg3_x", "leg3_y"], "motor": ["n_rotors", "arm_psi0", "tube_do", "pod_seat", "motor_d", "motor_h", "r_motor"], "motor_pod": ["n_rotors", "arm_psi0", "tube_do", "pod_seat", "pod_tail", "pod_r", "pod_wall", "canopy_ntail", "r_motor"], "payload": ["payload_d", "payload_t", "z_face", "h_star"], "prop_disk": ["n_rotors", "arm_psi0", "prop_D", "prop_t", "r_motor", "z_rotor"], "top_plate": ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc", "plate_z_top", "plate_clear", "plate_t", "r_clamp", "top_plate_z_bot", "cs_xi_00", "cs_f_00", "cs_xi_01", "cs_f_01", "cs_xi_02", "cs_f_02", "cs_xi_03", "cs_f_03", "cs_xi_04", "cs_f_04", "cs_xi_05", "cs_f_05", "cs_xi_06", "cs_f_06", "cs_xi_07", "cs_f_07", "cs_xi_08", "cs_f_08", "cs_xi_09", "cs_f_09", "cs_xi_10", "cs_f_10", "cs_xi_11", "cs_f_11", "cs_xi_12", "cs_f_12", "cs_xi_13", "cs_f_13", "cs_xi_14", "cs_f_14", "cs_xi_15", "cs_f_15", "cs_xi_16", "cs_f_16", "cs_xi_17", "cs_f_17", "cs_xi_18", "cs_f_18", "cs_xi_19", "cs_f_19", "cs_xi_20", "cs_f_20", "cs_xi_21", "cs_f_21", "stack_pattern", "stack_hole_d", "pcb_yaw"]}
 
 # canopy station aliases, in order from nose to tail: (xi alias, f alias)
 CANOPY_STATIONS = [["cs_xi_00", "cs_f_00"], ["cs_xi_01", "cs_f_01"], ["cs_xi_02", "cs_f_02"], ["cs_xi_03", "cs_f_03"], ["cs_xi_04", "cs_f_04"], ["cs_xi_05", "cs_f_05"], ["cs_xi_06", "cs_f_06"], ["cs_xi_07", "cs_f_07"], ["cs_xi_08", "cs_f_08"], ["cs_xi_09", "cs_f_09"], ["cs_xi_10", "cs_f_10"], ["cs_xi_11", "cs_f_11"], ["cs_xi_12", "cs_f_12"], ["cs_xi_13", "cs_f_13"], ["cs_xi_14", "cs_f_14"], ["cs_xi_15", "cs_f_15"], ["cs_xi_16", "cs_f_16"], ["cs_xi_17", "cs_f_17"], ["cs_xi_18", "cs_f_18"], ["cs_xi_19", "cs_f_19"], ["cs_xi_20", "cs_f_20"], ["cs_xi_21", "cs_f_21"]]
@@ -157,9 +162,11 @@ CANOPY_STATIONS = [["cs_xi_00", "cs_f_00"], ["cs_xi_01", "cs_f_01"], ["cs_xi_02"
 NACA = [0.2969, -0.126, -0.3516, 0.2843, -0.1036, 5.0]
 
 # tessellation counts (resolution, not geometry)
-RES = {"naca": 40, "revolve": 24, "stl_ang_rad": 0.2, "stl_lin_mm": 0.05}
+RES = {"naca": 40, "preview_mm": 0.5, "revolve": 24, "stl_ang_rad": 0.2, "stl_lin_mm": 0.05}
 
 STRUCTURAL = ["canopy", "arm_tube", "arm_fairing", "motor_pod", "arm_clamp", "base_plate", "top_plate", "leg_fin", "gripper_fairing", "gripper_disc"]
+# KiCad board models (scripts/build_pcb.py), bottom of the stack first: [name, STEP path]
+PCB_STEPS = [["pdb", "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/pcb/pdb/kestrel_pdb.step"], ["fc", "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/pcb/fc/kestrel_fc.step"]]
 PRINTED = ["canopy", "arm_fairing", "motor_pod", "arm_clamp", "leg_fin", "gripper_fairing", "gripper_disc"]
 EXTERIOR = ["canopy", "arm_tube", "arm_fairing", "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc", "motor"]
 
@@ -341,7 +348,78 @@ def build_base_plate(o):
     else:
         w = max(wires, key=lambda x: Part.Face(x).Area)
         face = Part.Face(w).makeOffset2D(-o.plate_clear)
-    return [extrude_face(face, V(0, 0, -o.plate_t))]
+    plate = extrude_face(face, V(0, 0, -o.plate_t))
+    if hasattr(o, "stack_pattern"):
+        # M3 holes of the board stack (pattern turned with the boards)
+        holes = [Part.makeCylinder(o.stack_hole_d / 2.0, o.plate_t, V(x, y, o.plate_z_top - o.plate_t))
+                 for x, y in stack_holes(o.stack_pattern, o.pcb_yaw)]
+        plate = plate.cut(Part.makeCompound(holes))
+    return [plate]
+
+
+def stack_holes(pattern, yaw_deg):
+    """Body-frame xy [mm] of the four stack holes: square pattern centred on O, turned by the board yaw."""
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    h = pattern / 2.0
+    return [(c * x - s * y, s * x + c * y) for x in (-h, h) for y in (-h, h)]
+
+
+def place_boards(doc, sheet, report):
+    """Import the KiCad board models and stack them between the plates, on M3 spacers.
+
+    Each board is centred on O and turned by pcb_yaw.  Component heights come from the STEP model:
+    the board body is the solid with the largest footprint, parts above / below it set the heights.
+    Every gap (plate -> parts, parts -> next board, parts -> plate) is stack_clear plus an equal share
+    of the slack, so the stack is centred between the plates.  A stack that does not fit is reported.
+    """
+    def P(alias):
+        return float(sheet.get(alias))
+    present = [(n, f) for n, f in PCB_STEPS if os.path.exists(f)]
+    if not present:
+        report["pcb"] = {"placed": False, "reason": "no board STEP model; run scripts/build_pcb.py"}
+        return []
+    boards = []
+    for name, path in present:
+        shp = Part.Shape()
+        shp.read(path)
+        body = max(shp.Solids, key=lambda s: s.BoundBox.XLength * s.BoundBox.YLength)
+        bb, b0 = shp.BoundBox, body.BoundBox
+        boards.append({"name": name, "step": path, "shape": shp, "cx": b0.Center.x, "cy": b0.Center.y,
+                       "z0": b0.ZMin, "t": b0.ZLength, "side": max(b0.XLength, b0.YLength),
+                       "h_bot": max(b0.ZMin - bb.ZMin, 0.0), "h_top": max(bb.ZMax - b0.ZMax, 0.0)})
+    floor, ceil, clear = P("plate_z_top"), P("top_plate_z_bot"), P("stack_clear")
+    n_gaps = len(boards) + 1
+    need = sum(b["h_bot"] + b["t"] + b["h_top"] for b in boards)
+    slack = (ceil - floor) - need - n_gaps * clear
+    gap = clear + max(slack, 0.0) / n_gaps
+    yaw = P("pcb_yaw")
+    objs, surfaces, z = [], [floor], floor
+    for b in boards:
+        zb = z + gap + b["h_bot"]                       # bottom face of the board
+        shp = b.pop("shape")
+        shp.translate(V(-b["cx"], -b["cy"], -b["z0"]))
+        shp.rotate(V(0, 0, 0), ZAXIS, yaw)
+        shp.translate(V(0, 0, zb))
+        o = doc.addObject("Part::Feature", "pcb_" + b["name"])
+        o.Shape = shp
+        objs.append(o)
+        b.update({"z_bottom_face": zb, "z_top_face": zb + b["t"], "z_min": zb - b["h_bot"],
+                  "z_max": zb + b["t"] + b["h_top"]})
+        surfaces += [zb, zb + b["t"]]
+        z = b["z_max"]
+    surfaces.append(ceil)
+    # spacers: plate -> first board, board -> board, last board -> plate
+    spacers, lengths = [], []
+    for z0, z1 in zip(surfaces[0::2], surfaces[1::2]):
+        lengths.append(z1 - z0)
+        for x, y in stack_holes(P("stack_pattern"), yaw):
+            spacers.append(Part.makeCylinder(P("spacer_d") / 2.0, z1 - z0, V(x, y, z0)))
+    so = doc.addObject("Part::Feature", "stack_spacers")
+    so.Shape = Part.makeCompound(spacers)
+    objs.append(so)
+    report["pcb"] = {"placed": True, "boards": boards, "gap": gap, "slack": slack, "fits": slack >= 0.0,
+                     "spacer_lengths": lengths, "yaw_deg": yaw, "floor": floor, "ceiling": ceil}
+    return objs
 
 
 def build_top_plate(o):
@@ -543,10 +621,27 @@ def main():
                 export_stl(INSTANCES[kind][0], os.path.join(stl_dir, kind + ".stl"))
         except Exception:  # noqa: BLE001 - report every failure, keep building
             report["errors"].append("%s: %s" % (kind, traceback.format_exc(limit=1)))
+    try:
+        pcb_objs = place_boards(doc, doc.getObject("Params"), report)
+    except Exception:  # noqa: BLE001
+        pcb_objs = []
+        report["pcb"] = {"placed": False, "reason": traceback.format_exc(limit=1)}
+    # board meshes for the web preview (the rest of the preview comes from the numpy mesh path)
+    try:
+        if pcb_objs:
+            mesh = []
+            for o in pcb_objs:
+                v, f = o.Shape.tessellate(RES["preview_mm"])
+                mesh.append({"name": o.Name, "vertices": [round(c, 2) for q in v for c in (q.x, q.y, q.z)],
+                             "faces": [i for tri in f for i in tri]})
+            with open(os.path.join(OUT_DIR, "kestrel_b_pcb_mesh.json"), "w") as fh:
+                json.dump({"units": "mm", "parts": mesh}, fh, separators=(",", ":"))
+    except Exception:  # noqa: BLE001
+        report["errors"].append("board mesh: " + traceback.format_exc(limit=1))
     # exports
     try:
         import Import
-        Import.export([o for o in objs.values() if not o.Shape.isNull() and o.Shape.Solids],
+        Import.export([o for o in objs.values() if not o.Shape.isNull() and o.Shape.Solids] + pcb_objs,
                       os.path.join(OUT_DIR, "kestrel_b_assembly.step"))
     except Exception:  # noqa: BLE001
         report["errors"].append("STEP: " + traceback.format_exc(limit=1))

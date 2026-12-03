@@ -12,7 +12,7 @@ FoamFile
     object      U;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-Uinf            (0 0 -5.87298);
+Uinf            (0 0 -5.87276);
 
 dimensions      [0 1 -1 0 0 0 0];
 internalField   uniform $Uinf;

@@ -6,7 +6,7 @@
   "I_batt": 58.811733448626555,
   "I_esc": 13.285635102076409,
   "I_grip": 2.5610834408727277,
-  "I_hover": 12.462030984014715,
+  "I_hover": 12.46120737741717,
   "bec": {
    "part": {
     "id": "lmr33630adda",
@@ -81,7 +81,7 @@
      "data_status": "unverified"
     },
     "I_design": 58.811733448626555,
-    "P_hover": 0.07765110812327139
+    "P_hover": 0.07764084465149805
    },
    "gripper": {
     "R": 0.005,
@@ -341,8 +341,8 @@
  },
  "boards": {
   "stack_side_min": 0.0359,
-  "stack_bay_side": 0.039821119837558025,
-  "r_tube_in": 0.021910559918779014,
+  "stack_bay_side": 0.03988229338054426,
+  "r_tube_in": 0.021941146690272133,
   "stack_pattern": 0.0305,
   "hole_d": 0.0032,
   "hole_keepout": 0.0006,
@@ -362,6 +362,7 @@
   "pdb_unplaced": [],
   "fc_side": 0.0359,
   "fc_side_estimate": 0.04011121206512381,
-  "fc_unplaced": []
+  "fc_unplaced": [],
+  "yaw_deg": 225.0
  }
 }

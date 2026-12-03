@@ -1,6 +1,6 @@
 # KESTREL-B — Design Report
 
-Generated 2026-12-03 05:34 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
+Generated 2026-12-03 06:05 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
 
 **Requirements met: 12 of 12.** Design closed: **no**.
 
@@ -54,13 +54,13 @@ AUW loop: converged after 3 iteration(s) (tolerance 1%).
 | Check | Method A | Method B | Error | Tolerance | Status | Note |
 |---|---|---|---|---|---|---|
 | Hover shaft power: momentum (FM seed) vs BEMT | momentum = 112.7 | BEMT = 101.6 | 11.0% | 15% | pass | Phase 2 gate |
-| Arm tip deflection: beam vs FEA (CalculiX) | FEA = 0.0001474 | beam = 0.0001424 | 3.5% | 15% | pass |  |
-| Arm first mode: Rayleigh vs FEA (CalculiX) | FEA = 174.3 | Rayleigh = 168.6 | 3.4% | 15% | pass |  |
-| Body drag at 10 m/s: build-up vs CFD (OpenFOAM) | CFD = 1.036 | build-up = 1.195 | 13.3% | 25% | pass | rotors not modelled; coarse mesh, mesh independence (< 3 %) not verified; residuals did not reach the target; C_D scatter 2.0% |
-| Arm download in the rotor slipstream: strip model vs CFD case 2 | CFD = 0.1063 | strip model = 0.07859 | 35.3% | 25% | fail | 2-D section, steady RANS averaged over the last writes; coarse mesh, mesh independence (< 3 %) not verified; residuals did not reach the target; C_D scatter 4.7% |
-| Structure mass: CAD solids vs sizing estimates (total) | CAD = 0.4507 | M3/M4/M5 = 0.4342 | 3.8% | 5% | pass | CAD/sizing per group: canopy 66/73 g, arm_tubes 122/118 g, plates 45/43 g, leg_fins 12/12 g, arm_clamps 141/59 g, motor_pods 30/84 g, gripper_structure 34/44 g |
+| Arm tip deflection: beam vs FEA (CalculiX) | FEA = 0.0001473 | beam = 0.0001423 | 3.5% | 15% | pass |  |
+| Arm first mode: Rayleigh vs FEA (CalculiX) | FEA = 174.4 | Rayleigh = 168.6 | 3.4% | 15% | pass |  |
+| Body drag at 10 m/s: build-up vs CFD (OpenFOAM) | CFD = 1.034 | build-up = 1.195 | 13.4% | 25% | pass | rotors not modelled; coarse mesh, mesh independence (< 3 %) not verified; residuals did not reach the target; C_D scatter 2.0% |
+| Arm download in the rotor slipstream: strip model vs CFD case 2 | CFD = 0.1067 | strip model = 0.07858 | 35.7% | 25% | fail | 2-D section, steady RANS averaged over the last writes; coarse mesh, mesh independence (< 3 %) not verified; residuals did not reach the target; C_D scatter 2.7% |
+| Structure mass: CAD solids vs sizing estimates (total) | CAD = 0.4507 | M3/M4/M5 = 0.4343 | 3.8% | 5% | pass | CAD/sizing per group: canopy 66/73 g, arm_tubes 122/118 g, plates 45/43 g, leg_fins 12/12 g, arm_clamps 141/59 g, motor_pods 30/84 g, gripper_structure 34/44 g |
 | Worst part group: arm clamps, CAD vs sizing estimate | CAD = 0.1415 | sizing = 0.05862 | 141.3% | 25% | fail | the design uses the CAD mass (M1 after M7) |
-| Hover throttle: 6-DOF simulation vs M2 operating point | M6 = 0.5176 | M2 = 0.491 | 0.027 | 0.030 | pass |  |
+| Hover throttle: 6-DOF simulation vs M2 operating point | M6 = 0.5176 | M2 = 0.4909 | 0.027 | 0.030 | pass |  |
 | Hover power: 6-DOF simulation vs M2 | M6 = 133.5 | M2 = 140.2 | 4.8% | 10% | pass |  |
 | Endurance: battery model (Peukert, sag) vs 0.8 C V / P | model = 1517 | formula = 1581 | 4.0% | 15% | pass | different fidelity, informative |
 
@@ -78,8 +78,8 @@ AUW loop: converged after 3 iteration(s) (tolerance 1%).
 | Prop efficiency | -10% | tw_ratio | 3.241 | -3.1% | yes |
 | Prop efficiency | -10% | throttle_hover | 0.4951 | +0.8% | yes |
 | Body drag C_D | -10% | V_min_power | 9.394 | +2.8% | yes |
-| Tube modulus E | -10% | delta_tip | 0.0001582 | +11.1% | yes |
-| Tube modulus E | -10% | f1_ratio | 1.356 | -5.1% | yes |
+| Tube modulus E | -10% | delta_tip | 0.0001581 | +11.1% | yes |
+| Tube modulus E | -10% | f1_ratio | 1.357 | -5.1% | yes |
 | Air density | -10% | t_hover | 1428 | -5.9% | **no** |
 | Air density | -10% | t_hover_gripper | 1079 | -4.8% | yes |
 | Air density | -10% | tw_ratio | 3.086 | -7.8% | yes |
@@ -87,7 +87,7 @@ AUW loop: converged after 3 iteration(s) (tolerance 1%).
 | Air density | -10% | V_min_power | 9.621 | +5.3% | yes |
 | All-up mass | +10% | t_hover | 1339 | -11.7% | **no** |
 | All-up mass | +10% | t_hover_gripper | 1028 | -9.3% | yes |
-| All-up mass | +10% | tw_ratio | 3.057 | -8.6% | yes |
+| All-up mass | +10% | tw_ratio | 3.058 | -8.6% | yes |
 | All-up mass | +10% | throttle_hover | 0.5149 | +4.9% | yes |
 | All-up mass | +10% | V_min_power | 9.586 | +4.9% | yes |
 | Prop efficiency | +10% | t_hover | 1659 | +9.3% | yes |
@@ -99,22 +99,22 @@ AUW loop: converged after 3 iteration(s) (tolerance 1%).
 | Tube modulus E | +10% | f1_ratio | 1.5 | +4.9% | yes |
 | Air density | +10% | t_hover | 1606 | +5.9% | yes |
 | Air density | +10% | t_hover_gripper | 1188 | +4.7% | yes |
-| Air density | +10% | tw_ratio | 3.594 | +7.4% | yes |
+| Air density | +10% | tw_ratio | 3.595 | +7.4% | yes |
 | Air density | +10% | throttle_hover | 0.4671 | -4.9% | yes |
 | Air density | +10% | V_min_power | 8.717 | -4.6% | yes |
 | Air density | hot day 35 C | t_hover | 1443 | -4.9% | **no** |
 | Air density | hot day 35 C | t_hover_gripper | 1089 | -4.0% | yes |
-| Air density | hot day 35 C | tw_ratio | 3.169 | -5.3% | yes |
-| Air density | hot day 35 C | throttle_hover | 0.51 | +3.9% | yes |
+| Air density | hot day 35 C | tw_ratio | 3.17 | -5.3% | yes |
+| Air density | hot day 35 C | throttle_hover | 0.5099 | +3.9% | yes |
 | Air density | hot day 35 C | V_min_power | 9.432 | +3.2% | yes |
 
 ## AUW convergence
 
 | Iteration | m_auw [kg] | change | prop / motor / battery |
 |---|---|---|---|
-| 1 | 1.8793 | +4.40% | tm_ms1302 / ss_v3508_kv580 / molicel_p45b_4s2p |
-| 2 | 1.6840 | -10.39% | tm_p13x4_4 / ss_v3508_kv580 / tattu_4s_5200_35c |
-| 3 | 1.6845 | +0.03% | tm_p13x4_4 / ss_v3508_kv580 / tattu_4s_5200_35c |
+| 1 | 1.8792 | +4.40% | tm_ms1302 / ss_v3508_kv580 / molicel_p45b_4s2p |
+| 2 | 1.6839 | -10.39% | tm_p13x4_4 / ss_v3508_kv580 / tattu_4s_5200_35c |
+| 3 | 1.6844 | +0.03% | tm_p13x4_4 / ss_v3508_kv580 / tattu_4s_5200_35c |
 
 ## Mass budget
 
@@ -179,18 +179,20 @@ AUW loop: converged after 3 iteration(s) (tolerance 1%).
 | FC 3.3 V regulator junction temperature | 85.1 C | <= 105 C | PASS | tlv75533pdrv chosen of 2 candidates |
 | FC OR-diode current vs rating | 0.35 A | <= 1 A | PASS |  |
 | Crystal effective load capacitance error | 0.05 - | <= 0.1 - | PASS |  |
-| FC (30.5 mm stack) fits the centre bay between the arm tubes | 35.9 mm | <= 39.82 mm | PASS | board edges face the arms (45 deg to the body axes) |
-| PDB outline fits the centre bay | 35.9 mm | <= 39.82 mm | PASS | greedy placement of the KiCad footprints |
+| FC (30.5 mm stack) fits the centre bay between the arm tubes | 35.9 mm | <= 39.88 mm | PASS | board edges face the arms (45 deg to the body axes) |
+| PDB outline fits the centre bay | 35.9 mm | <= 39.88 mm | PASS | greedy placement of the KiCad footprints |
 | PDB: parts that did not fit | 0 - | <= 0 - | PASS | all placed |
-| FC outline fits the centre bay | 35.9 mm | <= 39.82 mm | PASS | greedy placement of the KiCad footprints |
+| FC outline fits the centre bay | 35.9 mm | <= 39.88 mm | PASS | greedy placement of the KiCad footprints |
 | FC: parts that did not fit | 0 - | <= 0 - | PASS | all placed |
 | Battery trunk width (full current in one 2 oz pour, IPC-2221) vs PDB width | 27.37 mm | <= 34.9 mm | PASS | the top pour must stay this wide across the battery-input section |
 | ESC branch width (full current, one layer) vs ESC wire-pad length | 3.516 mm | <= 6 mm | PASS | SolderWirePad_1x01_SMD_3x6mm |
+| Stack spacer OD vs mounting-hole keep-out (courtyard) diameter | 5 mm | <= 6.9 mm | PASS | MountingHole_3.2mm_M3 |
+| Board stack fits between the plates (slack after the minimum gaps) | 3.85 mm | >= 0 mm | PASS | 2 boards, spacers 3.6 / 11.8 / 6.6 mm |
 | Custom boards vs the bought FC + power module they replace (|dm|) | 0.008359 kg | <= 0.01 kg | PASS | boards 18.6 g vs catalog 27.0 g |
 
 - Power / gripper board: 35.9 mm square, 58 parts, 8.8 g (laminate 3.8 g, copper 1.0 g, parts 4.0 g)
 - Flight controller: 35.9 mm square, 69 parts, 9.8 g (laminate 3.8 g, copper 1.0 g, parts 5.1 g)
-- PX4 battery parameters: BAT1_V_DIV = 6.6, BAT1_A_PER_V = 40, BAT1_N_CELLS = 4
+- PX4 parameters: BAT1_V_DIV = 6.6, BAT1_A_PER_V = 40, BAT1_N_CELLS = 4, SENS_BOARD_ROT = 1
 - KiCad kestrel_pdb: ERC 0 errors / 0 warnings, DRC 0 errors / 23 warnings, schematic parity clean, 63 connections still to route
   - DRC: silk_overlap: 1x Silkscreen overlap; silk_over_copper: 22x Silkscreen clipped by solder mask
 - KiCad kestrel_fc: ERC 1 errors / 0 warnings, DRC 0 errors / 2 warnings, schematic parity clean, 137 connections still to route
