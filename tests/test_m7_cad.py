@@ -156,9 +156,9 @@ def test_socket_setback_clears_members_20_deg():
     assert [x["s0"] for x in s0] == pytest.approx([0.0, 0.0], abs=1e-12)
     assert [x["s1"] for x in s0] == pytest.approx([sb + 0.015] * 2, rel=1e-9)
     assert T["clashes"] == [] and member_clashes(np.array(rec["nodes"]), np.array(rec["members"]),
-                                                 [0.0025, 0.0025], np.array(T["trim"])) == []
+                                                 rec["sections"], np.array(T["trim"])) == []
     # the same rods cut on the core (no setback) run into each other out to 14.2 mm
-    assert len(member_clashes(np.array(rec["nodes"]), np.array(rec["members"]), [0.0025, 0.0025],
+    assert len(member_clashes(np.array(rec["nodes"]), np.array(rec["members"]), rec["sections"],
                               np.full((2, 2), S_CORE))) == 1
 
 
@@ -193,13 +193,35 @@ def test_member_clash_two_rods_20_deg():
     nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(th), 0.1 * math.sin(th), 0.0]])
     members = np.array([[0, 1], [0, 2]])
     trim = np.full((2, 2), 0.0027276)
-    c = member_clashes(nodes, members, [0.0025, 0.0025], trim)
+    rods = [{"kind": "rod", "deep": 0.005, "thin": 0.005}] * 2
+    c = member_clashes(nodes, members, rods, trim)
     assert len(c) == 1 and c[0]["node"] == 0 and c[0]["angle_deg"] == pytest.approx(20.0)
     step = (0.05 - 0.0027276) / 199
     assert c[0]["s_clear"] == pytest.approx(0.014178, abs=step + 1e-4)
     # at 90 deg the trimmed rods (2.73 mm from the centre, 2.5 mm radius) stay apart
     nodes[2] = [0.0, 0.1, 0.0]
-    assert member_clashes(nodes, members, [0.0025, 0.0025], trim) == []
+    assert member_clashes(nodes, members, rods, trim) == []
+
+
+def test_member_clash_flat_strips_use_their_section():
+    """Two 15 x 3 mm strips on edge (deep side vertical), 20 deg apart in the horizontal plane.  In plane they
+    are 3 mm wide: from the node centre they overlap out to 1.5 (1 + cos 20) / sin 20 = 8.507 mm.  M4's
+    setback with 1 mm cheeks, (1.5 + 1 + 1.5 + 1) / sin 20 = 14.619 mm, clears them, although the bounding
+    cylinders (7.5 mm radius) would still overlap there."""
+    from kestrel.m4_structure.truss import pair_setback
+
+    th = math.radians(20.0)
+    nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(th), 0.1 * math.sin(th), 0.0]])
+    members = np.array([[0, 1], [0, 2]])
+    strips = [{"kind": "strip", "deep": 0.015, "thin": 0.003}] * 2
+    c = member_clashes(nodes, members, strips, np.zeros((2, 2)))
+    assert len(c) == 1 and c[0]["s_clear"] == pytest.approx(0.008507, abs=0.05 / 199 + 1e-4)
+    sb = pair_setback(0.0025, 0.0025, math.cos(th))
+    assert sb == pytest.approx(0.014619, rel=1e-4)
+    trim = np.array([[sb, 0.0], [sb, 0.0]])
+    assert member_clashes(nodes, members, strips, trim) == []
+    rods = [{"kind": "rod", "deep": 0.015, "thin": 0.015}] * 2          # the bounding cylinders
+    assert len(member_clashes(nodes, members, rods, trim)) == 1
 
 
 def test_gusset_cheeks_match_m4_volume(ctx):

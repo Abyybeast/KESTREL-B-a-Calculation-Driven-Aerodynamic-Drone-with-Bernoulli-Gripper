@@ -3,16 +3,20 @@
 
 Runs in KiCad's own Python (needs ``pcbnew``) and has no project imports, like kicad_board.py.
 
-    /usr/bin/python3 scripts/kicad_route.py export <board.kicad_pcb> <out.dsn>
+    /usr/bin/python3 scripts/kicad_route.py export <board.kicad_pcb> <out.dsn> [<keep>]
         Writes the DSN and prints one JSON line: per net class its track width and the largest
         pad it has to enter (min side of each pad, mm) - the input of pcb_route.pour_only_classes.
         The layer-change links of the pour-only nets (kicad_board.py) are left out of the DSN, so
-        the router has the whole board for the signal nets.
-    /usr/bin/python3 scripts/kicad_route.py import <board.kicad_pcb> <in.ses> [<layout.json>]
-        Replaces the board's unlocked tracks with the session's wires and vias, refills the zones,
-        places the pour-only links again from the layout spec in the copper the routing left free
-        (add_pour_links), stitches pour islands to their net's main copper (stitch_islands), saves
-        the board and prints one JSON line: tracks, vias, track length, pour links, stitching vias,
+        the router has the whole board for the signal nets, except those of the pads in <keep>
+        (comma-separated REF.PAD), which go in as fixed copper.  So are the outer-layer pours of a
+        net that also has an inner-layer plane (the FC ground): the router then fans each of its
+        pads out to that plane, as it does for a net poured on an inner layer only (+3V3).
+    /usr/bin/python3 scripts/kicad_route.py import <board.kicad_pcb> <in.ses> [<layout.json> [<keep>]]
+        Takes the same links away (all but <keep>), replaces the board's unlocked tracks with the
+        session's wires and vias, refills the zones, places the other links again from the layout
+        spec in the copper the routing left free (add_pour_links), stitches pour islands to their
+        net's main copper (stitch_islands), saves the board and prints one JSON line: tracks, vias,
+        track length, pour links (with the pads whose link no longer fits), stitching vias,
         unrouted connections.
 
 Also imported by kicad_board.py for the layer-change vias of the pour-only nets (add_pour_links):
@@ -59,32 +63,70 @@ def _netclass_pads(board):
     return out
 
 
-def _strip_pour_only(board, netclasses):
-    """Remove every track and via of the pour-only nets (pcb_route.pour_only_classes of
-    ``netclasses``, the _netclass_pads report) from the board in memory; returns how many.  Before
+def _strip_pour_only(board, netclasses, keep=()):
+    """Remove the tracks and vias of the pour-only nets (pcb_route.pour_only_classes of
+    ``netclasses``, the _netclass_pads report) from the board in memory, except the links of the pads
+    in ``keep`` ("REF.PAD"): a stub that starts at such a pad's centre and the via at its end.  Before
     routing the only copper these nets have besides pads and zones is the layer-change links
-    kicad_board.py placed, so this takes exactly those away."""
+    kicad_board.py placed, so this takes exactly those away.  Returns (removed, vias kept)."""
     nets = {board.FindNet(n).GetNetCode() for c in pcb_route.pour_only_classes(netclasses)
             for n in netclasses[c]["nets"]}
-    gone = [t for t in board.GetTracks() if t.GetNetCode() in nets]
+    centres = {(pad.GetNetCode(), pad.GetPosition().x, pad.GetPosition().y)
+               for fp in board.GetFootprints() for pad in fp.Pads()
+               if f"{fp.GetReference()}.{pad.GetNumber()}" in set(keep) and pad.GetNetCode() in nets}
+    items = [t for t in board.GetTracks() if t.GetNetCode() in nets]
+    stubs = {id(t) for t in items if t.GetClass() == "PCB_TRACK"
+             and (t.GetNetCode(), t.GetStart().x, t.GetStart().y) in centres}
+    ends = {(t.GetNetCode(), t.GetEnd().x, t.GetEnd().y) for t in items if id(t) in stubs}
+    vias = {id(t) for t in items if t.GetClass() == "PCB_VIA"
+            and (t.GetNetCode(), t.GetPosition().x, t.GetPosition().y) in ends}
+    gone = [t for t in items if id(t) not in stubs | vias]
     for t in gone:
         # Delete, not Remove: Remove hands the item to its Python wrapper, and collecting that wrapper
         # later leaves pcbnew returning untyped objects (GetTracks, GetDesignSettings) in KiCad 9
         board.Delete(t)
     board.BuildConnectivity()       # ratsnest without the removed items
-    return len(gone)
+    return len(gone), len(vias)
 
 
-def export(pcb_path, dsn_path):
+def _keep(arg):
+    return [k for k in (arg or "").split(",") if k]
+
+
+def _outer_pours_out(board):
+    """Delete, in memory, the outer-layer zones of every net that also has a zone on an inner layer;
+    returns {net: [layers]}.  In the DSN every zone is a plane the router counts as solid copper: a
+    pad inside its net's outer pour looks connected, so the router never takes it to the inner plane
+    and routes other nets across the pour, which, filled around those routes, leaves the pad on an
+    island of its own (seven ground pads of the FC in the first routed build).  Without the outer
+    pours each pad gets its own connection to the inner plane, like the pads of a net poured on an
+    inner layer only; the outer pours stay in the .kicad_pcb and are refilled after the import."""
+    zones = [z for z in board.Zones() if not z.GetIsRuleArea()]
+    inner = {z.GetNetCode() for z in zones
+             if any(not pcbnew.IsExternalCopperLayer(ly) for ly in z.GetLayerSet().CuStack())}
+    gone = [z for z in zones if z.GetNetCode() in inner
+            and all(pcbnew.IsExternalCopperLayer(ly) for ly in z.GetLayerSet().CuStack())]
+    out = {}
+    for z in gone:
+        out.setdefault(z.GetNetname(), []).extend(board.GetLayerName(ly) for ly in z.GetLayerSet().CuStack())
+        board.Delete(z)             # Delete, not Remove: see _strip_pour_only
+    board.BuildConnectivity()
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def export(pcb_path, dsn_path, keep=""):
     board = pcbnew.LoadBoard(pcb_path)
     # the pour-only links are placed again after the import, in the space the signal routes leave:
     # as fixed items in the DSN they would take corridors the router needs (a link via of the TVS
-    # ground on the PDB closed the one F.Cu path of the buck switch node)
+    # ground on the PDB closed the one F.Cu path of the buck switch node).  Only the links of the
+    # pads in ``keep`` (boxed in by the routes of an earlier attempt, build_pcb.route) stay.
     classes = _netclass_pads(board)
-    stripped = _strip_pour_only(board, classes)
+    stripped, kept = _strip_pour_only(board, classes, _keep(keep))
+    pours_out = _outer_pours_out(board)
     if not pcbnew.ExportSpecctraDSN(board, dsn_path):
         raise SystemExit(f"ExportSpecctraDSN failed for {pcb_path}")
-    print(json.dumps({"dsn": dsn_path, "netclasses": classes, "pour_only_items_left_out": stripped}))
+    print(json.dumps({"dsn": dsn_path, "netclasses": classes, "pour_only_items_left_out": stripped,
+                      "pour_only_vias_kept": kept, "outer_pours_left_out": pours_out}))
 
 
 # ------------------------------------------------------------------------------ via sites
@@ -255,18 +297,19 @@ def add_pour_links(board, links, via_d_mm, via_drill_mm, reach_mm, step_mm):
     nearest lattice sites (pcb_route.site_offsets) that keep every board rule (Copper.via_ok /
     track_ok).  Vias and stubs are locked (fixed items for any later edit or router).  Called by
     kicad_board.py on the placed board and again by import_ses on the routed one.  Needs filled
-    zones; returns {"placed": n, "missing": [...]}.
+    zones; returns {"placed": n, "missing": [reason per pad], "missing_pads": ["REF.PAD", ...]}.
     """
     cu, fills = Copper(board), _fills(board)
     d, drill = pcbnew.FromMM(via_d_mm), pcbnew.FromMM(via_drill_mm)
     offsets = [(pcbnew.FromMM(x), pcbnew.FromMM(y)) for x, y in pcb_route.site_offsets(reach_mm, step_mm)]
-    placed, missing = 0, []
+    placed, missing, missing_pads = 0, [], []
     for lk in sorted(links, key=lambda k: (-k["current"], k["ref"], k["pad"])):
         layer, to = board.GetLayerID(lk["layer"]), board.GetLayerID(lk["to"])
         fp = board.FindFootprintByReference(lk["ref"])
         pad = next((p for p in fp.Pads() if p.GetNumber() == lk["pad"] and p.IsOnLayer(layer)), None) if fp else None
         if pad is None:
             missing.append(f"{lk['ref']}.{lk['pad']}: pad not found on {lk['layer']}")
+            missing_pads.append(f"{lk['ref']}.{lk['pad']}")
             continue
         net, c, w = pad.GetNetCode(), pad.GetPosition(), pcbnew.FromMM(lk["stub_w"])
         pour = fills.get((net, to), [])
@@ -289,7 +332,8 @@ def add_pour_links(board, links, via_d_mm, via_drill_mm, reach_mm, step_mm):
         if len(got) < lk["vias"]:
             missing.append(f"{lk['ref']}.{lk['pad']} ({pad.GetNetname()}): {len(got)} of {lk['vias']} vias to "
                            f"{lk['to']} fit within {reach_mm:g} mm")
-    return {"placed": placed, "missing": missing}
+            missing_pads.append(f"{lk['ref']}.{lk['pad']}")
+    return {"placed": placed, "missing": missing, "missing_pads": missing_pads}
 
 
 # ------------------------------------------------------------------------------ pour islands
@@ -345,46 +389,53 @@ def _components(board, net, layers):
                 parent[find(oa)] = find(ob)
     groups = {}
     for i, (kind, obj) in enumerate(owners):
-        g = groups.setdefault(find(i), {"pads": 0, "islands": [], "items": 0})
+        g = groups.setdefault(find(i), {"pads": 0, "pad_objs": [], "islands": [], "items": 0})
         g["items"] += 1
         if kind == "pad":
             g["pads"] += 1
+            g["pad_objs"].append(obj)
         elif kind == "island":
             g["islands"].append(obj)
     return list(groups.values())
 
 
-def stitch_islands(board, path, step_mm, rounds=4):
+def stitch_islands(board, path, step_mm, reach_mm, rounds=4):
     """Join every fill island of a net poured on two or more copper layers (the FC ground on F.Cu,
-    In1.Cu and B.Cu) to the net's main copper (the group with the most pads) with a via of the net's
-    class.  Sites come from a lattice over each island (pcb_route.grid_sites, nearest the island's
-    centre first); a site is taken where the via lands in the island and in main-group copper on
-    another layer and keeps every board rule (Copper.via_ok).  Zones are refilled after each round
-    and the groups recomputed, until all are joined or a round adds nothing.  Returns per net the
-    vias added and the groups still apart."""
+    In1.Cu and B.Cu), and every pad cut off with it, to the net's main copper (the group with the
+    most pads) with a via of the net's class.  First choice, a via inside the island: sites from a
+    lattice over it (pcb_route.grid_sites, nearest the island's centre first), taken where the via
+    lands in the island and in main-group copper on another layer and keeps every board rule
+    (Copper.via_ok).  An island too small or too crowded for that (a pad's own patch of pour fenced
+    in by tracks) gets a fan-out instead, as the pour-only links do: a via at the nearest lattice
+    site around one of its pads (pcb_route.site_offsets, within ``reach_mm``) that lands in
+    main-group copper on another layer, with a stub of the net's class track width from the pad
+    centre (Copper.via_ok / track_ok).  Zones are refilled after each round and the groups
+    recomputed, until all are joined or a round adds nothing.  Returns per net the vias added (fan-outs
+    among them) and the groups still apart."""
     layers = list(board.GetEnabledLayers().CuStack())
     poured = {}
     for z in board.Zones():
         if not z.GetIsRuleArea():
             poured.setdefault(z.GetNetCode(), set()).update(z.GetLayerSet().CuStack())
     ns = board.GetDesignSettings().m_NetSettings
+    offsets = [(pcbnew.FromMM(x), pcbnew.FromMM(y)) for x, y in pcb_route.site_offsets(reach_mm, step_mm)]
     out = {}
     for net in sorted(n for n, ls in poured.items() if len(ls) >= 2):
         name = board.FindNet(net).GetNetname()
         nc = ns.GetEffectiveNetClass(name)
-        d, drill = nc.GetViaDiameter(), nc.GetViaDrill()
-        added, left = 0, []
+        d, drill, w = nc.GetViaDiameter(), nc.GetViaDrill(), nc.GetTrackWidth()
+        added, fanouts, left = 0, 0, []
         for _ in range(rounds):
             groups = _components(board, net, layers)
             main = max(groups, key=lambda g: (g["pads"], g["items"]))
-            rest = [g for g in groups if g is not main and g["islands"]]
             left = [g for g in groups if g is not main and (g["pads"] or g["islands"])]
-            if not rest:
+            if not left:
                 break
             cu, n0 = Copper(board), added
-            for g in rest:
-                if _stitch_group(cu, g, main, net, d, drill, step_mm):
-                    added += 1
+            for g in left:
+                how = _stitch_group(cu, g, main, net, d, drill, w, step_mm, offsets)
+                added += how is not None
+                fanouts += how == "fanout"
             refill(board, path)
             if added == n0:
                 break
@@ -392,26 +443,41 @@ def stitch_islands(board, path, step_mm, rounds=4):
             groups = _components(board, net, layers)
             main = max(groups, key=lambda g: (g["pads"], g["items"]))
             left = [g for g in groups if g is not main and (g["pads"] or g["islands"])]
-        out[name] = {"vias": added, "groups_apart": len(left),
+        out[name] = {"vias": added, "fanouts": fanouts, "groups_apart": len(left),
                      "via_mm": [round(pcbnew.ToMM(d), 3), round(pcbnew.ToMM(drill), 3)]}
     return out
 
 
-def _stitch_group(cu, group, main, net, d, drill, step_mm):
-    """One via that joins ``group`` to ``main``; True if placed."""
+def _stitch_group(cu, group, main, net, d, drill, w, step_mm, offsets):
+    """One via that joins ``group`` to ``main``: "via" (inside an island), "fanout" (stub + via from
+    one of its pads) or None if neither fits."""
     step = pcbnew.FromMM(step_mm)
+    mains = [(ly, p, p.BBox()) for ly, p in main["islands"]]
+
+    def in_main(pos, not_layer):
+        return any(ly != not_layer and bb.Contains(pos) and p.Contains(pos) for ly, p, bb in mains)
     for ly, poly in sorted(group["islands"], key=lambda i: -i[1].Area()):
         bb = poly.BBox()
         for x, y in pcb_route.grid_sites(bb.GetX(), bb.GetY(), bb.GetRight(), bb.GetBottom(), step):
             pos = pcbnew.VECTOR2I(int(round(x)), int(round(y)))
-            if not poly.Contains(pos):
-                continue
-            if not any(ly2 != ly and p2.Contains(pos) for ly2, p2 in main["islands"]):
+            if not poly.Contains(pos) or not in_main(pos, ly):
                 continue
             if cu.via_ok(pos, d, drill, net):
                 cu.add_via(pos, d, drill, net, False)
-                return True
-    return False
+                return "via"
+    pads = sorted(group["pad_objs"], key=lambda p: (p.GetParentFootprint().GetReference(), p.GetNumber()))
+    for pad in pads:
+        c = pad.GetPosition()
+        for ly in cu.layers:
+            if not (pad.IsOnLayer(ly) and pad.FlashLayer(ly)):
+                continue
+            for dx, dy in offsets:
+                pos = pcbnew.VECTOR2I(c.x + dx, c.y + dy)
+                if in_main(pos, ly) and cu.via_ok(pos, d, drill, net) and cu.track_ok(c, pos, w, ly, net):
+                    cu.add_track(c, pos, w, ly, net, False)
+                    cu.add_via(pos, d, drill, net, False)
+                    return "fanout"
+    return None
 
 
 def _restore_via_drills(board, ses_text):
@@ -432,34 +498,41 @@ def _restore_via_drills(board, ses_text):
     return changed
 
 
-def import_ses(pcb_path, ses_path, spec_path=None):
+def import_ses(pcb_path, ses_path, spec_path=None, keep=""):
     board = pcbnew.LoadBoard(pcb_path)
     # the pre-routing pour-only links are locked, so the import would keep them under the new wires
-    # (export left them out of the DSN): take them away first and place them again below
-    _strip_pour_only(board, _netclass_pads(board))
+    # (export left them out of the DSN): take them away first, as export did, and place them again
+    # below; the links of the ``keep`` pads were in the DSN as fixed copper and stay
+    keep = _keep(keep)
+    _, kept = _strip_pour_only(board, _netclass_pads(board), keep)
     if not pcbnew.ImportSpecctraSES(board, ses_path):
         raise SystemExit(f"ImportSpecctraSES failed for {ses_path}")
     with open(ses_path) as fh:
         drills_fixed = _restore_via_drills(board, fh.read())
     refill(board, pcb_path)
     spec = json.load(open(spec_path)) if spec_path else {}
-    links = {"placed": 0, "missing": []}
-    if spec.get("pour_links"):
+    links = {"placed": 0, "missing": [], "missing_pads": []}
+    todo = [lk for lk in spec.get("pour_links", []) if f"{lk['ref']}.{lk['pad']}" not in keep]
+    if todo:
         lv = spec["link_via"]
-        links = add_pour_links(board, spec["pour_links"], lv["d"], lv["drill"], lv["reach"], lv["step"])
+        links = add_pour_links(board, todo, lv["d"], lv["drill"], lv["reach"], lv["step"])
         refill(board, pcb_path)
     before = board.GetConnectivity().GetUnconnectedCount(False)
     # the router sees a pour as one plane; filled around its tracks a pour falls into islands, which
     # stitching vias join to the net's main copper on another layer (search lattice: the fab minimum
-    # track width, the finest feature the board has)
-    stitch = stitch_islands(board, pcb_path, pcbnew.ToMM(board.GetDesignSettings().m_TrackMinWidth))
+    # track width, the finest feature the board has; fan-out reach: the pour-only links' reach from
+    # the layout spec, else a quarter of the board side as there)
+    bb = board.GetBoardEdgesBoundingBox()
+    reach = spec.get("link_via", {}).get("reach", pcbnew.ToMM(max(bb.GetWidth(), bb.GetHeight())) / 4)
+    stitch = stitch_islands(board, pcb_path, pcbnew.ToMM(board.GetDesignSettings().m_TrackMinWidth), reach)
     pcbnew.SaveBoard(pcb_path, board)
     tracks = [t for t in board.GetTracks() if t.GetClass() == "PCB_TRACK"]
     vias = [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA"]
     print(json.dumps({"tracks": len(tracks), "vias": len(vias),
                       "track_length_mm": round(sum(pcbnew.ToMM(t.GetLength()) for t in tracks), 2),
-                      "pour_links": {"pads": len(spec.get("pour_links", [])), "vias": links["placed"],
-                                     "missing": links["missing"]},
+                      "pour_links": {"pads": len(spec.get("pour_links", [])), "vias": links["placed"] + kept,
+                                     "before_routing": keep, "missing": links["missing"],
+                                     "missing_pads": links["missing_pads"]},
                       "unrouted_before_stitching": before, "stitching": stitch,
                       "unrouted_connections": board.GetConnectivity().GetUnconnectedCount(False),
                       "via_drills_restored": drills_fixed}))

@@ -125,7 +125,6 @@
   "unconnected-(U1-PB13-Pad52)",
   "unconnected-(U1-PB14-Pad53)",
   "unconnected-(U1-PB15-Pad54)",
-  "unconnected-(U1-PB2-Pad36)",
   "unconnected-(U1-PB3-Pad89)",
   "unconnected-(U1-PB4-Pad90)",
   "unconnected-(U1-PB5-Pad91)",
@@ -145,6 +144,7 @@
   "unconnected-(U1-PD9-Pad56)",
   "unconnected-(U1-PE0-Pad97)",
   "unconnected-(U1-PE1-Pad98)",
+  "unconnected-(U1-PE3-Pad2)",
   "unconnected-(U1-PE6-Pad5)",
   "unconnected-(U2-INT2-Pad1)",
   "unconnected-(U2-INT4-Pad13)",
@@ -247,6 +247,13 @@
   }
  ],
  "zone_notes": [],
+ "pour_links": [],
+ "link_via": {
+  "d": 0.6,
+  "drill": 0.3,
+  "reach": 8.975,
+  "step": 0.127
+ },
  "footprints": [
   {
    "ref": "U1",
@@ -281,7 +288,7 @@
     "12": "/HSE_IN",
     "13": "/HSE_OUT",
     "1": "/IMU_CS_ACC",
-    "2": "/IMU_CS_GYRO",
+    "36": "/IMU_CS_GYRO",
     "3": "/IMU_INT_ACC",
     "4": "/IMU_INT_GYRO",
     "30": "/IMU_MISO",
@@ -334,7 +341,6 @@
     "77": "unconnected-(U1-PA15-Pad77)",
     "34": "unconnected-(U1-PB0-Pad34)",
     "35": "unconnected-(U1-PB1-Pad35)",
-    "36": "unconnected-(U1-PB2-Pad36)",
     "89": "unconnected-(U1-PB3-Pad89)",
     "90": "unconnected-(U1-PB4-Pad90)",
     "91": "unconnected-(U1-PB5-Pad91)",
@@ -358,6 +364,7 @@
     "62": "unconnected-(U1-PD15-Pad62)",
     "97": "unconnected-(U1-PE0-Pad97)",
     "98": "unconnected-(U1-PE1-Pad98)",
+    "2": "unconnected-(U1-PE3-Pad2)",
     "5": "unconnected-(U1-PE6-Pad5)"
    },
    "expect": {

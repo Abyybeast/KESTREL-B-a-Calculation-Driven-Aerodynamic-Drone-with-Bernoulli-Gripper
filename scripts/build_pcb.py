@@ -68,15 +68,51 @@ def _java() -> tuple[str | None, str]:
 
 
 def route(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: int) -> dict:
-    """DSN export -> Freerouting -> SES import + zone refill. Writes <out>/route/<name>.dsn/.ses and
-    the tail of the Freerouting log; returns the routing report."""
+    """Route the placed board (route_once) and place the pour-only links where the routes left room.
+
+    A pad whose link no longer fits after routing (the routes box it in) keeps its pre-routing link
+    from kicad_board.py as fixed copper, and the board is routed again from its placed state.  The set
+    of such pads only grows and is finite, so this ends after at most one attempt per link pad; a
+    board without pour-only links is routed once.  Returns the report of the last attempt, with every
+    attempt listed under "attempts"."""
     pcb = out / f"{name}.kicad_pcb"
     rdir = out / "route"
     rdir.mkdir(exist_ok=True)
+    placed = rdir / f"{name}.placed.kicad_pcb"        # the board as kicad_board.py left it
+    shutil.copy(pcb, placed)
+    keep: list[str] = []
+    attempts = []
+    try:
+        while True:
+            rep = route_once(name, out, java, jar, passes, timeout_s, keep)
+            pl = rep.get("board", {}).get("pour_links", {})
+            attempts.append({"links_before_routing": list(keep), "freerouting": rep["freerouting"],
+                             "unrouted": rep.get("board", {}).get("unrouted_connections"),
+                             "links_missing": pl.get("missing_pads", [])})
+            new = [k for k in pl.get("missing_pads", []) if k not in keep]
+            if "board" not in rep or not new:
+                break
+            keep += new
+            shutil.copy(placed, pcb)
+    finally:
+        placed.unlink(missing_ok=True)
+    rep["attempts"] = attempts
+    return rep
+
+
+def route_once(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: int,
+               keep: list[str]) -> dict:
+    """DSN export -> Freerouting -> SES import + zone refill + pour-only links + stitching. ``keep``:
+    pads ("REF.PAD") whose pre-routing pour-only link goes into the DSN as fixed copper (the other
+    links are placed after the import). Writes <out>/route/<name>.dsn/.ses and the Freerouting log;
+    returns the routing report."""
+    pcb = out / f"{name}.kicad_pcb"
+    rdir = out / "route"
     dsn, ses = rdir / f"{name}.dsn", rdir / f"{name}.ses"
     for f in (dsn, ses):
         f.unlink(missing_ok=True)
-    r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "export", str(pcb), str(dsn)])
+    r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "export", str(pcb), str(dsn),
+                 ",".join(keep)])
     classes = json.loads(r.stdout.strip().splitlines()[-1])["netclasses"]
     pour_only = pcb_route.pour_only_classes(classes)
     # the .kicad_pro next to the DSN carries KiCad's own rules (hole clearance, edge, min track)
@@ -101,7 +137,7 @@ def route(name: str, out: Path, java: str, jar: Path, passes: int, timeout_s: in
         return rep
     # the layout spec carries the pour-only links, placed again after the import (kicad_route.py)
     r = kb._run([kb.KICAD_PYTHON, str(Path(__file__).with_name("kicad_route.py")), "import", str(pcb), str(ses),
-                 str(out / f"{name}.layout.json")])
+                 str(out / f"{name}.layout.json"), ",".join(keep)])
     rep["board"] = json.loads(r.stdout.strip().splitlines()[-1])
     return rep
 
@@ -197,6 +233,9 @@ def main(argv=None) -> int:
                 if pl.get("pads"):
                     print(f"[{key}] pour-only nets after routing: {pl['vias']} layer-change vias from {pl['pads']} "
                           "pads, placed in the copper the routes left free"
+                          + (f" (fixed before routing, boxed in by the routes otherwise: "
+                             f"{', '.join(pl['before_routing'])}; {len(rr['attempts'])} routing attempts)"
+                             if pl.get("before_routing") else "")
                           + (f"; missing: {'; '.join(pl['missing'])}" if pl["missing"] else ""))
                 for net, sv in rr["board"].get("stitching", {}).items():
                     print(f"[{key}] {net} pour islands: {sv['vias']} stitching vias "

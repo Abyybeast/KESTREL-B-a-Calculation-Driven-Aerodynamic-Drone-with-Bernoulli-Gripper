@@ -191,8 +191,8 @@ def truss_cad(tr: dict) -> dict:
             raise ValueError(f"truss member {i} ({lengths[i] * 1e3:.1f} mm) is shorter than its two set-back "
                              f"ends ({trim[i, 0] * 1e3:.1f} + {trim[i, 1] * 1e3:.1f} mm)")
 
-    # members as cylinders of their bounding radius from the set-back ends: none should touch another
-    clashes = member_clashes(nodes, members, [s["deep"] / 2.0 for s in secs], trim)
+    # the drawn member prisms from the set-back ends: none should run into another
+    clashes = member_clashes(nodes, members, secs, trim)
     for c in clashes:
         notes.append(f"node {c['node']}: members {c['members'][0]} and {c['members'][1]} ({c['angle_deg']:.0f} deg "
                      f"apart) overlap up to {c['s_clear'] * 1e3:.1f} mm from the node centre "
@@ -222,52 +222,86 @@ def truss_cad(tr: dict) -> dict:
     }
 
 
-def _clash_extent(c, da, ta, ha, ra, db, tb, hb, rb, n_s: int, n_phi: int) -> float | None:
-    """Farthest station s on member a (from the node centre c) whose cross-section circle of radius ra has a
-    point inside the cylinder of member b (radius rb, from tb to hb along db); None if there is none."""
-    ref = np.array([0.0, 0.0, 1.0]) if abs(da[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
-    u = np.cross(ref, da)
-    u /= np.linalg.norm(u)
-    v = np.cross(da, u)
+def section_outline(kind: str, deep: float, thin: float, xc: float, n: int = 24) -> np.ndarray:
+    """Points on the outline of a member section in (deep direction, thin direction) coordinates: rod circle
+    of radius deep/2, strip rectangle deep x thin, NACA 00xx airfoil (leading edge at +deep, axis at xc of
+    the chord), as drawn by both CAD paths."""
+    if kind == "rod":
+        phi = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
+        return deep / 2.0 * np.column_stack([np.cos(phi), np.sin(phi)])
+    if kind == "strip":
+        t = np.linspace(-1.0, 1.0, max(n // 4, 2) + 1)[:-1]
+        hd, ht = deep / 2.0, thin / 2.0
+        one = np.ones_like(t)
+        return np.vstack([np.column_stack([hd * t, -ht * one]), np.column_stack([hd * one, ht * t]),
+                          np.column_stack([-hd * t, ht * one]), np.column_stack([-hd * one, -ht * t])])
+    if kind == "airfoil":
+        loop = naca00_loop(deep, thin / deep, max(n // 2, 8))
+        return np.column_stack([xc * deep - loop[:, 0], loop[:, 1]])
+    raise ValueError(kind)
+
+
+def _inside_section(kind: str, deep: float, thin: float, xc: float, yd, ye, eps: float):
+    """True where (yd, ye) lies inside the section by more than eps (same section as section_outline)."""
+    if kind == "rod":
+        return yd * yd + ye * ye < (deep / 2.0 - eps) ** 2
+    if kind == "strip":
+        return (np.abs(yd) < deep / 2.0 - eps) & (np.abs(ye) < thin / 2.0 - eps)
+    x = (xc * deep - yd) / deep                       # chord fraction from the leading edge
+    inside = (x > 0.0) & (x < 1.0)
+    return inside & (np.abs(ye) < deep * naca00_half_thickness(np.clip(x, 0.0, 1.0), thin / deep) - eps)
+
+
+def _clash_extent(ua, ta, ha, sa, ub, tb, hb, sb, xc, n_s: int, n_phi: int, eps: float) -> float | None:
+    """Farthest station s on member a (from the shared node) whose section outline has a point inside the
+    prism of member b (its section, from tb to hb along ub); None if there is none.  s* = (kind, deep, thin)."""
+    from kestrel.m3_aero.truss_aero import deep_direction
+
+    da, db = deep_direction(ua), deep_direction(ub)
+    ea, eb = np.cross(ua, da), np.cross(ub, db)
+    o = section_outline(*sa, xc, n_phi)
     s = np.linspace(ta, ha, n_s)
-    phi = np.linspace(0.0, 2.0 * np.pi, n_phi, endpoint=False)
-    q = (s[:, None, None] * da + ra * (np.cos(phi)[None, :, None] * u + np.sin(phi)[None, :, None] * v))
-    ax = q @ db
-    rad = np.linalg.norm(q - ax[..., None] * db, axis=-1)
-    hit = ((ax >= tb) & (ax <= hb) & (rad < rb)).any(axis=1)
+    q = s[:, None, None] * ua + o[None, :, 0, None] * da + o[None, :, 1, None] * ea
+    ax = q @ ub
+    hit = (ax > tb + eps) & (ax < hb - eps) & _inside_section(*sb, xc, q @ db, q @ eb, eps)
+    hit = hit.any(axis=1)
     return float(s[hit].max()) if hit.any() else None
 
 
-def member_clashes(nodes: np.ndarray, members: np.ndarray, radius: list[float], trim: np.ndarray,
-                   n_s: int = 200, n_phi: int = 24) -> list[dict]:
+def member_clashes(nodes: np.ndarray, members: np.ndarray, sections: list[dict], trim: np.ndarray,
+                   xc: float | None = None, n_s: int = 200, n_phi: int = 48, eps: float = 1e-7) -> list[dict]:
     """Members that run into each other next to a shared node.
 
-    Each member is a cylinder of its bounding radius (rod: d/2; strip, airfoil: deep/2) from its trimmed end
-    to mid-length.  Two members clash where a cross-section circle of one has a point inside the other;
-    s_clear is the farthest such station from the node centre (two rods of radius r_a, r_b at an angle theta
-    in one plane: s_clear = (r_b + r_a cos theta) / sin theta).  M4 sets member ends back by
-    (R_a + R_b) / sin theta (kestrel.m4_structure.truss.pair_setback), with R >= the member radius, so a
-    sized truss should give none; one that remains is reported, not resolved.
+    Each member is the prism the CAD draws (rod circle, strip rectangle, NACA airfoil; deep side along
+    kestrel.m3_aero.truss_aero.deep_direction) from its trimmed end to mid-length.  Two members clash where
+    a point of one's section outline lies inside the other (eps: touching does not count); s_clear is the
+    farthest such station from the node centre.  Hand case: two rods of radius r_a, r_b at theta in one
+    plane give s_clear = (r_b + r_a cos theta) / sin theta.  M4 sets member ends back by
+    (h_a + h_b) / sin theta with the in-plane half-widths h of the padded sections
+    (kestrel.m4_structure.truss.pair_setback), a bound on this test, so a sized truss should give none;
+    one that remains is reported, not resolved.
     """
+    xc = float(DERIVED_RATIOS["naca_axis_x_frac"][0] if xc is None else xc)
+    sec = [(str(s["kind"]), float(s["deep"]), float(s["thin"])) for s in sections]
     out = []
     ends: dict[int, list[tuple[int, int]]] = {}
     for i, (a, b) in enumerate(members):
         ends.setdefault(int(a), []).append((i, 0))
         ends.setdefault(int(b), []).append((i, 1))
     for n, inc in ends.items():
-        c = nodes[n]
+        c = np.asarray(nodes[n], float)
         rays = []
         for i, end in inc:
-            other = nodes[members[i][1 - end]]
+            other = np.asarray(nodes[members[i][1 - end]], float)
             L = float(np.linalg.norm(other - c))
-            rays.append((i, (other - c) / L, float(trim[i, end]), 0.5 * L))
-        for k, (i, di, ti, hi) in enumerate(rays):
-            for j, dj, tj, hj in rays[k + 1:]:
-                e = [x for x in (_clash_extent(c, di, ti, hi, radius[i], dj, tj, hj, radius[j], n_s, n_phi),
-                                 _clash_extent(c, dj, tj, hj, radius[j], di, ti, hi, radius[i], n_s, n_phi))
+            rays.append((i, (other - c) / L, float(trim[i][end]), 0.5 * L))
+        for k, (i, ui, ti, hi) in enumerate(rays):
+            for j, uj, tj, hj in rays[k + 1:]:
+                e = [x for x in (_clash_extent(ui, ti, hi, sec[i], uj, tj, hj, sec[j], xc, n_s, n_phi, eps),
+                                 _clash_extent(uj, tj, hj, sec[j], ui, ti, hi, sec[i], xc, n_s, n_phi, eps))
                      if x is not None]
                 if e:
-                    ang = math.degrees(math.acos(float(np.clip(di @ dj, -1.0, 1.0))))
+                    ang = math.degrees(math.acos(float(np.clip(ui @ uj, -1.0, 1.0))))
                     out.append({"node": n, "members": [i, j], "angle_deg": ang, "s_clear": max(e),
                                 "trim": max(ti, tj)})
     return out
