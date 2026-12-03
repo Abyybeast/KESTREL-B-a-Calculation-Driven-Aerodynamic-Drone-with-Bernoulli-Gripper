@@ -97,11 +97,12 @@ def run(state: DesignState, ctx: Context) -> dict:
     J_bell = 0.35 * motor.mass * (mo_d / 2) ** 2
     tau = motor.time_constant(J_prop + J_bell, pm.k_Q(hov.omega), hov.omega)
 
-    cp = state.get("canopy_params")
-    L_wb_prop = wheelbase(D, di.tip_clearance_ratio, cp["W"] / 2 if cp else 0.0)
-    # M3 may have widened the frame so that a canopy fits between the disks (previous iteration);
-    # M3 restarts its search from L_wheelbase_prop, so the frame can still shrink when the prop does.
-    L_wb = max(L_wb_prop, float(state.get("L_wheelbase_canopy", 0.0)))
+    # tip clearance only: the dome-to-disk clearance is M3's (di.disk_clearance), and a bound from the previous
+    # dome here would stop the frame from shrinking again.  M3 may have widened the frame so that a dome fits
+    # between the disks, and M4 may have chosen a wider one (previous iteration); M3 restarts its search from
+    # L_wheelbase_prop and M4 from M3's minimum, so the frame can still shrink when the prop does.
+    L_wb_prop = wheelbase(D, di.tip_clearance_ratio)
+    L_wb = max(L_wb_prop, float(state.get("L_wheelbase_canopy", 0.0)), float(state.get("L_wheelbase_frame") or 0.0))
 
     t_simple = simple_endurance(batt.capacity_ah, batt.v_nom, hov.P_elec_total, di.depth_of_discharge)
     S = SOURCE

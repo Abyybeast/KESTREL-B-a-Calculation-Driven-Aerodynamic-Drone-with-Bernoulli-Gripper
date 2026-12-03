@@ -204,13 +204,19 @@ def run(state: DesignState, ctx: Context) -> dict:
 
     # ---- 3b canopy (may push the wheelbase out so the disks clear it) ------
     L_wb0 = float(state.get("L_wheelbase_prop", state["L_wheelbase"]))
-    cands, L_wb = _optimise_canopy(state, ctx, lay, L_wb0)
+    cands, L_min = _optimise_canopy(state, ctx, lay, L_wb0)
+    # M4's wheelbase trade (previous pass) may have chosen a wider frame: the dome is sized for that frame
+    L_frame = float(state.get("L_wheelbase_frame") or 0.0)
+    L_wb = L_min
+    if L_frame > L_min + 1e-9:
+        cands, L_wb = _optimise_canopy(state, ctx, lay, L_frame)
     best = cands[0][1]
     if abs(L_wb - float(state["L_wheelbase"])) > 1e-9:
-        state.set("L_wheelbase", L_wb, "m", S,
-                  "widened by M3 so the prop disks clear the canopy" if L_wb > L_wb0 + 1e-9 else "prop minimum")
+        note = ("M4 wheelbase trade" if L_wb > L_min + 1e-9 else
+                "widened by M3 so the prop disks clear the canopy" if L_wb > L_wb0 + 1e-9 else "prop minimum")
+        state.set("L_wheelbase", L_wb, "m", S, note)
         lay = layout(state, ctx)
-    state.set("L_wheelbase_canopy", L_wb, "m", S, "minimum wheelbase for canopy-disk clearance")
+    state.set("L_wheelbase_canopy", L_min, "m", S, "minimum wheelbase for canopy-disk clearance")
 
     # canopy wall along the arm directions at the top-chord plane: truss members inboard of it are shielded
     # from the forward-flight stream (the truss root itself sits at the hub box, M4).  Round dome: the same

@@ -84,6 +84,16 @@ def test_run_on_fixture(state_m1_m5, ctx_min):
     assert hub["side"] >= tr["b_root"] + 2 * tr["node_r"] - 1e-4
     assert tr["r_root"] == pytest.approx(hub["side"] / 2 + hub["t_web"] / 2 + tr["node_r"], abs=1e-4)
     assert tr["r_root"] + tr["L"] == pytest.approx(st["L_wheelbase"] / 2, rel=1e-9)
+    # wheelbase trade: the chosen truss on every frame from the shortest one the dome allows (M3) to
+    # wheelbase_max in 5 mm steps; the frame kept is the cheapest row that passes, and its dome fits there
+    wb = st["wheelbase_trade"]
+    L0, Lmax = st["L_wheelbase_canopy"], ctx_min.di.wheelbase_max
+    assert wb[0]["L_wb"] == pytest.approx(L0)
+    assert [r["L_wb"] for r in wb] == pytest.approx([L0 + 0.005 * k for k in range(len(wb))])
+    assert Lmax - 0.005 < wb[-1]["L_wb"] <= Lmax + 1e-9
+    ok = [r for r in wb if r["ok"]]
+    assert ok and st["L_wheelbase"] == pytest.approx(min(ok, key=lambda r: r["J"])["L_wb"])
+    assert st["L_wheelbase_frame"] == pytest.approx(st["L_wheelbase"])
 
 
 def test_trade_grid_helpers(ctx_min):

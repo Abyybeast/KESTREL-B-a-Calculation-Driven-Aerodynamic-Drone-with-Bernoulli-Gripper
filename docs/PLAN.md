@@ -91,6 +91,7 @@ flowchart LR
     M6 -. "a_z,max, a_xy,max" .-> M5
     M6 -. "peak motor current" .-> M2
     M3 -. "wheelbase for canopy" .-> M2
+    M4 -. "wheelbase trade" .-> M2
     M7 --> M8["M8 verification + report"]
 ```
 *Calculation chain (drawn from the diagram in the original document).*
@@ -199,7 +200,7 @@ D_{body} = \tfrac{1}{2} \rho V^2 C_{D,body} A_{front}, \qquad C_{D,body} = C_f \
 $$
 
 - Fit: each part of the contents (battery prism, hub box diamond) fits when its farthest plan corner at its highest or lowest level lies inside the inner skin (R − t, c − t) with the clearance added. For a radius R this gives the smallest half-height c(R) and the best equator height, so the search is one-dimensional, from the widest part to the prop-disk limit R ≤ L_wb/2 − R_prop − gap.
-- Objective: cruise drag power + hover power of the shell mass, J(R) = D V + (1.5 P_hover / m_AUW) ρ_shell S_wet t. M3 widens the wheelbase in 5 mm steps only when no dome fits between the disks.
+- Objective: cruise drag power + hover power of the shell mass, J(R) = D V + (1.5 P_hover / m_AUW) ρ_shell S_wet t. M3 widens the wheelbase in 5 mm steps when no dome fits between the disks, and sizes the dome for the wider frame M4's wheelbase trade chose (4a′) when there is one.
 - Validity: the drag relation is fitted to streamlined bodies of fineness 2–10; a dome around this stack has l/d ≈ 1.0–1.5, so its drag is an extrapolation (low for a near-sphere: a sphere at Re ≈ 10⁵ has C_D ≈ 0.47). The dome sits level on the frame, so in cruise it meets the flow at −θ; its down-force and induced drag are not in the relation. CFD case 1 (at θ_cruise) is the check.
 
 **3c. Drag build-up at cruise.** Sum every part, with interference factors:
@@ -255,7 +256,9 @@ J = n\,m_{arm} + m_{webs} + m_{plates} + m_{canopy}(box)
   + \frac{(1 - f)\,\frac{dP_h}{dm}\,\frac{n D_{hover}}{g} + f \,\frac{dP_c}{dD}\,(D_{arms} + D_{canopy}(box))}{(1 - f)\frac{dP_h}{dm} + f \frac{dP_c}{dm}}
 $$
 
-with f the cruise share of flight time (assumption, `cruise_fraction`). m_canopy(box) and D_canopy(box) come from the M3 canopy optimiser run on what the candidate puts inside the canopy (battery + hub box of that side and depth), cached per box size; a candidate whose box no canopy can close around within the attached-flow tail limit, at the largest wheelbase, is not feasible. The report writes the best of each option and why the winner won.
+with f the cruise share of flight time (assumption, `cruise_fraction`). m_canopy(box) and D_canopy(box) come from the M3 canopy optimiser run on what the candidate puts inside the canopy (battery + hub box of that side and depth), cached per box size; a candidate whose box no lens dome can hold between the prop disks, at the largest wheelbase, is not feasible. The report writes the best of each option and why the winner won.
+
+**4a′. Wheelbase.** The prop tip clearance sets the shortest frame, and at that frame the prop disks may leave the dome too little plan radius: it then has to grow tall to hold the battery and the hub box. A wider frame lengthens every arm (more mass, download and arm drag) but lets the dome grow wider and flatter (less drag). The chosen truss (option, bays, root depth, taper, root width) is sized again on every wheelbase from the shortest one the dome allows (`L_wheelbase_canopy`) to `wheelbase_max` in 5 mm steps, with the same J, and the cheapest frame that passes is kept (`L_wheelbase_frame`); M3 sizes the dome for it in the next pass. The arms' shielding radius stays at the current dome's, which slightly overstates the arm drag on a wider frame.
 
 **4b. Natural frequency vs rotor speed.** R9: f_1 ≥ 1.3 × f_rotor,max, first mode outside the blade-pass band (2 × f_rotor over the hover band); Campbell diagram of the truss modes vs rotor speed.
 

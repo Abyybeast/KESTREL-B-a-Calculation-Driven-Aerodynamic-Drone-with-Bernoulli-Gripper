@@ -23,6 +23,8 @@ ring ribs.
    that side and depth): shell mass and cruise drag of the best lens dome, or no feasible design when no dome
    holds that box between the prop disks at the largest wheelbase (cached per box size).  Hover download and forward-flight drag come member by member from
    m3_aero/truss_aero.py; members inside the canopy are shielded in forward flight.
+4a' wheelbase: the chosen truss sized again on wider frames (5 mm steps from the shortest one the dome allows
+   to wheelbase_max) with the same J; longer arms against a wider, flatter, lower-drag dome
 4b modes of the chosen truss (direct stiffness, lumped mass) and the Campbell diagram (R9)
 4c hub box girder (box.py): flanges, webs, bolts, root-node lugs; canopy ribs
 4d printed parts with the across-layer knock-down (motor pods, canopy membrane)
@@ -33,7 +35,7 @@ ring ribs.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -127,6 +129,7 @@ class ArmInputs:
     canopy_kw: dict        # arguments of canopy.optimise that do not depend on the candidate
     L_wb: float            # current wheelbase, and the largest allowed (canopy feasibility)
     L_wb_max: float
+    L_wb_min: float        # shortest wheelbase whose prop disks clear the dome (M3): the wheelbase trade starts here
     V_c: float             # cruise speed
     w_hover: float         # J weights [kg-eq per N]: hover download, cruise drag
     w_cruise: float
@@ -174,6 +177,7 @@ def arm_inputs(state: DesignState, ctx: Context, lay: dict) -> ArmInputs:
                      plate_t=lay["t_plate"], rho_plate=mat_p.rho, bolt_d=di.frame.bolt_d,
                      r_wall=float(state.get("r_canopy_arm") or 0.0), battery=tuple(float(x) for x in bd),
                      canopy_kw=canopy_kw, L_wb=float(state["L_wheelbase"]), L_wb_max=di.wheelbase_max,
+                     L_wb_min=float(state.get("L_wheelbase_canopy") or state["L_wheelbase"]),
                      V_c=di.cruise_speed, w_hover=w_h, w_cruise=w_c)
 
 
@@ -325,7 +329,9 @@ def _evaluate(opt: tr.Option, n_bays: int, h_root: float, taper: float, b_root: 
             "h_root": h_root, "taper": taper, "b_root": b_root, "hub_side": side, "r_root": r_root, "L": L,
             "mass_arm": d.mass, "m_members": d.m_members, "m_nodes": d.m_nodes, "download": D,
             "loss_frac": D / max(a.F / ctx.di.k_dyn, 1e-9), "m_webs": hub["m_webs"], "m_plates": m_plates,
-            "m_canopy": m_can, "D_cruise": D_ff, "D_canopy": D_can, "canopy_ok": can["ok"], "J_hover": a.w_hover * n * D,
+            "m_canopy": m_can, "D_cruise": D_ff, "D_canopy": D_can, "canopy_ok": can["ok"],
+            "canopy_L_wb": can["L_wb"], "canopy_W": can.get("W", math.nan), "canopy_H": can.get("H", math.nan),
+            "J_hover": a.w_hover * n * D,
             "J_cruise": a.w_cruise * (D_ff + D_can), "J": J, "delta_tip": d.delta_tip,
             "f1": float(d.freqs[0]), "ok": d.ok and hub["ok"] and can["ok"],
             "fail": "; ".join(d.fail + ([] if can["ok"] else ["no canopy closes around this hub within the tail limit"])),
@@ -405,6 +411,34 @@ def trade(opts: dict[str, tr.Option], a: ArmInputs, ctx: Context, hk: dict) -> l
     return rows
 
 
+WB_STEP = 0.005    # [m] wheelbase search step (M3 widens the frame by the same step)
+
+
+def at_wheelbase(a: ArmInputs, L_wb: float) -> ArmInputs:
+    """The arm inputs at another wheelbase: the motors sit at L_wb / 2 (layout.py), the rest is unchanged."""
+    return replace(a, L_wb=L_wb, r_motor=L_wb / 2)
+
+
+def wheelbase_trade(opt: tr.Option, best: dict, a: ArmInputs, ctx: Context, hk: dict) -> tuple[dict, list[dict]]:
+    """The chosen truss (option, bays, root depth, taper, root width) sized again at every wheelbase from the
+    shortest one whose prop disks clear the dome (M3) up to wheelbase_max, in WB_STEP steps, with the same J.
+
+    Longer arms weigh more and carry more download and drag; a wider frame gives the dome room to grow wider
+    and flatter, which lowers its drag (and can lower its shell mass).  The shielding radius of the arms (the
+    dome wall, a.r_wall) is kept at the current dome's, which counts a little too much arm drag for a wider
+    dome.  A row whose dome only fits at another wheelbase does not pass.  Returns the cheapest row (same
+    ranking as the truss trade) and every row."""
+    rows = []
+    n_steps = int(math.floor((a.L_wb_max - a.L_wb_min) / WB_STEP + 1e-9))
+    for k in range(n_steps + 1):
+        L_wb = a.L_wb_min + k * WB_STEP
+        row = evaluate(opt, *(best[g] for g in GRID_DIMS), at_wheelbase(a, L_wb), ctx, hk, c0=best["node_r"])
+        row["L_wb"] = L_wb
+        row["ok"] = bool(row["ok"] and abs(row["canopy_L_wb"] - L_wb) < 1e-9)
+        rows.append(row)
+    return min(rows, key=fallback_key), rows
+
+
 def hub_kwargs(ctx: Context) -> dict:
     mats, asg = ctx.mats.materials, ctx.mats.assignments
     mp, mw, bolt, mn = mats[asg["base_plate"]], mats[asg["hub_web"]], mats[asg["bolts"]], mats[asg["truss_node"]]
@@ -459,6 +493,19 @@ def run(state: DesignState, ctx: Context) -> dict:
         if abs(best["node_r"] - best["c0"]) < 1e-4:
             break
         best = evaluate(opt, *(best[k] for k in GRID_DIMS), a, ctx, hk, c0=best["node_r"])
+
+    # ---------------- 4a' wheelbase ------------------------------------------------
+    # the prop disks set the shortest frame (M2, M3); the chosen truss is sized again on wider frames and the
+    # cheapest one is kept (M3 sizes the dome for it in the next pass)
+    best, wb_rows = wheelbase_trade(opt, best, a, ctx, hk)
+    a = at_wheelbase(a, best["L_wb"])
+    state.set("wheelbase_trade", [{k: r[k] for k in ("L_wb", "J", "ok", "mass_arm", "download", "D_cruise",
+                                                     "m_canopy", "D_canopy", "canopy_W", "canopy_H")}
+                                  for r in wb_rows], "m, kg-eq, kg, N", S,
+              "chosen truss on every wheelbase from the shortest one the dome allows to wheelbase_max")
+    state.set("L_wheelbase_frame", best["L_wb"], "m", S, "wheelbase with the lowest J (arms + hub + dome)")
+    state.set("L_wheelbase", best["L_wb"], "m", S, "chosen by the M4 wheelbase trade")
+
     d: tr.Design = best["_design"]
     T = d.truss
     L_arm = best["L"]

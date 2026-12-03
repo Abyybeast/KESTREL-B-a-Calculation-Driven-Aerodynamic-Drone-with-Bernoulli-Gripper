@@ -30,9 +30,10 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `mass_table` | — | m1_mass | list of {part, category, material, mass, x, y, z, count} |
 | `prop_id`, `motor_id`, `battery_id` | — | m2_propulsion | selected catalog ids |
 | `prop_D`, `prop_pitch` | m | m2_propulsion | |
-| `L_wheelbase` | m | m2_propulsion, m3_aero | motor-to-motor diagonal (M3 widens it when the canopy does not fit) |
+| `L_wheelbase` | m | m2_propulsion, m3_aero, m4_structure | motor-to-motor diagonal (M3 widens it when the canopy does not fit; M4 sets the one its wheelbase trade chose) |
 | `L_wheelbase_prop` | m | m2_propulsion | tip-clearance minimum for the chosen prop; M3 restarts its search here |
-| `L_wheelbase_canopy` | m | m3_aero | minimum wheelbase at which a lens dome holding the contents clears the prop disks |
+| `L_wheelbase_canopy` | m | m3_aero | minimum wheelbase at which a lens dome holding the contents clears the prop disks; M4's wheelbase trade starts here |
+| `L_wheelbase_frame`, `wheelbase_trade` | m, – | m4_structure | wheelbase with the lowest frame J (chosen truss + hub + dome), and its rows (L_wb, J, ok, mass_arm, download, D_cruise, m_canopy, D_canopy, canopy_W, canopy_H); M2 and M3 use it in the next pass |
 | `k_T` | N/(rad/s)² | m2_propulsion | T = k_T ω² (static, hover) |
 | `k_Q` | N m/(rad/s)² | m2_propulsion | Q = k_Q ω² |
 | `omega_hover`, `omega_max` | rad/s | m2_propulsion | per rotor; `rpm_hover`, `rpm_max` in rpm |
