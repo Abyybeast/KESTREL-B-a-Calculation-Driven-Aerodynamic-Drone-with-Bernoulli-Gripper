@@ -20,8 +20,8 @@ ring ribs.
 
    (f = cruise share of flight time; marginal power costs dP/dm, dP/dD from the M3 trim model).  The canopy
    terms come from the M3 canopy optimiser run on what the candidate puts inside it (battery + hub box of
-   that side and depth): shell mass and cruise drag of the best canopy, or no feasible design when no canopy
-   closes within the attached-flow tail limit at the largest wheelbase (cached per box size).  Hover download and forward-flight drag come member by member from
+   that side and depth): shell mass and cruise drag of the best lens dome, or no feasible design when no dome
+   holds that box between the prop disks at the largest wheelbase (cached per box size).  Hover download and forward-flight drag come member by member from
    m3_aero/truss_aero.py; members inside the canopy are shielded in forward flight.
 4b modes of the chosen truss (direct stiffness, lumped mass) and the Campbell diagram (R9)
 4c hub box girder (box.py): flanges, webs, bolts, root-node lugs; canopy ribs
@@ -148,8 +148,7 @@ def arm_inputs(state: DesignState, ctx: Context, lay: dict) -> ArmInputs:
     canopy_kw = {"R_prop": float(state["prop_D"]) / 2, "V": di.cruise_speed, "rho": env.rho, "mu": env.mu,
                  "t_shell": di.printed_wall_min, "rho_shell": rho_shell,
                  "w_per_kg": 1.5 * float(state.get("P_hover", 180.0)) / float(state["m_auw"]),
-                 "clearance": di.canopy_clearance, "disk_gap": di.disk_clearance,
-                 "tail_max_deg": di.tail_angle_max_deg, "n_starts": 2 if ctx.fast else 3}
+                 "clearance": di.canopy_clearance, "disk_gap": di.disk_clearance}
     bolt_circle = float(state.get("motor_bolt_circle") or 0.025)
     mp = state.get("marginal_power") or {}
     f = di.frame.cruise_fraction
@@ -238,14 +237,14 @@ def _mm_up(x: float) -> float:
 
 
 def canopy_cost(a: ArmInputs, side: float, h_root: float, c_node: float) -> dict:
-    """Best canopy (M3 optimiser) around the battery and a hub box of this side and depth: shell mass [kg] and
-    cruise drag [N].  Tried at the current wheelbase, then at the largest allowed one; infeasible when no
-    canopy closes within the tail-angle limit (the drag model assumes attached flow).
+    """Best lens dome (M3 optimiser) around the battery and a hub box of this side and depth: shell mass [kg]
+    and cruise drag [N].  Tried at the current wheelbase, then at the largest allowed one; infeasible when no
+    dome holding the contents fits between the prop disks.
 
-    The canopy is sized for the box rounded up to the next millimetre (conservative), so nearby candidates
-    share one optimisation (cached).  A box at least as wide and as deep as one that no canopy holds is not
-    optimised again: the canopy section is symmetric and convex about the stack centre, so contents that do
-    not fit cannot fit once they grow."""
+    The dome is sized for the box rounded up to the next millimetre (conservative), so nearby candidates
+    share one optimisation (cached).  A box at least as wide and as deep as one that no dome holds is not
+    optimised again: the dome is convex about the stack, so contents that do not fit cannot fit once they
+    grow."""
     t = a.plate_t
     side_r = _mm_up(side)
     h_box = _mm_up(h_root + 2 * c_node + t)
@@ -263,7 +262,7 @@ def canopy_cost(a: ArmInputs, side: float, h_root: float, c_node: float) -> dict
     R = kw.pop("R_prop")
     for L_wb in dict.fromkeys((a.L_wb, max(a.L_wb, a.L_wb_max))):
         res = cn.optimise(box_, L_wb, R, kw["V"], kw["rho"], kw["mu"], kw["t_shell"], kw["rho_shell"], kw["w_per_kg"],
-                          kw["clearance"], kw["disk_gap"], kw["tail_max_deg"], n_starts=kw["n_starts"])
+                          kw["clearance"], kw["disk_gap"])
         if res:
             c = res[0][1]
             out = {"ok": True, "m": c.shell_volume * kw["rho_shell"], "D": c.drag(kw["V"], kw["rho"], kw["mu"]),
@@ -520,13 +519,23 @@ def run(state: DesignState, ctx: Context) -> dict:
     mat_rib = mats.materials[mats.assignments["canopy_rib"]]
     q_can = fd.canopy_cp_peak * 0.5 * env.rho * fd.canopy_rib_speed**2
     if cp:
-        ribs = box.size_ribs(L=cp["L"], W=cp["W"], H=cp["H"], t_skin=cp["t_shell"], q=q_can, E=mat_can.E,
+        # latitude ring ribs of the lens dome: bays of equal arc along the meridian from the top pole to the
+        # bottom pole; ring k is a circle of radius r(s_k) at height z(s_k) (circular section: W = H = 2R)
+        dome = cn.Canopy.from_params(cp)
+        ribs = box.size_ribs(L=dome.meridian_length, W=dome.W, H=dome.W, t_skin=cp["t_shell"], q=q_can, E=mat_can.E,
                              nu=mat_can.nu, sigma_allow=mat_can.sigma_t * knock, rho=mat_rib.rho, t_rib=fd.rib_t,
                              d_min=fd.rib_depth_min, sf=di.sf_static,
-                             shape=lambda s: float(cn.Canopy(cp["L"], cp["W"], cp["H"], cp["x_max_frac"], cp["n_nose"],
-                                                             cp["n_tail"]).f(s)))
+                             shape=lambda s: float(dome.ring_at_arc(s)[0]) / dome.R)
+        # flat rings whose outer edge sits on the inner skin at the ring height; the mass counts each ring
+        # as built (a ring too small to be depth wide is left out)
+        rings = [r for r in dome.rib_rings(ribs["spacing"], ribs["n_ribs"], ribs["depth"]) if r[2] > 0.0]
+        ribs.pop("f_ribs", None)
+        ribs["rings"] = rings   # [z above the equator, outer radius, inner radius]
+        ribs["n_ribs"] = len(rings)
+        ribs["m_ribs"] = sum(math.pi * (ro**2 - ri**2) for _, ro, ri in rings) * fd.rib_t * mat_rib.rho
         sf_items["canopy skin between ribs"] = ribs["SF_skin"]
-        state.set("rib_params", dict(ribs, q=q_can), "m, Pa", S, "ring ribs: clamped-strip skin, ring buckling")
+        state.set("rib_params", dict(ribs, q=q_can), "m, Pa", S,
+                  "latitude ring ribs of the lens dome: clamped-strip skin along the meridian, ring buckling")
         state.set("m_canopy_ribs", ribs["m_ribs"], "kg", S)
 
     # ---------------- 4d printed parts -------------------------------------------------

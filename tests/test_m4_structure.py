@@ -115,14 +115,14 @@ def test_canopy_cost_feasibility_and_cache():
         battery = (0.086, 0.070, 0.043)
         L_wb, L_wb_max = 0.50, 0.50
         canopy_kw = {"R_prop": 0.127, "V": 12.0, "rho": 1.2, "mu": 1.8e-5, "t_shell": 0.0008, "rho_shell": 1270.0,
-                     "w_per_kg": 120.0, "clearance": 0.005, "disk_gap": 0.010, "tail_max_deg": 25.0, "n_starts": 2}
+                     "w_per_kg": 120.0, "clearance": 0.005, "disk_gap": 0.010}
 
     m4.CANOPY_CACHE.clear()
     m4.CANOPY_NONE.clear()
     small = m4.canopy_cost(A, 0.060, 0.030, 0.004)
     assert small["ok"] and small["m"] > 0 and small["D"] > 0
-    # the canopy holds the battery footprint: at least as long and wide
-    assert small["L"] >= 0.086 and small["W"] >= 0.070
+    # the dome holds the battery footprint: its diameter exceeds the battery diagonal
+    assert small["W"] >= math.hypot(0.086, 0.070) and small["L"] == pytest.approx(small["W"])
     assert m4.canopy_cost(A, 0.060, 0.030, 0.004) is small          # cached per box size
     # a hub box far wider than the gap between the prop disks cannot be enclosed
     big = m4.canopy_cost(A, 0.300, 0.090, 0.004)

@@ -30,7 +30,6 @@ import numpy as np
 # Named CAD-only ratios (dimensionless).  Change here, never inline.
 # ---------------------------------------------------------------------------
 DERIVED_RATIOS: dict[str, tuple[float, str]] = {
-    "canopy_tip_xi": (0.002, "nose/tail truncation of the canopy loft, fraction of canopy length (keeps end sections non-degenerate)"),
     "naca_axis_x_frac": (0.30, "member / leg axis at this chord fraction of a NACA 00xx section (max-thickness station)"),
     "notch_height_to_depth": (1.5, "breakaway-notch height / notch depth"),
     "notch_min_fraction": (0.1, "minimum remaining thickness fraction at the notch (if notch_depth >= half thickness)"),
@@ -51,39 +50,14 @@ NODE_MATERIAL = {"socket": "truss_node", "gusset": "truss_strip"}
 
 
 # ---------------------------------------------------------------------------
-# canopy shape
+# canopy shape (lens dome, M3): an oblate spheroid about z
 # ---------------------------------------------------------------------------
 
-def canopy_factor(xi, x_max_frac: float, n_nose: float, n_tail: float):
-    """Section scale factor f(xi) in [0, 1] along the canopy, xi = s/L from the nose.
-
-    Nose (xi <= xi_m): superellipse  f = (1 - (1 - xi/xi_m)^n_nose)^(1/n_nose)  (n=2: ellipse).
-    Tail (xi >  xi_m): power taper   f = 1 - ((xi - xi_m)/(1 - xi_m))^n_tail  (pointed tail).
-    Section at xi is an ellipse with semi-axes f*W/2 (lateral) and f*H/2 (vertical).
-    Identical to kestrel.m3_aero.canopy.Canopy.f (M3 sizes the shape, M7 draws it).
-    """
-    xi = np.asarray(xi, float)
-    xm = float(x_max_frac)
-    f = np.empty_like(xi)
-    nose = xi <= xm
-    u = np.clip(1.0 - xi[nose] / xm, 0.0, 1.0)
-    f[nose] = (1.0 - u ** n_nose) ** (1.0 / n_nose)
-    v = np.clip((xi[~nose] - xm) / (1.0 - xm), 0.0, 1.0)
-    f[~nose] = 1.0 - v ** n_tail
-    return f
-
-
-def canopy_stations(n: int, x_max_frac: float, tip_xi: float) -> np.ndarray:
-    """Station positions xi in [tip, 1-tip], clustered at both ends, max-thickness included."""
-    t = np.linspace(0.0, np.pi, n)
-    xi = tip_xi + (1.0 - 2.0 * tip_xi) * 0.5 * (1.0 - np.cos(t))
-    xi = np.unique(np.append(xi, x_max_frac))
-    return xi
-
-
-def rib_stations(n_ribs: int, spacing: float, L: float) -> np.ndarray:
-    """Rib positions xi = k s / L, k = 1..n_ribs, from the nose (M4: L split into n_ribs + 1 equal bays)."""
-    return np.array([k * spacing / L for k in range(1, int(n_ribs) + 1)], float)
+def dome_inner_radius(R: float, c: float, t: float, z_rel: float) -> float:
+    """Plan radius of the inner skin (semi-axes R - t, c - t) at z_rel above the equator.
+    Identical to kestrel.m3_aero.canopy.Canopy.inner_radius_at (M3/M4 size the dome, M7 draws it)."""
+    a, b = R - t, c - t
+    return a * math.sqrt(max(1.0 - (z_rel / b) ** 2, 0.0)) if b > 0 else 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -307,8 +281,11 @@ def member_clashes(nodes: np.ndarray, members: np.ndarray, sections: list[dict],
     return out
 
 
-def cad_params(state, ctx) -> CadParams:
-    """All CAD dimensions in SI (metres, degrees for angles, - for ratios)."""
+def cad_params(state, ctx, ribs: bool = True) -> CadParams:
+    """All CAD dimensions in SI (metres, degrees for angles, - for ratios).
+
+    ribs=False leaves the canopy ring ribs out: M3 writes its CFD cases (outer skin only) before M4 has
+    sized the ribs for the new dome, so the rings in the state then belong to the previous dome."""
     from kestrel.m1_mass.layout import layout
 
     lay = layout(state, ctx)
@@ -316,7 +293,7 @@ def cad_params(state, ctx) -> CadParams:
     leg = _f(state, "leg_params")
     tr = _f(state, "truss")
     hp = state.get("hub_params") or {}
-    ribs = state.get("rib_params") or {}
+    rib_p = (state.get("rib_params") or {}) if ribs else {}
     gd = _f(state, "gripper_dims")
     bat = list(_f(state, "battery_dims"))
     pay = ctx.di.payload
@@ -330,37 +307,27 @@ def cad_params(state, ctx) -> CadParams:
     def put_r(k, base, name):
         put(k, ratio(name) * base, "m", DERIVED_RATIOS[name][1])
 
-    # canopy
-    put("canopy_L", cp["L"], "m", "canopy length")
-    put("canopy_W", cp["W"], "m", "canopy max width")
-    put("canopy_H", cp["H"], "m", "canopy max height")
-    put("canopy_xmax", cp["x_max_frac"], "-", "max-thickness position / L")
-    put("canopy_nnose", cp["n_nose"], "-", "nose exponent")
-    put("canopy_ntail", cp["n_tail"], "-", "tail exponent")
+    # canopy: lens dome (M3), an oblate spheroid about the z axis
+    put("canopy_R", cp["R"], "m", "lens-dome plan radius (equator)")
+    put("canopy_c", cp["c"], "m", "lens-dome half-height")
     put("canopy_t", cp["t_shell"], "m", "canopy shell thickness")
-    put("canopy_zc", cp["z_center"], "m", "canopy axis height above O")
-    put("canopy_xc", cp.get("x_center", 0.0), "m", "body-frame x of the canopy max-thickness station")
-    put("canopy_inc", cp.get("incidence_deg", 0.0), "deg", "canopy nose-up incidence (negative = nose down)")
-    put("canopy_tip_xi", ratio("canopy_tip_xi"), "-", DERIVED_RATIOS["canopy_tip_xi"][1])
+    put("canopy_zc", cp["z_center"], "m", "lens-dome equator height above O")
 
-    # canopy ring ribs (M4 box.size_ribs): equal bays along L, depth x t_rib, inside the skin
-    n_ribs = int(ribs.get("n_ribs", 0) or 0)
-    if n_ribs > 0:
-        put("rib_n", n_ribs, "-", "number of canopy ring ribs")
-        put("rib_t", ribs["t_rib"], "m", "rib thickness (along the canopy axis)")
-        put("rib_depth", ribs["depth"], "m", "rib depth (radial, inward from the skin)")
-        put("rib_spacing", ribs["spacing"], "m", "rib spacing along the canopy")
-        xi = rib_stations(n_ribs, ribs["spacing"], cp["L"])
-        f = canopy_factor(xi, cp["x_max_frac"], cp["n_nose"], cp["n_tail"])
-        if ribs.get("f_ribs") is not None:      # M4 sized each ring at its own section: the same stations
-            f_m4 = np.asarray(ribs["f_ribs"], float)
-            if f_m4.shape != f.shape or not np.allclose(f_m4, f, rtol=0.0, atol=1e-9):
-                raise ValueError(f"rib_params f_ribs {f_m4.tolist()} != canopy section factor at k spacing "
-                                 f"{f.tolist()}")
-            f = f_m4
-        for k, (a, b) in enumerate(zip(xi, f)):
-            put(f"rib_xi_{k:02d}", a, "-", f"rib {k}: s/L from the nose")
-            put(f"rib_f_{k:02d}", b, "-", f"rib {k}: canopy section factor")
+    # latitude ring ribs (M4): flat rings rib_t thick, outer edge on the inner skin, rib_depth wide
+    rings = rib_p.get("rings") or []
+    if rings:
+        put("rib_n", len(rings), "-", "number of canopy ring ribs")
+        put("rib_t", rib_p["t_rib"], "m", "rib thickness (vertical)")
+        put("rib_depth", rib_p["depth"], "m", "rib width (radial, inward from the skin)")
+        put("rib_spacing", rib_p["spacing"], "m", "rib spacing along the meridian")
+        for k, (z, ro, ri) in enumerate(rings):
+            ro_dome = dome_inner_radius(cp["R"], cp["c"], cp["t_shell"], z)
+            if abs(ro - ro_dome) > 1e-9 or abs((ro - ri) - rib_p["depth"]) > 1e-9:
+                raise ValueError(f"rib_params ring {k} [z {z}, r_out {ro}, r_in {ri}] is not on the lens dome "
+                                 f"(inner skin radius {ro_dome} at that height, depth {rib_p['depth']})")
+            put(f"rib_z_{k:02d}", z, "m", f"rib {k}: height above the equator")
+            put(f"rib_ro_{k:02d}", ro, "m", f"rib {k}: outer radius (on the inner skin)")
+            put(f"rib_ri_{k:02d}", ri, "m", f"rib {k}: inner radius")
 
     # arms (truss) and hub box girder
     n_rot = int(getattr(di, "n_rotors", 4))

@@ -163,10 +163,12 @@ def ring_area(a: float, b: float, t_skin: float, d: float) -> float:
 
 def size_ribs(*, L: float, W: float, H: float, t_skin: float, q: float, E: float, nu: float, sigma_allow: float,
               rho: float, t_rib: float, d_min: float, sf: float, shape=None) -> dict:
-    """Rib layout of a canopy L long with an elliptic max section W x H (outer surface).
+    """Rib layout of a skin L long (measured along the surface between the ribs) whose largest ring section
+    is the ellipse W x H (outer surface).  For the lens dome L is the meridian from pole to pole and the
+    rings are circles (W = H = 2R).
 
-    Ribs sit at s_k = k L / n_bays from the nose; shape(s) is the section scale there (W f / 2, H f / 2;
-    None: every rib at the max section).  The depth is sized at the max section (largest radius of
+    Ribs sit at s_k = k L / n_bays; shape(s) is the ring scale there (semi-axes W f / 2, H f / 2; None:
+    every rib at the largest section).  The depth is sized at the largest section (largest radius of
     curvature) and used for every rib; the mass counts each ring at its own section."""
     s_max, gov = rib_spacing(q, t_skin, E, nu, sigma_allow, sf)
     n_bays = max(1, math.ceil(L / s_max))

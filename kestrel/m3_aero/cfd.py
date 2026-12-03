@@ -271,7 +271,8 @@ def write_case(state, ctx, case: int, level: str = "coarse", root: Path | None =
     s_lo, s_hi = lv["surf"]
 
     if case in (1, 3):
-        p = cad_params(state, ctx)
+        # outer skin only: M3 writes this before M4 sizes the ribs of the new dome
+        p = cad_params(state, ctx, ribs=False)
         groups = cfd_solids(p, Resolution())
         theta = float(state.get("theta_cruise", 0.0) or 0.0) if case == 1 else 0.0
         R = M.rot_y(theta)                      # rot_y(+theta): nose (+x) down
@@ -292,9 +293,9 @@ def write_case(state, ctx, case: int, level: str = "coarse", root: Path | None =
             regions = [{"name": "near", "kind": "box", "min": _vec(blo - pad), "max": _vec(bhi + pad), "level": 3},
                        {"name": "wake", "kind": "box", "min": _vec([blo[0] - 2.0 * D, blo[1] - pad, blo[2] - pad]),
                         "max": _vec([bhi[0], bhi[1] + pad, bhi[2] + pad]), "level": 2}]
-            cp = p["canopy_W"].value, p["canopy_H"].value, p["canopy_L"].value
-            A_ref, l_ref = math.pi * cp[0] * cp[1] / 4.0, cp[2]
-            info.update({"V": V, "theta_cruise": theta, "A_ref": A_ref, "A_ref_def": "canopy frontal pi W H / 4",
+            R_c, c_c = p["canopy_R"].value, p["canopy_c"].value
+            A_ref, l_ref = math.pi * R_c * c_c, 2.0 * R_c
+            info.update({"V": V, "theta_cruise": theta, "A_ref": A_ref, "A_ref_def": "lens-dome frontal pi R c",
                          "l_ref": l_ref, "drag_dir": [-1.0, 0.0, 0.0]})
             coeffs = {"coeffs": True, "U_ref": _fmt(V), "A_ref": _fmt(A_ref), "l_ref": _fmt(l_ref),
                       "drag_dir": ["-1", "0", "0"], "lift_dir": ["0", "0", "1"], "pitch_axis": ["0", "1", "0"]}

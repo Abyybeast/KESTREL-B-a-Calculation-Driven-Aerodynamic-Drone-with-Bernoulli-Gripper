@@ -216,7 +216,6 @@ class DesignInputs(BaseModel):
     printed_wall_min: float = Field(0.0012, gt=0, description="minimum printed wall [m]")
     canopy_clearance: float = Field(0.004, ge=0, description="gap between canopy and internal parts [m]")
     disk_clearance: float = Field(0.010, ge=0, description="plan-view gap between prop disk and canopy [m]")
-    tail_angle_max_deg: float = Field(20.0, gt=0, description="max canopy closure half-angle for attached flow")
     landing_load_factor: float = Field(3.0, ge=1.0, description="limit landing load / weight")
     leg_load_angle_deg: float = Field(15.0, ge=0, description="landing force inclination from vertical")
     leg_break_ratio: float = Field(2.2, ge=1.0, description="leg breaking load / limit landing load")

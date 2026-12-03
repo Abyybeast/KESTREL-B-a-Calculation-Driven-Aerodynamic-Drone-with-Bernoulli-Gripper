@@ -30,11 +30,8 @@ PARAMS = [
 # aliases each part needs (FeaturePython property names = aliases)
 NEEDS = {{ needs | tojson }}
 
-# canopy station aliases, in order from nose to tail: (xi alias, f alias)
-CANOPY_STATIONS = {{ canopy_stations | tojson }}
-
-# canopy ring-rib station aliases, nose first: (xi alias, f alias)
-RIB_STATIONS = {{ rib_stations | tojson }}
+# latitude ring-rib aliases of the lens dome, top first: (z alias, outer-radius alias, inner-radius alias)
+RIB_RINGS = {{ rib_rings | tojson }}
 
 # One truss arm as sized by M4 (generated data, mm, arm frame: x along the arm from the root nodes,
 # z up, top chords at z = 0).  Members run between node centres and end "trim" from each node centre
@@ -112,65 +109,38 @@ def rotated(shape, psi_rad):
     return s
 
 
-def ellipse_wire(x, a, b, zc):
-    if a >= b:
-        e = Part.Ellipse(V(x, a, zc), V(x, 0, zc + b), V(x, 0, zc))
-    else:
-        e = Part.Ellipse(V(x, 0, zc + b), V(x, a, zc), V(x, 0, zc))
-    return Part.Wire(e.toShape())
-
-
 # ---------------------------------------------------------------------------
 # part builders (o = FeaturePython object; attributes are the Params aliases)
 # ---------------------------------------------------------------------------
 
-def canopy_lofts(o):
-    outer, inner = [], []
-    st = [(o.canopy_xc + (o.canopy_xmax - getattr(o, xi_a)) * o.canopy_L, getattr(o, f_a))
-          for xi_a, f_a in CANOPY_STATIONS]
-    # the inner loft stops one shell thickness inside both truncated ends, so the shell keeps a closed end
-    # cap at the nose and the tail (with shared end planes the cut would leave both ends open)
-    x_hi, x_lo = max(x for x, _ in st) - o.canopy_t, min(x for x, _ in st) + o.canopy_t
-    x_last = None
-    for x, f in st:
-        a, b = f * o.canopy_W / 2.0, f * o.canopy_H / 2.0
-        outer.append(ellipse_wire(x, a, b, o.canopy_zc))
-        xc = min(max(x, x_lo), x_hi)
-        if xc == x_last:
-            continue  # two end stations clamped onto the same plane: keep the first
-        if a - o.canopy_t > o.canopy_t and b - o.canopy_t > o.canopy_t:
-            inner.append(ellipse_wire(xc, a - o.canopy_t, b - o.canopy_t, o.canopy_zc))
-            x_last = xc
-    so = Part.makeLoft(outer, True, False)
-    si = Part.makeLoft(inner, True, False)
-    for s in (so, si):
-        s.rotate(V(0, 0, o.canopy_zc), V(0, 1, 0), -o.canopy_inc)
-    return so, si
+def spheroid(a, c, zc):
+    """Solid spheroid (semi-axes a, a, c) about the z axis, equator at zc: a unit sphere scaled."""
+    s = Part.makeSphere(1.0)
+    m = App.Matrix()
+    m.scale(a, a, c)
+    s = s.transformGeometry(m)
+    s.translate(V(0, 0, zc))
+    return s
 
 
 def build_canopy(o):
-    so, si = canopy_lofts(o)
+    # lens dome: outer spheroid (R, c) minus the inner one (R - t, c - t), a closed shell
+    so = spheroid(o.canopy_R, o.canopy_c, o.canopy_zc)
+    si = spheroid(o.canopy_R - o.canopy_t, o.canopy_c - o.canopy_t, o.canopy_zc)
     return [so.cut(si)]
 
 
-def rib_rings(o):
+def build_canopy_rib(o):
+    # latitude ring ribs: flat rings rib_t thick, outer edge on the inner skin
     out = []
-    for xi_a, f_a in RIB_STATIONS:
-        xi, f = getattr(o, xi_a), getattr(o, f_a)
-        ao, bo = f * o.canopy_W / 2.0 - o.canopy_t, f * o.canopy_H / 2.0 - o.canopy_t
-        ai, bi = ao - o.rib_depth, bo - o.rib_depth
-        if ai <= 0 or bi <= 0:
+    for z_a, ro_a, ri_a in RIB_RINGS:
+        ri = getattr(o, ri_a)
+        if ri <= 0:
             continue
-        x0 = o.canopy_xc + (o.canopy_xmax - xi) * o.canopy_L - o.rib_t / 2.0
-        ring = Part.Face(ellipse_wire(x0, ao, bo, o.canopy_zc)).cut(Part.Face(ellipse_wire(x0, ai, bi, o.canopy_zc)))
-        ring = extrude_face(ring, V(o.rib_t, 0, 0))
-        ring.rotate(V(0, 0, o.canopy_zc), V(0, 1, 0), -o.canopy_inc)
+        z0 = o.canopy_zc + getattr(o, z_a) - o.rib_t / 2.0
+        ring = Part.makeCylinder(getattr(o, ro_a), o.rib_t, V(0, 0, z0)).cut(Part.makeCylinder(ri, o.rib_t, V(0, 0, z0)))
         out.append(ring)
     return out
-
-
-def build_canopy_rib(o):
-    return rib_rings(o)
 
 
 # --- truss arm (arm frame, then placed) -----------------------------------------------------------

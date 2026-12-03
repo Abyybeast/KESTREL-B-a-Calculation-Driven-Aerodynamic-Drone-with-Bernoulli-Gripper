@@ -158,7 +158,7 @@ function text(){
   return `<tr><td>${esc(c.check)}${c.note?`<br><span class="note">${esc(c.note)}</span>`:''}</td><td class="n">${esc(c.a)} = ${c.value_a==null?'—':esc((+c.value_a).toPrecision(4))}</td><td class="n">${esc(c.b)} = ${c.value_b==null?'—':esc((+c.value_b).toPrecision(4))}</td><td class="n">${e}</td><td class="n">${t}</td><td class="st ${cls}">${esc(c.status)}</td></tr>`}).join('');
  const cp=V('canopy_params')||{},gc=V('gripper_compare')||{},mg=V('margins')||{},rl=mg.roll||Object.values(mg)[0]||{};
  const D=[['Prop / motor / battery',`${V('prop_id')} / ${V('motor_id')} / ${V('battery_id')}`],['ESC',V('esc_id')],['Wheelbase',f(V('L_wheelbase')*1000,0)+' mm'],
-  ['Hover',`${f(V('rpm_hover'),0)} rpm, ${f(V('P_hover'),0)} W, FM ${f(V('FM_bemt'),3)}`],['Canopy L × W × H',`${f(cp.L*1000,0)} × ${f(cp.W*1000,0)} × ${f(cp.H*1000,0)} mm, C_D ${f(V('CD_body'),3)}`],
+  ['Hover',`${f(V('rpm_hover'),0)} rpm, ${f(V('P_hover'),0)} W, FM ${f(V('FM_bemt'),3)}`],['Canopy (lens dome) Ø × H',`${f(cp.W*1000,0)} × ${f(cp.H*1000,0)} mm, C_D ${f(V('CD_body'),3)}`],
   ['Cruise pitch / drag',`${f(V('theta_cruise')*57.2958,1)}°, ${f(V('D_total_cruise'),2)} N at 10 m/s`],
   ['Truss arms (bridge-like)',`option ${esc(V('truss_option'))}: ${esc((S.values.truss_option?.note||'').split(':')[0])}; ${f(V('L_arm')*1000,0)} mm from the hub web, ${f((V('m_arm_trusses')||0)*250,1)} g per arm, download ${f(V('arm_download'),3)} N`],
   ['Hub box girder',`${f((V('hub_params')||{}).side*1000,0)} mm square turned to face the arms, ${f((V('hub_params')||{}).h_box*1000,0)} mm deep, webs ${f((V('hub_params')||{}).t_web*1000,1)} mm, plates ${f(V('plate_t')*1000,1)} mm`],

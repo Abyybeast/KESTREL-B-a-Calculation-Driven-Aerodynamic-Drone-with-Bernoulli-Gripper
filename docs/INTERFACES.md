@@ -32,7 +32,7 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `prop_D`, `prop_pitch` | m | m2_propulsion | |
 | `L_wheelbase` | m | m2_propulsion, m3_aero | motor-to-motor diagonal (M3 widens it when the canopy does not fit) |
 | `L_wheelbase_prop` | m | m2_propulsion | tip-clearance minimum for the chosen prop; M3 restarts its search here |
-| `L_wheelbase_canopy` | m | m3_aero | minimum wheelbase at which a canopy clears the prop disks |
+| `L_wheelbase_canopy` | m | m3_aero | minimum wheelbase at which a lens dome holding the contents clears the prop disks |
 | `k_T` | N/(rad/s)² | m2_propulsion | T = k_T ω² (static, hover) |
 | `k_Q` | N m/(rad/s)² | m2_propulsion | Q = k_Q ω² |
 | `omega_hover`, `omega_max` | rad/s | m2_propulsion | per rotor; `rpm_hover`, `rpm_max` in rpm |
@@ -45,8 +45,8 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `induced_velocity_profile` | {r: m, v_i: m/s} | m2_propulsion | hover, at the disk |
 | `FM_bemt` | – | m2_propulsion | figure of merit from BEMT |
 | `z_rotor` | m | m2_propulsion | prop plane height above O |
-| `canopy_params` | dict, m | m3_aero | {L, W, H, x_max_frac, n_nose, n_tail, t_shell, z_center, incidence_deg} |
-| `r_canopy_arm` | m | m3_aero | canopy wall along the arm directions at the top-chord plane (shorter of front and rear); truss members inboard of it are shielded in forward flight |
+| `canopy_params` | dict, m | m3_aero | lens dome {shape "lens_dome", R (plan radius), c (half-height), L = W = 2R, H = 2c, t_shell, x_center 0, z_center (equator)} |
+| `r_canopy_arm` | m | m3_aero | lens-dome wall radius at the top-chord plane (all arms); truss members inboard of it are shielded in forward flight |
 | `arm_download`, `thrust_loss_arm`, `arm_download_members` | N, –, [N] | m3_aero | download of one truss arm in its rotor's slipstream (member by member, `truss_aero.py`), fraction of hover thrust, per member in `truss.members` order |
 | `marginal_power` | {dPh_dm W/kg, dPc_dm W/kg, dPc_dD W/N, V_cruise} | m3_aero | finite differences of the trim model; M4 weighs mass, download and drag with them |
 | `CdA_x`, `CdA_y`, `CdA_z` | m² | m3_aero | body drag areas for M6 (whole vehicle, rotors excluded) |
@@ -60,7 +60,7 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `L_arm`, `r_arm_root` | m | m4_structure | arm length from the root nodes to the motor axis; root-node radius (hub side/2 + t_web/2 + node half-size) |
 | `plate_t`, `laminate` | m, Pa | m4_structure | top and base plate (box flanges) thickness; laminate moduli |
 | `hub_params` | dict, m, N | m4_structure | box girder: side (web centrelines; each web faces one arm), h_box, h_web, t_web, t_lug, F_flange, shear_flow_torsion, m_webs, SF_min, ok, r_root, board_bay, root_gap |
-| `rib_params` | dict, m, Pa | m4_structure | canopy ring ribs: spacing, governs, n_ribs, depth, t_rib, R_max, sigma_skin, w_skin, SF_skin, q |
+| `rib_params` | dict, m, Pa | m4_structure | lens-dome latitude ring ribs: spacing (along the meridian), governs, n_ribs, depth, t_rib, R_max, sigma_skin, w_skin, SF_skin, rings [[z above the equator, r_out, r_in]], m_ribs, q |
 | `leg_params` | dict, m | m4_structure | {chord, tc, height, notch_depth, z_top, z_bottom, r, station, xy: [[x,y]×4]}: leg fin under the bottom-chord node `station` |
 | `fea_report` | dict | m4_structure | CalculiX: {ran, truss: {delta_tip, f1, freqs} (pin-jointed T3D2), frame: {…} (rigid-jointed B31), delta_ratio, f1_ratio, files} or {ran: False, reason} |
 | `delta_tip`, `SF_min`, `f1_arm`, `f_arm_modes`, `f1_ratio`, `F_impact`, `drop_ok` | m, –, Hz, Hz, –, N, bool | m4_structure | truss (direct stiffness, unit-load deflection, lumped-mass modes); `SF_items` per check |

@@ -61,8 +61,8 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "z_rotor": (0.045, "m"),
     "induced_velocity_profile": ({"r": list(np.linspace(0.02, 0.165, 12)), "v_i": list(4.5 * np.sin(np.linspace(0.3, 2.9, 12)) + 1.0)}, "m, m/s"),
     # M3
-    "canopy_params": ({"L": 0.26, "W": 0.12, "H": 0.085, "x_max_frac": 0.40, "n_nose": 2.0, "n_tail": 1.6,
-                        "t_shell": 1.2e-3, "z_center": 0.020, "incidence_deg": 6.0}, "m"),
+    "canopy_params": ({"shape": "lens_dome", "R": 0.090, "c": 0.065, "L": 0.180, "W": 0.180, "H": 0.130,
+                        "t_shell": 1.2e-3, "x_center": 0.0, "z_center": 0.012}, "m"),
     "r_canopy_arm": (0.060, "m"),
     "marginal_power": ({"dPh_dm": 100.0, "dPc_dm": 70.0, "dPc_dD": 12.0, "V_cruise": 10.0}, "W/kg, W/N"),
     "arm_download": (0.12, "N"),
@@ -83,7 +83,8 @@ REFERENCE_VALUES: dict[str, tuple] = {
     # root nodes at 26.5 + 0.5 + 4 = 31 mm
     "hub_params": ({"side": 0.053, "h_box": 0.051, "h_web": 0.050, "t_web": 0.001, "t_lug": 0.003,
                      "m_webs": 0.017, "r_root": 0.031, "board_bay": 0.0399, "root_gap": 0.0}, "m"),
-    "rib_params": ({"spacing": 0.087, "n_ribs": 2, "depth": 0.004, "t_rib": 0.0016}, "m"),
+    "rib_params": ({"spacing": 0.087, "n_ribs": 1, "depth": 0.004, "t_rib": 0.0016,
+                    "rings": [[0.0, 0.0888, 0.0848]]}, "m"),
     "leg_params": ({"chord": 0.045, "tc": 0.15, "height": 0.110, "notch_depth": 0.004, "z_bottom": -0.125,
                      "xy": [[0.07, 0.07], [-0.07, 0.07], [-0.07, -0.07], [0.07, -0.07]], "station": 1,
                      "z_top": -0.039, "r": 0.10}, "m"),

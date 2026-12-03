@@ -97,7 +97,7 @@ def summary_rows(state: DesignState) -> list[tuple[str, str]]:
         ("Endurance gripper off / on", f"{_g(state, 't_hover', '{:.1f}', 1 / 60)} / {_g(state, 't_hover_gripper', '{:.1f}', 1 / 60)} min"),
         ("Thrust / weight (with payload)", _g(state, "tw_ratio", "{:.2f}")),
         ("Figure of merit (BEMT)", _g(state, "FM_bemt", "{:.3f}")),
-        ("Canopy L × W × H", f"{cp.get('L', 0) * 1000:.0f} × {cp.get('W', 0) * 1000:.0f} × {cp.get('H', 0) * 1000:.0f} mm"
+        ("Canopy (lens dome) diameter × height", f"{cp.get('W', 0) * 1000:.0f} × {cp.get('H', 0) * 1000:.0f} mm"
          if cp else "—"),
         ("Minimum-power speed / cruise pitch", f"{_g(state, 'V_min_power', '{:.2f}', unit='m/s')} / "
                                                f"{_g(state, 'theta_cruise', '{:.1f}', 57.29578, 'deg')}"),

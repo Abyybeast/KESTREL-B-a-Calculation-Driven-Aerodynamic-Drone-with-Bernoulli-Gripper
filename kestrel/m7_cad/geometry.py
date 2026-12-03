@@ -29,14 +29,14 @@ from functools import lru_cache
 import numpy as np
 
 from . import mesh as M
-from .params import P, arm_angles, canopy_factor, canopy_stations, naca00_loop, plate_polygon
+from .params import P, arm_angles, naca00_loop, plate_polygon
 
 
 @dataclass
 class Resolution:
     """Mesh resolution (counts, not geometry)."""
     circ: int = 64          # points around circles / ellipses
-    stations: int = 41      # canopy loft stations
+    stations: int = 41      # meridian stations of the lens dome (pole to pole)
     naca: int = 40          # points per NACA surface
     revolve: int = 24       # profile stations for revolved parts (spheres included)
     rod: int = 24           # points around a truss rod or sleeve
@@ -142,42 +142,19 @@ def _to_body(m: M.Mesh, psi: float, r_root: float) -> M.Mesh:
 # canopy and ribs
 # ---------------------------------------------------------------------------
 
-def canopy_sections(p: dict[str, P], res: Resolution):
-    """Stations (x positions) and semi-axes of the outer and inner (shell) surfaces."""
-    L, W, H, t = _v(p, "canopy_L"), _v(p, "canopy_W"), _v(p, "canopy_H"), _v(p, "canopy_t")
-    xm = _v(p, "canopy_xmax")
-    xi = canopy_stations(res.stations, xm, _v(p, "canopy_tip_xi"))
-    f = canopy_factor(xi, xm, _v(p, "canopy_nnose"), _v(p, "canopy_ntail"))
-    x = _v(p, "canopy_xc") + (xm - xi) * L  # nose at +x, max-thickness station at x = x_center
-    a, b = f * W / 2.0, f * H / 2.0
-    ai, bi = a - t, b - t
-    inner = (ai > t) & (bi > t)
-    return x, a, b, ai, bi, inner
-
-
-def _ellipse_loop(x: float, a: float, b: float, zc: float, n: int) -> np.ndarray:
-    th = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
-    return np.column_stack([np.full(n, x), a * np.cos(th), zc + b * np.sin(th)])
-
-
-def _canopy_frame(p: dict[str, P], m: M.Mesh) -> M.Mesh:
-    """Nose-up incidence = rotation about +y by -inc around the canopy axis (x-forward, z-up frame)."""
-    zc = _v(p, "canopy_zc")
-    R = M.rot_y(-math.radians(_v(p, "canopy_inc")))
-    c = np.array([0.0, 0.0, zc])
-    return M.Mesh((m.vertices - c) @ R.T + c, m.faces)
+def _spheroid(a: float, c: float, zc: float, res: Resolution) -> M.Mesh:
+    """Closed spheroid surface (semi-axes a, a, c) about the z axis, equator at zc; scaled so the polyhedron
+    has the volume of the true spheroid (as the spheres)."""
+    n_st = max(res.stations, 6)
+    k = _k_sphere(res.circ, n_st)
+    th = np.linspace(0.0, np.pi, n_st)
+    return M.revolve(k * a * np.sin(th), -k * c * np.cos(th), n=res.circ, centre=(0.0, 0.0, zc))
 
 
 def build_canopy(p: dict[str, P], res: Resolution) -> M.Mesh:
-    x, a, b, ai, bi, inner = canopy_sections(p, res)
-    zc = _v(p, "canopy_zc")
-    outer = M.loft([_ellipse_loop(xx, aa, bb, zc, res.circ) for xx, aa, bb in zip(x, a, b)])
-    idx = np.where(inner)[0]
-    parts = [outer]
-    if len(idx) >= 2:
-        inn = M.loft([_ellipse_loop(x[i], ai[i], bi[i], zc, res.circ) for i in idx])
-        parts.append(inn.flipped())
-    return _canopy_frame(p, M.Mesh.merge(parts))
+    """Lens-dome shell: outer spheroid (R, c) and the flipped inner one (R - t, c - t)."""
+    R, c, t, zc = _v(p, "canopy_R"), _v(p, "canopy_c"), _v(p, "canopy_t"), _v(p, "canopy_zc")
+    return M.Mesh.merge([_spheroid(R, c, zc, res), _spheroid(R - t, c - t, zc, res).flipped()])
 
 
 def rib_count(p: dict[str, P]) -> int:
@@ -185,21 +162,14 @@ def rib_count(p: dict[str, P]) -> int:
 
 
 def build_rib(p: dict[str, P], res: Resolution, k: int) -> M.Mesh | None:
-    """Ring rib k: inside the skin (outer edge on the inner skin surface), rib_depth deep, rib_t thick."""
-    L, W, H, t = _v(p, "canopy_L"), _v(p, "canopy_W"), _v(p, "canopy_H"), _v(p, "canopy_t")
-    xi, f = _v(p, f"rib_xi_{k:02d}"), _v(p, f"rib_f_{k:02d}")
-    d, tr = _v(p, "rib_depth"), _v(p, "rib_t")
-    ao, bo = f * W / 2.0 - t, f * H / 2.0 - t
-    ai, bi = ao - d, bo - d
-    if ai <= 0.0 or bi <= 0.0:
+    """Latitude ring rib k: a flat ring rib_t thick, centred rib_z above the equator, between rib_ri and
+    rib_ro (outer edge on the inner skin)."""
+    z = _v(p, "canopy_zc") + _v(p, f"rib_z_{k:02d}")
+    ro, ri, tr = _v(p, f"rib_ro_{k:02d}"), _v(p, f"rib_ri_{k:02d}"), _v(p, "rib_t")
+    if ri <= 0.0:
         return None
-    x = _v(p, "canopy_xc") + (_v(p, "canopy_xmax") - xi) * L
-    th = np.linspace(0.0, 2.0 * np.pi, res.circ, endpoint=False)
-    outer = np.column_stack([ao * np.cos(th), bo * np.sin(th)])
-    inner = np.column_stack([ai * np.cos(th), bi * np.sin(th)])
-    ring = M.extrude_ring(outer, inner, x - tr / 2.0, x + tr / 2.0, origin=(0.0, 0.0, _v(p, "canopy_zc")),
-                          e_u=(0, 1, 0), e_v=(0, 0, 1), axis=(1, 0, 0))
-    return _canopy_frame(p, ring)
+    kc = _k_circle(res.circ)
+    return M.tube(ro * kc, ri * kc, z - tr / 2.0, z + tr / 2.0, n=res.circ)
 
 
 # ---------------------------------------------------------------------------
@@ -480,9 +450,7 @@ def build_assembly(p: dict[str, P], res: Resolution | None = None) -> dict[str, 
 # ---------------------------------------------------------------------------
 
 def build_canopy_outer_solid(p: dict[str, P], res: Resolution) -> M.Mesh:
-    x, a, b, _, _, _ = canopy_sections(p, res)
-    zc = _v(p, "canopy_zc")
-    return _canopy_frame(p, M.loft([_ellipse_loop(xx, aa, bb, zc, res.circ) for xx, aa, bb in zip(x, a, b)]))
+    return _spheroid(_v(p, "canopy_R"), _v(p, "canopy_c"), _v(p, "canopy_zc"), res)
 
 
 def build_gripper_solid(p: dict[str, P], res: Resolution) -> list[M.Mesh]:

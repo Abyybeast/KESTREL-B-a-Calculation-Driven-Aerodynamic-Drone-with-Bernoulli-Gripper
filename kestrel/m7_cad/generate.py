@@ -29,7 +29,7 @@ from kestrel.core import paths
 
 from . import geometry as G
 from . import mesh as M
-from .params import DERIVED_RATIOS, arm_angles, cad_params, canopy_factor, canopy_stations
+from .params import DERIVED_RATIOS, arm_angles, cad_params
 
 SOURCE = "m7_cad"
 TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -50,12 +50,12 @@ GROUPS = {
 
 # parameter aliases each FreeCAD part needs
 _ARM = ["n_rotors", "arm_psi0"]
-_CANOPY = ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc"]
+_CANOPY = ["canopy_R", "canopy_c", "canopy_t", "canopy_zc"]
 _PLATE = _ARM + ["plate_half_side", "plate_r_clip", "plate_t"]
 _POD = _ARM + ["r_motor", "r_root", "truss_L", "b_tip", "pod_r", "pod_t", "pod_z0", "saddle_len", "saddle_w", "naca_xc"]
 NEEDS_BASE = {
     "canopy": _CANOPY,
-    "canopy_rib": _CANOPY + ["rib_n", "rib_t", "rib_depth"],
+    "canopy_rib": _CANOPY + ["rib_n", "rib_t", "rib_depth"],   # + the ring aliases (rib_aliases)
     "truss_members": _ARM + ["r_root", "naca_xc"],
     "truss_nodes": _ARM + ["r_root"],
     "hub_web": _ARM + ["hub_side", "t_web", "z_web_lo", "z_web_hi"],
@@ -85,35 +85,26 @@ EXTERIOR = ["canopy", "truss_members", "truss_nodes", "motor_pod", "leg_fin", "g
 # part kinds whose FreeCAD solids are fused and cut where the mesh path only sums closed shells:
 # socket node = sphere U sleeves - bores; pod = floor U saddles - node seats (see freecad_vs_mesh)
 BOOLEAN_PARTS = ["truss_nodes", "motor_pod"]
-MACRO_STATIONS = 21
 
 
 # ---------------------------------------------------------------------------
 # macro
 # ---------------------------------------------------------------------------
 
-def macro_params(p: dict, n_stations: int = MACRO_STATIONS) -> tuple[list[dict], list[list[str]]]:
-    """Params rows for the spreadsheet (mm at the CAD boundary) and canopy station aliases."""
+def macro_params(p: dict) -> list[dict]:
+    """Params rows for the spreadsheet (mm at the CAD boundary)."""
     rows = []
     for k, v in p.items():
         if v.unit == "m":
             rows.append({"alias": k, "value": round(v.value * 1e3, 6), "unit": "mm", "desc": v.desc})
         else:
             rows.append({"alias": k, "value": round(v.value, 9), "unit": v.unit, "desc": v.desc})
-    xi = canopy_stations(n_stations, p["canopy_xmax"].value, p["canopy_tip_xi"].value)
-    f = canopy_factor(xi, p["canopy_xmax"].value, p["canopy_nnose"].value, p["canopy_ntail"].value)
-    stations = []
-    for i, (a, b) in enumerate(zip(xi, f)):
-        ka, kb = f"cs_xi_{i:02d}", f"cs_f_{i:02d}"
-        rows.append({"alias": ka, "value": round(float(a), 9), "unit": "-", "desc": f"canopy station {i}: s/L"})
-        rows.append({"alias": kb, "value": round(float(b), 9), "unit": "-", "desc": f"canopy station {i}: section factor"})
-        stations.append([ka, kb])
-    return rows, stations
+    return rows
 
 
 def rib_aliases(p: dict) -> list[list[str]]:
-    """[xi alias, section-factor alias] of every canopy rib, nose first."""
-    return [[f"rib_xi_{k:02d}", f"rib_f_{k:02d}"] for k in range(G.rib_count(p))]
+    """[z alias, outer-radius alias, inner-radius alias] of every latitude ring rib, top first."""
+    return [[f"rib_z_{k:02d}", f"rib_ro_{k:02d}", f"rib_ri_{k:02d}"] for k in range(G.rib_count(p))]
 
 
 def truss_macro_data(T: dict) -> dict:
@@ -144,8 +135,7 @@ def truss_macro_data(T: dict) -> dict:
 def render_macro(p: dict, ctx, out_dir: Path, iteration: int = 0) -> str:
     env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), undefined=StrictUndefined, keep_trailing_newline=True)
     tpl = env.get_template("kestrel_b.FCMacro.j2")
-    rows, stations = macro_params(p)
-    st_aliases = [a for pair in stations for a in pair]
+    rows = macro_params(p)
     ribs = rib_aliases(p)
     needs = {}
     for part, aliases in NEEDS_BASE.items():
@@ -153,7 +143,7 @@ def render_macro(p: dict, ctx, out_dir: Path, iteration: int = 0) -> str:
             continue  # optional part (e.g. fc without fc_dims, no ribs)
         if part == "truss_nodes" and not p.truss["node_material"]:
             continue  # integral joints: no node solids
-        extra = st_aliases if part == "canopy" else [a for pair in ribs for a in pair] if part == "canopy_rib" else []
+        extra = [a for row in ribs for a in row] if part == "canopy_rib" else []
         opt = [a for a in OPTIONAL_NEEDS.get(part, []) if a in p]
         needs[part] = aliases + extra + opt
     mat = G.part_materials(p)
@@ -163,8 +153,7 @@ def render_macro(p: dict, ctx, out_dir: Path, iteration: int = 0) -> str:
         out_dir=str(out_dir),
         params=rows,
         needs=needs,
-        canopy_stations=stations,
-        rib_stations=ribs,
+        rib_rings=ribs,
         truss=truss_macro_data(p.truss),
         naca_coeffs=NACA_COEFFS,
         res={"naca": 40, "revolve": 24, "stl_lin_mm": 0.05, "stl_ang_rad": 0.2, "preview_mm": 0.5},

@@ -188,14 +188,19 @@ $$
 - The same member model gives the forward-flight drag of the arms; members inside the canopy wall (`r_canopy_arm`) are shielded.
 - Marginal power costs dP_hover/dm, dP_cruise/dm and dP_cruise/dD (finite differences of the trim model) let M4 trade download and drag against mass.
 
-**3b. Canopy shape — forward-flight drag.** Parametrise the body as a body of revolution with elliptical sections: length L, max width, max height, position of max thickness, nose and tail exponents.
+**3b. Canopy shape — lens dome.** The canopy is an oblate spheroid about the vertical axis: a circle of radius R in plan, an ellipse R × c in every vertical section through the axis, equator at z_c. The X frame is symmetric, so the dome is too: its drag is the same for flight in every direction, and every vertical cut along the flow is a symmetric elliptic section of thickness ratio c/R. (The earlier teardrop body of revolution was dropped: it favoured one flight direction and had to be tilted to the cruise attitude.)
 
 $$
-D_{body} = \tfrac{1}{2} \rho V^2 C_{D,body} A_{front}, \qquad C_{D,body} = C_f \left[ 1 + \frac{1.5}{(L/d)^{1.5}} + \frac{7}{(L/d)^{3}} \right] \frac{S_{wet}}{A_{front}}
+V = \tfrac{4}{3}\pi R^2 c, \qquad S_{wet} = 2\pi R^2\left[1 + \frac{1-e^2}{e}\,\operatorname{artanh} e\right],\; e^2 = 1 - \frac{c^2}{R^2}\;(c<R), \qquad A_{front} = \pi R c
 $$
 
-- Hoerner's streamlined-body relation gives the starting optimum of L/d ≈ 3–4, constrained by the internal volume needed for battery, FC and blower.
-- Optimise with `scipy.optimize` on the parameter vector; then hand the best three shapes to CFD.
+$$
+D_{body} = \tfrac{1}{2} \rho V^2 C_{D,body} A_{front}, \qquad C_{D,body} = C_f \left[ 1 + \frac{1.5}{(l/d)^{1.5}} + \frac{7}{(l/d)^{3}} \right] \frac{S_{wet}}{A_{front}}, \quad l = 2R,\; d = 2\sqrt{Rc}
+$$
+
+- Fit: each part of the contents (battery prism, hub box diamond) fits when its farthest plan corner at its highest or lowest level lies inside the inner skin (R − t, c − t) with the clearance added. For a radius R this gives the smallest half-height c(R) and the best equator height, so the search is one-dimensional, from the widest part to the prop-disk limit R ≤ L_wb/2 − R_prop − gap.
+- Objective: cruise drag power + hover power of the shell mass, J(R) = D V + (1.5 P_hover / m_AUW) ρ_shell S_wet t. M3 widens the wheelbase in 5 mm steps only when no dome fits between the disks.
+- Validity: the drag relation is fitted to streamlined bodies of fineness 2–10; a dome around this stack has l/d ≈ 1.0–1.5, so its drag is an extrapolation (low for a near-sphere: a sphere at Re ≈ 10⁵ has C_D ≈ 0.47). The dome sits level on the frame, so in cruise it meets the flow at −θ; its down-force and induced drag are not in the relation. CFD case 1 (at θ_cruise) is the check.
 
 **3c. Drag build-up at cruise.** Sum every part, with interference factors:
 
@@ -211,7 +216,7 @@ $$
 \tan\theta = \frac{D_{total}}{m_{AUW} g}
 $$
 
-The canopy is set at a nose-down incidence equal to θ at cruise, so it meets the flow at zero angle where drag is lowest.
+The lens dome stays level on the frame (it is round in plan, so no single incidence suits every flight direction); in cruise it meets the flow at −θ.
 
 **3e. CFD verification.**
 
@@ -260,7 +265,7 @@ with f the cruise share of flight time (assumption, `cruise_fraction`). m_canopy
 - Webs: τ = V/(h_w t_w) + q, Bredt shear flow q = T/(2A) for torsion; shear buckling k_s = 5.35 + 4(h/a)².
 - Bolts and lugs: bearing F/(d t), shear F/(π d²/4), printed lug thickness SF R/(d σ_br).
 - Plates: octagons, one edge distance past the root nodes and the box corners.
-- Canopy ribs: the skin between two ribs as a clamped strip under the suction peak (σ = q s²/(2t²), w = (1 − ν²) q s⁴/(32 E t³) ≤ t) gives the spacing; ring buckling p_cr = 3EI/R³ at the largest radius of the section gives the rib depth.
+- Canopy ribs: flat latitude rings inside the lens dome, at equal arc spacing along the meridian from pole to pole. The skin between two ribs as a clamped strip under the suction peak (σ = q s²/(2t²), w = (1 − ν²) q s⁴/(32 E t³) ≤ t) gives the spacing; ring buckling p_cr = 3EI/R³ at the equator radius gives the rib depth.
 
 **4d. Printed parts.** Canopy shell, pods, leg fins, socket nodes and gripper fairing in PETG or PA-CF with the across-layer knock-down of 0.5.
 
@@ -388,8 +393,8 @@ M7 writes a FreeCAD macro from `design_state.json`, so the CAD always matches th
 
 | Part | Method | Driven by |
 |---|---|---|
-| Canopy shell | Loft through elliptical sections, then thickness (shell) | M3 `canopy_params`, M4 wall |
-| Canopy ring ribs | Rings following the inner canopy section | M4 `rib_params` |
+| Canopy shell | Lens dome: outer spheroid (R, c) minus inner spheroid (R − t, c − t) | M3 `canopy_params` |
+| Canopy ring ribs | Flat latitude rings, outer edge on the inner skin | M4 `rib_params` (rings) |
 | Truss arm × 4 | One solid per member (rod, strip or NACA prism, turned to the rotor stream) and per node | M4 `truss` |
 | Hub box webs × 4 | Plates on the box sides, each facing one arm | M4 `hub_params` |
 | Motor pod × 4 | Revolved streamlined profile with motor seat | M2 motor diameter, bolt pattern |
@@ -444,7 +449,7 @@ Build one phase per Claude Code session, and do not start the next phase until t
 2. **Phase 1 — Requirements + catalog.** Fill `requirements.yaml`, `materials.yaml` and the catalog CSVs with real parts you can buy in Taiwan. Gate: every catalog row has a source link.
 3. **Phase 2 — M1 + M2.** Mass budget and propulsion, first convergence loop. Gate: momentum and BEMT agree within 15 % on hover power; one Pareto-best combination chosen.
 4. **Phase 3 — M4 beam + M5 analytic.** Tube selection and gripper curves. Gate: R8, R9, R2 pass on paper.
-5. **Phase 4 — M3 analytic + optimiser.** Canopy shape and truss member aero. Gate: drag build-up done, three candidate canopies.
+5. **Phase 4 — M3 analytic + optimiser.** Canopy shape and truss member aero. Gate: drag build-up done, lens-dome trade J(R) plotted.
 6. **Phase 5 — M7 CAD.** Headless FreeCAD build from `design_state.json`. Gate: STEP and STL export with no errors; CAD mass within 5 % of M1.
 7. **Phase 6 — CFD + FEA.** OpenFOAM and CalculiX cases on the CAD. Gate: cross-method agreement within tolerance.
 8. **Phase 7 — M6 simulation.** 6-DOF and all scenarios. Gate: all scenario criteria pass.

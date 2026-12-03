@@ -17,8 +17,8 @@ sizes the electronics and M8 verifies the whole design.
 |---|---|---|
 | `m1_mass` | AUW, CG, inertia tensor | part list, parallel-axis theorem; CAD masses when M7 has run |
 | `m2_propulsion` | prop × motor × battery choice | momentum theory, BEMT with NeuralFoil polars, motor circuit, battery sag + Peukert, Pareto search over the catalog |
-| `m3_aero` | canopy, arm fairings, drag, P(V) | body-of-revolution optimiser (SLSQP), Hoerner drag, fairing thrust-loss trade, trimmed forward flight with edgewise BEMT; OpenFOAM case writer |
-| `m4_structure` | arm tube, plates, clamps, legs | beam + Rayleigh tip-mass frequency, Campbell, classical laminate theory, clamp preload, energy-method drop; CalculiX cross-check |
+| `m3_aero` | lens-dome canopy, truss arm aero, drag, P(V) | lens dome (oblate spheroid) sized to hold the hub box and battery between the prop disks at the least drag-power + mass cost, Hoerner drag, member-by-member truss download and drag, trimmed forward flight with edgewise BEMT; OpenFOAM case writer |
+| `m4_structure` | truss arms, hub box girder, canopy ribs, legs | tri-chord truss arms (three ways to build them compared), fully stressed design, direct-stiffness modes and Campbell, box girder, latitude ring ribs, energy-method drop; CalculiX cross-check |
 | `m5_gripper` | disc, inlet, gap, blower | radial-flow Bernoulli model (closed form), fan/system operating point, stability branch, vortex-gripper alternative |
 | `m6_dynamics` | controller, scenarios | 6-DOF with rotor lag, Dryden turbulence, payload contact; loop shaping, 9 mission scenarios |
 | `m7_cad` | FreeCAD macro, preview mesh | Jinja2 macro with a Params spreadsheet, STEP/STL export, CAD masses back to M1 |
@@ -63,11 +63,10 @@ with `pcbnew`). With Java 25 and the Freerouting 2.x jar (kept outside git: `FRE
 `~/.cache/kestrel/freerouting/freerouting.jar`) it also routes the copper headless with the M9 net
 classes, imports the session, refills the zones and runs the DRC again (`--no-route` skips this).
 Gerber, drill, placement and BOM files go to `outputs/pcb/<board>/gerbers/` only for a board with
-every connection routed and no DRC errors, and neither board is there yet: on the power board the
-battery nets (GND, VBAT, VBAT_IN) are wider than their pads, so they are left to copper pours, which
-do not yet reach every pad (VBAT_IN has none); on the flight controller one signal does not fit and
-the GND pour islands on the outer layers have no stitching vias. `outputs/pcb/build_report.json`
-lists what is open.
+every connection routed and no DRC errors. The power board is there (0 unrouted, 0 DRC errors, 0 ERC
+errors; the battery nets GND, VBAT, VBAT_IN are carried by copper pours tied to their pads with vias).
+The flight controller is not yet: the last Freerouting run timed out with 3 connections unrouted.
+`outputs/pcb/build_report.json` lists what is open.
 
 ```bash
 python scripts/build_pcb.py
@@ -77,6 +76,14 @@ Build the solids where FreeCAD is installed:
 
 ```bash
 freecadcmd outputs/cad/kestrel_b.FCMacro
+```
+
+Shaded renders made by FreeCAD's own 3-D view from that build (iso, x-ray, top, below, side and one
+arm) go to `outputs/renders/`; this needs the FreeCAD GUI (on a headless Linux box run it under
+`xvfb-run -a`):
+
+```bash
+freecad scripts/render_freecad.py
 ```
 
 The macro also imports the two KiCad board STEP models and stacks them between the frame plates on
