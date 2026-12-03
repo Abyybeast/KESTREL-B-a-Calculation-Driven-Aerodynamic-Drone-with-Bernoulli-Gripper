@@ -42,7 +42,7 @@
      "example": "Silkscreen clipped by solder mask"
     }
    },
-   "unconnected": 2,
+   "unconnected": 1,
    "parity": {}
   },
   "drc_before_routing": {
@@ -71,7 +71,7 @@
    "passes_max": 100,
    "job_timeout_s": 1800,
    "freerouting": {
-    "unrouted": 2,
+    "unrouted": 20,
     "violations": 0,
     "preexisting_violations": 0,
     "kicad_rules_used": [
@@ -93,12 +93,19 @@
    "dsn": "route/kestrel_pdb.dsn",
    "ses": "route/kestrel_pdb.ses",
    "board": {
-    "tracks": 191,
-    "vias": 42,
-    "track_length_mm": 309.28,
-    "unrouted_before_stitching": 2,
+    "tracks": 201,
+    "vias": 48,
+    "track_length_mm": 355.16,
+    "pour_links": {
+     "pads": 20,
+     "vias": 22,
+     "missing": [
+      "U1.3 (/VBAT): 0 of 1 vias to F.Cu fit within 8.975 mm"
+     ]
+    },
+    "unrouted_before_stitching": 1,
     "stitching": {},
-    "unrouted_connections": 2,
+    "unrouted_connections": 1,
     "via_drills_restored": {
      "0.6/0.4 -> 0.6/0.3 mm": 2
     }

@@ -194,19 +194,39 @@ def test_pair_setback():
     assert tr.pair_setback(0.003, 0.003, 1.0) == math.inf
 
 
+def test_half_width_follows_the_section():
+    s = tr.strip(0.001, 0.006)                          # 1 mm thick, 6 mm deep (stands on edge)
+    x, y, z = np.eye(3)
+    # a horizontal strip: deep side vertical
+    assert tr.half_width(s, x, z, 0.001) == pytest.approx(0.003 + 0.001)
+    assert tr.half_width(s, x, y, 0.001) == pytest.approx(0.0005 + 0.001)
+    # at 45 deg between the two: (4 + 1.5) / sqrt 2 = 3.889 mm
+    assert tr.half_width(s, x, (y + z) / math.sqrt(2), 0.001) == pytest.approx(0.0055 / math.sqrt(2))
+    assert tr.half_width(tr.rod(0.004), x, y, 0.0015) == pytest.approx(0.0035)
+
+
 def test_gusset_setback_lengthens_cheeks():
-    # two strips 30 deg apart in a node: cheeks run 2 (w/2 + t) / sin 30 past the node, then l_ov
+    # two strips 30 deg apart in a horizontal plane: they meet thin face to thin face, so the cheeks run
+    # 2 (t/2 + t_cheek) / sin 30 = 6 mm past the node centre before the overlap l_ov
     nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(math.radians(30)), 0.1 * 0.5, 0.0]])
     T = tr.Truss(nodes, np.array([[0, 1], [0, 2]]), ["a", "a"], np.array([0.0, 0.1]), np.ones(2), np.ones(2),
                  np.array([1, 2]))
     g = tr.JointRule("gusset", tau_adh=5e6, rho_node=1500.0, embed_min=3.0)
     secs = [tr.strip(0.001, 0.006)] * 2
     m, info = tr.joint_mass(T, secs, np.full(2, 100.0), g, 2.0, t_cheek=0.001)
-    sb = 2 * (0.003 + 0.001) / 0.5                     # 16 mm
+    sb = 2 * (0.0005 + 0.001) / 0.5                    # 6 mm
     l_ov = 0.018                                        # 3 w governs (200 / (2 5e6 0.006) = 3.3 mm)
     vol = 2 * (2 * 0.001 * (sb + l_ov) * (0.006 + 0.002))
     assert m[0] == pytest.approx(1500.0 * vol, rel=1e-9)
     assert [j["setback"] for j in info["detail"] if j["node"] == 0] == pytest.approx([sb, sb])
+    # the same pair in a vertical plane meets deep side to deep side: 2 (3 + 1) / 0.5 = 16 mm
+    nodes_v = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(math.radians(30)), 0.0, 0.1 * 0.5]])
+    T_v = tr.Truss(nodes_v, T.members, T.group, T.stations, T.h, T.b, T.fixed)
+    _, info_v = tr.joint_mass(T_v, secs, np.full(2, 100.0), g, 2.0, t_cheek=0.001)
+    sb_v = [j["setback"] for j in info_v["detail"] if j["node"] == 0]
+    # the inclined strip's deep direction (the vertical projected normal to it) also lies in that plane,
+    # so both present their deep half-width w/2 + t_cheek = 4 mm: (4 + 4) / sin 30 = 16 mm
+    assert sb_v == pytest.approx([0.016, 0.016], rel=1e-9)
 
 
 def test_thrust_and_leg_load_resultants():

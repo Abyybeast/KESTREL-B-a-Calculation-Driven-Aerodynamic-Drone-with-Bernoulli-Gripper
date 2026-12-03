@@ -68,8 +68,10 @@ def _strip_pour_only(board, netclasses):
             for n in netclasses[c]["nets"]}
     gone = [t for t in board.GetTracks() if t.GetNetCode() in nets]
     for t in gone:
-        board.Remove(t)
-    board.BuildConnectivity()       # stale connectivity after a removal crashes the DSN export
+        # Delete, not Remove: Remove hands the item to its Python wrapper, and collecting that wrapper
+        # later leaves pcbnew returning untyped objects (GetTracks, GetDesignSettings) in KiCad 9
+        board.Delete(t)
+    board.BuildConnectivity()       # ratsnest without the removed items
     return len(gone)
 
 
