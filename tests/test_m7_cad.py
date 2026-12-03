@@ -13,8 +13,12 @@ from kestrel.core.context import Context
 from kestrel.core.reference_state import reference_state
 from kestrel.m7_cad import geometry as G
 from kestrel.m7_cad import mesh as M
-from kestrel.m7_cad.generate import TEMPLATE_DIR, find_freecadcmd, render_macro, template_numeric_literals
-from kestrel.m7_cad.params import canopy_factor, cad_params
+from kestrel.m7_cad.generate import (BOOLEAN_PARTS, GROUPS, TEMPLATE_DIR, find_freecadcmd, render_macro,
+                                     template_numeric_literals)
+from kestrel.m7_cad.params import canopy_factor, cad_params, member_clashes, plate_polygon, truss_cad
+
+STRUCT_PARTS = ("canopy", "canopy_rib", "truss_members", "truss_nodes", "hub_web", "base_plate", "top_plate",
+                "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc")
 
 
 @pytest.fixture(scope="module")
@@ -97,21 +101,160 @@ def test_canopy_shape_matches_m3():
     assert np.allclose(f_m7, f_m3, atol=1e-9)
 
 
+# --- truss frame: hand calculations ------------------------------------------------
+def _one_member_truss(d=0.005, wall=0.0012, l_e=0.015, L=0.1):
+    """Two socket nodes joined by one rod along x."""
+    return {"nodes": [[0.0, 0.0, 0.0], [L, 0.0, 0.0]], "members": [[0, 1]], "n_bays": 0, "joint": "socket",
+            "sections": [{"kind": "rod", "deep": d, "thin": d, "label": "rod"}],
+            "joint_detail": [{"node": 0, "member": 0, "l_e": l_e, "wall": wall},
+                             {"node": 1, "member": 0, "l_e": l_e, "wall": wall}]}
+
+
+def test_socket_joint_geometry():
+    T = truss_cad(_one_member_truss())
+    # core sphere R = 2.5 + 1.2 = 3.7 mm; rod cut where its end disc lies in the sphere: sqrt(3.7^2 - 2.5^2) = 2.7276 mm
+    assert T["node_R"] == pytest.approx([0.0037, 0.0037])
+    assert T["trim"][0] == pytest.approx([0.0027276, 0.0027276], rel=1e-4)
+    # sleeve leaves the sphere at sqrt(R^2 - (d/2 + w)^2) = 0 and runs l_e = 15 mm past the rod end
+    sl = T["sleeves"][0]
+    assert sl["s0"] == pytest.approx(0.0, abs=1e-12)
+    assert sl["s1"] == pytest.approx(0.0027276 + 0.015, rel=1e-4)
+    assert T["member_material"] == "truss_rod" and T["node_material"] == "truss_node"
+    assert T["clashes"] == []
+
+
+def test_socket_joint_mesh_volumes(ctx):
+    """Closed-form volumes of the mesh solids: rod A (L - 2 s_rod); node 4/3 pi R^3 + pi (r_o^2 - r_i^2)(s1 - s0)."""
+    p = cad_params(reference_state(), ctx)
+    p.truss = truss_cad(_one_member_truss())
+    res = G.Resolution()
+    rod = M.Mesh.merge(G.truss_member_meshes(p, res))
+    s_rod = 0.0027276363
+    assert rod.is_watertight()
+    assert rod.volume == pytest.approx(math.pi * 0.0025**2 * (0.1 - 2 * s_rod), rel=1e-6)
+    nodes = M.Mesh.merge(G.truss_node_meshes(p, res))
+    one = 4.0 / 3.0 * math.pi * 0.0037**3 + math.pi * (0.0037**2 - 0.0025**2) * (s_rod + 0.015)
+    assert nodes.is_watertight()
+    assert nodes.volume == pytest.approx(2 * one, rel=1e-6)
+
+
+def test_member_clash_two_rods_20_deg():
+    """Rods of 5 mm from one node, 20 deg apart: the section of one leaves the other where its nearest edge,
+    s sin 20 - r cos 20 from the other axis, reaches r:  s = (2.5 + 2.5 cos 20) / sin 20 = 14.178 mm."""
+    th = math.radians(20.0)
+    nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(th), 0.1 * math.sin(th), 0.0]])
+    members = np.array([[0, 1], [0, 2]])
+    trim = np.full((2, 2), 0.0027276)
+    c = member_clashes(nodes, members, [0.0025, 0.0025], trim)
+    assert len(c) == 1 and c[0]["node"] == 0 and c[0]["angle_deg"] == pytest.approx(20.0)
+    step = (0.05 - 0.0027276) / 199
+    assert c[0]["s_clear"] == pytest.approx(0.014178, abs=step + 1e-4)
+    # at 90 deg the trimmed rods (2.73 mm from the centre, 2.5 mm radius) stay apart
+    nodes[2] = [0.0, 0.1, 0.0]
+    assert member_clashes(nodes, members, [0.0025, 0.0025], trim) == []
+
+
+def test_gusset_cheeks_match_m4_volume(ctx):
+    """Option A: strips on gusset cheeks; cheeks 2 t l_ov (w + 2 t) per strip end (M4 joint_mass), strips w t L."""
+    rec = _one_member_truss()
+    rec.update({"joint": "gusset", "t_cheek": 0.001,
+                "sections": [{"kind": "strip", "deep": 0.006, "thin": 0.001, "label": "strip"}],
+                "joint_detail": [{"node": 0, "member": 0, "l_ov": 0.018}, {"node": 1, "member": 0, "l_ov": 0.018}]})
+    p = cad_params(reference_state(), ctx)
+    p.truss = truss_cad(rec)
+    assert p.truss["member_material"] == "truss_strip" and p.truss["node_material"] == "truss_strip"
+    res = G.Resolution.preview()
+    strip = M.Mesh.merge(G.truss_member_meshes(p, res))
+    assert strip.volume == pytest.approx(0.006 * 0.001 * 0.1, rel=1e-9)
+    cheeks = M.Mesh.merge(G.truss_node_meshes(p, res))
+    assert cheeks.is_watertight()
+    assert cheeks.volume == pytest.approx(2 * 2 * 0.001 * 0.018 * (0.006 + 0.002), rel=1e-9)
+
+
+def test_integral_airfoil_truss_has_no_node_solids(ctx):
+    rec = _one_member_truss()
+    rec.update({"joint": "integral", "joint_detail": [],
+                "sections": [{"kind": "airfoil", "deep": 0.01, "thin": 0.003, "label": "foil"}]})
+    st = reference_state()
+    st.set("truss", dict(st["truss"], **{k: rec[k] for k in ("joint", "joint_detail")},
+                         sections=[rec["sections"][0]] * len(st["truss"]["members"])), "m", "test")
+    p = cad_params(st, ctx)
+    assert p.truss["node_material"] is None and p.truss["member_material"] == "truss_printed"
+    parts = G.build_assembly(p, G.Resolution.preview())
+    assert "truss_nodes" not in parts and parts["truss_members"].mesh.is_watertight()
+    # airfoil chord along the deep direction (vertical members: the arm axis), leading edge up
+    prof = G.member_profile("airfoil", 0.01, 0.003, p["naca_xc"].value, G.Resolution())
+    assert prof[:, 0].max() == pytest.approx(0.3 * 0.01, rel=1e-9)        # LE 0.3 c above the axis
+    assert np.ptp(prof[:, 1]) == pytest.approx(0.003, rel=2e-2)
+
+
+def test_hub_webs_and_plates(ctx):
+    p = cad_params(reference_state(), ctx)
+    # webs: 4 side t h = 4 x 0.053 x 0.001 x 0.048 = 1.0176e-5 m^3 (M4 m_webs / rho); h = 4.0 mm + 44.0 mm
+    webs = M.Mesh.merge(G.build_webs(p))
+    assert webs.is_watertight()
+    assert webs.volume == pytest.approx(1.0176e-5, rel=1e-9)
+    # plates: half side 31 + 6 = 37 mm, clip 27 sqrt 2 + 6 = 44.184 mm -> 74^2 - 4 x 8.142^2 = 5210.8 mm^2
+    poly = G.plate_outline(p)
+    assert len(poly) == 8
+    plate = G.build_plate(p, p["z_base_plate"].value)
+    assert plate.volume == pytest.approx(5.2108e-3 * 0.001, rel=1e-4)
+    # first-quadrant vertices on the clip lines: (r_clip, h sqrt 2 - r_clip) and its mirror
+    q = poly[(poly[:, 0] > 0) & (poly[:, 1] > 0)]
+    assert sorted(np.round(q[:, 0], 6)) == pytest.approx(sorted([0.0441838, 0.0081421]), abs=1e-6)
+    # the octagon of layout.plate_outline (hand values in tests/test_box.py)
+    from kestrel.m1_mass.layout import plate_outline
+    ref = plate_outline(0.0409, 0.001, 0.02495, 0.006)
+    oct_ = plate_polygon(ref["half_side"], ref["r_clip"], math.radians(45.0))
+    area = 0.5 * abs(np.sum(oct_[:, 0] * np.roll(oct_[:, 1], -1) - np.roll(oct_[:, 0], -1) * oct_[:, 1]))
+    assert area == pytest.approx(3.5664e-3, rel=1e-4)
+
+
+def test_pod_and_rib_volumes(ctx):
+    p = cad_params(reference_state(), ctx)
+    res = G.Resolution()
+    # pod: floor pi (21 + 2.5 x 0.8 mm)^2 x 4 mm + 2 saddles 21 x 9.6 x 8 mm = 9.8732e-6 m^3 (M4 pod model)
+    pod = M.Mesh.merge(G.pod_meshes(p, res, math.radians(45.0)))
+    assert pod.volume == pytest.approx(9.8732e-6, rel=1e-4)
+    # rib 0 at s = 87 mm (xi = 0.3346): f = sqrt(1 - (1 - xi / 0.4)^2) = 0.98655;
+    # outer semi-axes f W/2 - t = 57.993, f H/2 - t = 40.728 mm, 4 mm deep, 1.6 mm thick -> 1.9045e-6 m^3
+    rib = G.build_rib(p, res, 0)
+    assert rib.is_watertight()
+    assert rib.volume == pytest.approx(1.9045e-6, rel=2e-3)       # 64-gon ellipses: -0.16 %
+
+
 # --- assembly ----------------------------------------------------------------
 def test_assembly_parts_watertight_and_positive(ctx):
     p = cad_params(reference_state(), ctx)
     parts = G.build_assembly(p, G.Resolution.preview())
-    for name in ("canopy", "arm_tube", "motor_pod", "arm_clamp", "base_plate", "top_plate", "leg_fin",
-                 "gripper_fairing", "gripper_disc"):
+    for name in STRUCT_PARTS:
         assert name in parts, name
         assert parts[name].mesh.is_watertight(), name
         assert parts[name].mesh.volume > 0, name
+    assert parts["truss_members"].count == 4 and parts["hub_web"].count == 4 and parts["canopy_rib"].count == 2
+    # every part of every group exists, and no tube / clamp / fairing is left
+    assert {m for g in GROUPS.values() for m in g} == set(STRUCT_PARTS)
+    assert not any(k.startswith(("arm_tube", "arm_clamp", "arm_fairing")) for k in parts)
+
+
+def test_truss_mass_close_to_m4(ctx):
+    """CAD arm (rods cut at the node cores, sleeves from the core surface) vs the M4 joint model."""
+    st = reference_state()
+    p = cad_params(st, ctx)
+    parts = G.build_assembly(p, G.Resolution())
+    det = G.mass_properties(parts, ctx.mats, ctx.mats.assignments)
+    cad = det["truss_members"]["mass_each"] + det["truss_nodes"]["mass_each"]
+    assert det["truss_members"]["material"] == "cf_rod" and det["truss_nodes"]["material"] == "pa_cf"
+    assert cad == pytest.approx(st["truss"]["mass"], rel=0.05)
 
 
 def test_cfd_solids_closed(ctx):
     p = cad_params(reference_state(), ctx)
     groups = G.cfd_solids(p, G.Resolution.preview())
-    assert {"canopy", "arms", "pods", "legs", "gripper"} <= set(groups)
+    assert {"canopy", "arms", "pods", "motors", "legs", "gripper"} <= set(groups)
+    T = p.truss
+    n_node_solids = sum(1 for R in T["node_R"] if R > 0) + len(T["sleeves"])
+    assert len(groups["arms"]) == 4 * (len(T["members"]) + n_node_solids)
     for name, meshes in groups.items():
         for m in meshes:
             assert m.is_watertight(), name
@@ -126,8 +269,9 @@ def test_run_on_reference_state(ref_run):
     for key in ("macro", "preview", "params", "combined"):
         assert Path(files[key]).is_file(), key
     parts = st["cad_parts"]
-    for grp in ("canopy", "arm_tubes", "motor_pods", "arm_clamps", "plates", "leg_fins", "gripper_structure"):
+    for grp in GROUPS:
         assert parts[grp]["mass"] > 0, grp
+    assert parts["arm_trusses"]["members"] == ["truss_members", "truss_nodes"]
     assert st["m_cad"] > summary["m_cad_structure"] > 0
     assert summary["watertight"] is True
     assert st["freecad_ran"] is False                  # run_external=False in this test
@@ -137,7 +281,7 @@ def test_run_on_reference_state(ref_run):
 def test_preview_json(ref_run):
     data = json.loads((paths.CAD / "kestrel_b_preview.json").read_text())
     names = {p["name"] for p in data["parts"]}
-    assert {"canopy", "arm_tube", "motor_pod"} <= names
+    assert {"canopy", "truss_members", "truss_nodes", "hub_web", "motor_pod"} <= names
     for p in data["parts"]:
         assert len(p["vertices"]) % 3 == 0 and len(p["faces"]) % 3 == 0
         assert max(p["faces"]) < len(p["vertices"]) // 3
@@ -157,6 +301,10 @@ def test_macro_renders_without_placeholders(ctx, tmp_path):
     # stack holes in both plates and the KiCad board models (pattern and yaw come from M9 inputs)
     assert p["pcb_yaw"].value == pytest.approx(225.0) and p["stack_pattern"].value == pytest.approx(0.0305)
     assert "PCB_STEPS" in txt and "kestrel_pdb.step" in txt and "kestrel_fc.step" in txt
+    # the truss arm goes in as generated data (mm), the hub and plates through Params aliases
+    assert "TRUSS = {" in txt and "RIB_STATIONS = [[" in txt
+    for part in ("truss_members", "truss_nodes", "hub_web", "canopy_rib", "motor_pod"):
+        assert f'"{part}"' in txt, part
 
 
 def test_template_has_no_hard_coded_geometry():
@@ -178,7 +326,14 @@ def test_freecad_build(tmp_path):
     assert not summary["freecad_errors"]
     for name, d in st["cad_parts_detail"].items():
         if d.get("source") == "freecad":
-            assert abs(d["freecad_vs_mesh"]) < 0.02, name
+            # the mesh path sums closed shells; FreeCAD fuses and cuts them (socket node = sphere U sleeves - bores,
+            # pod = floor U saddles - node seats), so those two parts come out lighter in FreeCAD
+            tol = 0.30 if name in BOOLEAN_PARTS else 0.02
+            assert abs(d["freecad_vs_mesh"]) < tol, name
+    fc = json.loads((paths.CAD / "kestrel_b_massprops_freecad.json").read_text())
+    assert all(v["valid"] for v in fc["parts"].values())
+    assert fc["parts"]["motor_pod"]["n_solids"] == 4                 # one solid per pod, no boolean slivers
+    assert (paths.CAD / "drawing_arm_truss.dxf").is_file() and (paths.CAD / "kestrel_b_assembly.step").is_file()
     steps = [paths.OUTPUTS / "pcb" / b / f"kestrel_{b}.step" for b in ("pdb", "fc")]
     if all(f.exists() for f in steps):
         stack = st["pcb_stack"]

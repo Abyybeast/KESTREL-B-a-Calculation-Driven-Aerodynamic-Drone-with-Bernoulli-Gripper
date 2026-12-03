@@ -171,42 +171,56 @@ def test_fea_skips_cleanly_without_external(st, tmp_path):
 
 
 def _cantilever(tmp_path, name, kind, dims, n1, E, L, P, n_el=8):
-    """One B32R cantilever along x, clamped at x = 0, tip loads P = (Px, Py, Pz); returns the tip (ux, uy, uz)."""
+    """One B32R cantilever along x, clamped at x = 0, tip loads P = (Px, Py, Pz).
+    Returns {node: (ux, uy, uz)} for all nodes (node 1 at the root, node 2 n_el + 1 at the tip)."""
     nn = 2 * n_el + 1
     lines = ["*NODE, NSET=NALL"] + [f"{i + 1}, {L * i / (nn - 1):.9e}, 0, 0" for i in range(nn)]
     lines += ["*ELEMENT, TYPE=B32R, ELSET=EB"]
     lines += [f"{k + 1}, {2 * k + 1}, {2 * k + 2}, {2 * k + 3}" for k in range(n_el)]
-    lines += ["*NSET, NSET=NT", str(nn), "*MATERIAL, NAME=M", "*ELASTIC", f"{E:.6e}, 0.3",
+    lines += ["*MATERIAL, NAME=M", "*ELASTIC", f"{E:.6e}, 0.3",
               f"*BEAM SECTION, ELSET=EB, MATERIAL=M, SECTION={kind}", ", ".join(f"{v:.9e}" for v in dims),
               ", ".join(f"{v:.6f}" for v in n1), "*BOUNDARY", "1, 1, 6", "*STEP", "*STATIC", "*CLOAD"]
     lines += [f"{nn}, {j + 1}, {Pj:.9e}" for j, Pj in enumerate(P) if Pj]
-    lines += ["*NODE PRINT, NSET=NT", "U", "*END STEP"]
+    lines += ["*NODE PRINT, NSET=NALL", "U", "*END STEP"]
     (tmp_path / f"{name}.inp").write_text("\n".join(lines) + "\n")
     ok, msg = fea.run_ccx(name, tmp_path)
     assert ok, msg
-    return fea.parse_displacements(tmp_path / f"{name}.dat")[nn]
+    u = fea.parse_displacements(tmp_path / f"{name}.dat")
+    assert len(u) == nn
+    return u
 
 
 @pytest.mark.external
 def test_ccx_beam_sections_match_hand_values(tmp_path):
-    """Pins how CalculiX 2.21 reads the sections fea.beam_section writes: EA/L axially, P L^3 / 3 EI in bending
-    (slender members, L/d >= 25, so Timoshenko shear is < 1 %)."""
+    """Pins how CalculiX 2.21 reads the sections fea.beam_section writes (a wrong convention is off by 4x for
+    CIRC radius/diameter, by (w/t)^2 = 36x for swapped RECT axes).
+
+    Axial: the stretch between x = L/4 and 3L/4 against P (L/2) / EA.  The tip node itself is not used: the
+    point load entering the expanded section adds a local compliance that grows with refinement (strip,
+    8 elements: tip ux 5 % above P L / EA; interior strain within 1 %).  Bending: tip deflection against
+    P L^3 / 3 EI (L/t >= 25, shear < 1 %; one brick through the thickness is ~3 % soft on the strip's weak
+    axis at 8 elements)."""
     if fea.find_ccx() is None:
         pytest.skip("CalculiX (ccx) not installed")
-    E, L, P = 30e9, 0.15, 1.0
+    E, L, P, n_el = 30e9, 0.15, 1.0, 8
+    q1, q3, tip = n_el // 2 + 1, 3 * n_el // 2 + 1, 2 * n_el + 1        # nodes at L/4, 3L/4, L
+
+    def stretch(u):
+        return u[q3][0] - u[q1][0]
+
     d = 0.006
     rod = tr.rod(d)
     kind, dims = fea.beam_section({"kind": "rod", "deep": d, "thin": d, "A": rod.A, "I_min": rod.I_min})
-    u = _cantilever(tmp_path, "rod", kind, dims, (0, 0, 1), E, L, (100.0, 0.0, P))
-    assert u[0] == pytest.approx(100.0 * L / (E * rod.A), rel=0.03)
-    assert u[2] == pytest.approx(P * L**3 / (3 * E * rod.I_min), rel=0.05)
+    u = _cantilever(tmp_path, "rod", kind, dims, (0, 0, 1), E, L, (100.0, 0.0, P), n_el)
+    assert stretch(u) == pytest.approx(100.0 * (L / 2) / (E * rod.A), rel=0.02)
+    assert u[tip][2] == pytest.approx(P * L**3 / (3 * E * rod.I_min), rel=0.05)
     # strip on edge: deep (12 mm) along z = the 1-direction given on the third line
     w, t = 0.012, 0.002
     kind, dims = fea.beam_section({"kind": "strip", "deep": w, "thin": t, "A": w * t, "I_min": w * t**3 / 12})
-    u = _cantilever(tmp_path, "strip", kind, dims, (0, 0, 1), E, L, (100.0, P, P))
-    assert u[0] == pytest.approx(100.0 * L / (E * w * t), rel=0.03)
-    assert u[2] == pytest.approx(P * L**3 / (3 * E * t * w**3 / 12), rel=0.05)     # strong axis
-    assert u[1] == pytest.approx(P * L**3 / (3 * E * w * t**3 / 12), rel=0.05)     # weak axis
+    u = _cantilever(tmp_path, "strip", kind, dims, (0, 0, 1), E, L, (100.0, P, P), n_el)
+    assert stretch(u) == pytest.approx(100.0 * (L / 2) / (E * w * t), rel=0.02)
+    assert u[tip][2] == pytest.approx(P * L**3 / (3 * E * t * w**3 / 12), rel=0.05)     # strong axis
+    assert u[tip][1] == pytest.approx(P * L**3 / (3 * E * w * t**3 / 12), rel=0.05)     # weak axis
 
 
 @pytest.mark.external
@@ -332,8 +346,9 @@ def test_member_section_outlines():
     assert area(o) > 0                                                     # counter-clockwise
     assert np.ptp(o[:, 0]) == pytest.approx(0.020) and np.ptp(o[:, 1]) == pytest.approx(0.003, rel=2e-3)
     assert o[np.argmax(o[:, 0])] == pytest.approx([0.010, 0.0])           # leading edge up (into the jet)
-    # NACA 00xx area 0.6851 t c (closed trailing edge)
-    assert area(o) == pytest.approx(0.6851 * 0.003 * 0.020, rel=5e-3)
+    # closed-TE NACA 00xx (x^4 coefficient -0.1036, as M7): area = 10 t c (0.2969 * 2/3 - 0.1260/2 - 0.3516/3
+    # + 0.2843/4 - 0.1036/5) = 0.68088 t c
+    assert area(o) == pytest.approx(0.68088 * 0.003 * 0.020, rel=3e-3)
 
 
 def test_governing_member(st, ctx):
@@ -346,11 +361,11 @@ def test_governing_member(st, ctx):
                          np.asarray(prof["v_i"]), ctx.env.rho, ctx.env.nu)
     assert gm["member"] == int(np.argmax(per)) and gm["D_member_model"] == pytest.approx(per.max())
     assert gm["D_arm_model"] == pytest.approx(D)
-    # for a constant c_dl the model download is 1/2 rho V_n,eff^2 c_dl L_wet; a rod's c_dl is 1.1 d
+    # cross-flow law, constant c_dl (a rod's 1.1 d): download = 1/2 rho V_n,eff^2 c_dl L_wet sin(phi)
     if gm["section"]["kind"] == "rod":
         assert gm["cdl_model"] == pytest.approx(1.1 * gm["section"]["deep"])
         assert gm["D_member_model"] == pytest.approx(
-            0.5 * ctx.env.rho * gm["V_n_eff"] ** 2 * gm["cdl_model"] * gm["L_wetted"], rel=1e-9)
+            0.5 * ctx.env.rho * gm["V_n_eff"] ** 2 * gm["cdl_model"] * gm["L_wetted"] * gm["sin_phi"], rel=1e-9)
     # M3's per-member download picks the member when it is in the state
     st2 = reference_state()
     fake = [0.0] * len(mem)
@@ -373,7 +388,7 @@ def test_cfd_case2_parse_from_force_file(st, ctx, tmp_path):
     assert r["force_per_m"] == pytest.approx(-Fz / info["span"])
     assert r["cdl_cfd"] == pytest.approx(-Fz / info["span"] / q)
     assert r["cdl_ratio"] == pytest.approx(r["cdl_cfd"] / info["cdl_model"])
-    assert r["force_member"] == pytest.approx(r["force_per_m"] * info["L_wetted"])
+    assert r["force_member"] == pytest.approx(r["force_per_m"] * info["L_wetted"] * info["sin_phi"])
     assert r["force_arm"] == pytest.approx(info["D_arm_model"] * r["force_member"] / info["D_member_model"])
 
 

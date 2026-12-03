@@ -101,6 +101,7 @@ class ArmInputs:
     board_bay: float       # board side + 2 clearance (the box must hold it)
     t_w: float             # hub web thickness (geometry)
     c_node0: float         # root-node half-size used for the geometry (previous iteration)
+    c0_opt: dict           # the same per option (each option's best of the previous M4 run)
     b_tip: float
     m_tip: float
     F: float               # k_dyn T_max
@@ -159,8 +160,11 @@ def arm_inputs(state: DesignState, ctx: Context, lay: dict) -> ArmInputs:
     mat_p = ctx.mats.materials[ctx.mats.assignments["base_plate"]]
     tr_ = state.get("truss") or {}
     bd = lay["battery_dims"]
+    c_seed = float(tr_.get("node_r", sd["truss_node_r"]))
+    prev = (state.get("truss_trade") or {}).get("best_per_option") or {}
+    c0_opt = {k: float(v["node_r"]) for k, v in prev.items() if v.get("node_r")}
     return ArmInputs(r_motor=lay["r_motor"], board_bay=lay["board_bay"], t_w=lay["t_web"],
-                     c_node0=float(tr_.get("node_r", sd["truss_node_r"])), b_tip=bolt_circle, m_tip=m_tip,
+                     c_node0=c_seed, c0_opt=c0_opt, b_tip=bolt_circle, m_tip=m_tip,
                      F=di.k_dyn * float(state["T_max"]), Q=float(state["Q_max"]),
                      F_break=di.leg_break_ratio * F_limit_leg, leg_angle=math.radians(di.leg_load_angle_deg),
                      r_leg_min=di.payload.diameter / 2 + 0.02,
@@ -226,22 +230,37 @@ def hub_geometry(a: ArmInputs, b_root: float, c_node: float) -> tuple[float, flo
 
 
 CANOPY_CACHE: dict = {}
+CANOPY_NONE: dict = {}      # (battery, wheelbase) -> boxes (side, depth) that no canopy holds
+
+
+def _mm_up(x: float) -> float:
+    return math.ceil(x * 1000.0 - 1e-6) / 1000.0
 
 
 def canopy_cost(a: ArmInputs, side: float, h_root: float, c_node: float) -> dict:
     """Best canopy (M3 optimiser) around the battery and a hub box of this side and depth: shell mass [kg] and
     cruise drag [N].  Tried at the current wheelbase, then at the largest allowed one; infeasible when no
-    canopy closes within the tail-angle limit (the drag model assumes attached flow).  Cached per box size."""
+    canopy closes within the tail-angle limit (the drag model assumes attached flow).
+
+    The canopy is sized for the box rounded up to the next millimetre (conservative), so nearby candidates
+    share one optimisation (cached).  A box at least as wide and as deep as one that no canopy holds is not
+    optimised again: the canopy section is symmetric and convex about the stack centre, so contents that do
+    not fit cannot fit once they grow."""
     t = a.plate_t
-    z_top = c_node + t / 2
-    z_base = -(h_root + c_node + t / 2)
-    key = (round(side, 4), round(z_top - z_base, 4), a.battery, round(a.L_wb, 4))
+    side_r = _mm_up(side)
+    h_box = _mm_up(h_root + 2 * c_node + t)
+    group = (a.battery, round(a.L_wb, 4))
+    key = (side_r, h_box) + group
     if key in CANOPY_CACHE:
         return CANOPY_CACHE[key]
-    box_ = contents_box(a.battery, side, a.t_w, z_top, z_base, t)
+    out = {"ok": False, "m": math.nan, "D": math.nan, "L_wb": math.nan}
+    if any(side_r >= s - 1e-9 and h_box >= h - 1e-9 for s, h in CANOPY_NONE.get(group, [])):
+        CANOPY_CACHE[key] = out
+        return out
+    z_top = c_node + t / 2
+    box_ = contents_box(a.battery, side_r, a.t_w, z_top, z_top - h_box, t)
     kw = dict(a.canopy_kw)
     R = kw.pop("R_prop")
-    out = {"ok": False, "m": math.nan, "D": math.nan, "L_wb": math.nan}
     for L_wb in dict.fromkeys((a.L_wb, max(a.L_wb, a.L_wb_max))):
         res = cn.optimise(box_, L_wb, R, kw["V"], kw["rho"], kw["mu"], kw["t_shell"], kw["rho_shell"], kw["w_per_kg"],
                           kw["clearance"], kw["disk_gap"], kw["tail_max_deg"], n_starts=kw["n_starts"])
@@ -250,14 +269,29 @@ def canopy_cost(a: ArmInputs, side: float, h_root: float, c_node: float) -> dict
             out = {"ok": True, "m": c.shell_volume * kw["rho_shell"], "D": c.drag(kw["V"], kw["rho"], kw["mu"]),
                    "L_wb": L_wb, "W": c.W, "H": c.H, "L": c.L}
             break
+    if not out["ok"]:
+        CANOPY_NONE.setdefault(group, []).append((side_r, h_box))
     CANOPY_CACHE[key] = out
     return out
 
 
 def evaluate(opt: tr.Option, n_bays: int, h_root: float, taper: float, b_root: float, a: ArmInputs,
              ctx: Context, hub_kw: dict, c0: float | None = None) -> dict:
+    """One candidate.  The hub geometry (box side, root radius, arm length) depends on the root-node size,
+    which comes out of the sizing: start from c0 (the option's node size of the previous run) and size
+    again with the new node size until it settles (at most 3 passes)."""
+    c0 = a.c0_opt.get([k for k, v in OPT_KEYS.items() if v == opt.name][0], a.c_node0) if c0 is None else c0
+    for _ in range(3):
+        row = _evaluate(opt, n_bays, h_root, taper, b_root, a, ctx, hub_kw, c0)
+        if abs(row["node_r"] - c0) < 1e-4:
+            break
+        c0 = row["node_r"]
+    return row
+
+
+def _evaluate(opt: tr.Option, n_bays: int, h_root: float, taper: float, b_root: float, a: ArmInputs,
+              ctx: Context, hub_kw: dict, c0: float) -> dict:
     fd, env = ctx.di.frame, ctx.env
-    c0 = a.c_node0 if c0 is None else c0
     side, r_root, L = hub_geometry(a, b_root, c0)
     T = tr.tri_chord(L, n_bays, h_root, taper * h_root, b_root, a.b_tip)
     k_leg = leg_station(T, r_root, max(r_root + 0.005, a.r_leg_min))
@@ -337,6 +371,12 @@ def on_grid_edge(ctx: Context, row: dict) -> list[str]:
     return out
 
 
+def fallback_key(r: dict) -> tuple:
+    """Ranking: the lowest J; when no row passes every check, rows whose canopy closes come first (a row
+    without a canopy carries no canopy cost and would otherwise look cheapest), then the lowest J."""
+    return (not r["ok"], not r["canopy_ok"], r["J"])
+
+
 def trade(opts: dict[str, tr.Option], a: ArmInputs, ctx: Context, hk: dict) -> list[dict]:
     """Coarse grid for every option, then the neighbours of each option's best (fast mode: coarse only)."""
     rows, seen = [], set()
@@ -354,7 +394,7 @@ def trade(opts: dict[str, tr.Option], a: ArmInputs, ctx: Context, hk: dict) -> l
         for key in opts:
             cand = [r for r in rows if r["key"] == key]
             ok = [r for r in cand if r["ok"]]
-            b = min(ok or cand, key=lambda r: r["J"])
+            b = min(ok or cand, key=fallback_key)
             run_points(key, neighbours(ctx, tuple(b[k] for k in GRID_DIMS)))
     return rows
 
@@ -398,12 +438,12 @@ def run(state: DesignState, ctx: Context) -> dict:
     rows = trade(opts, a, ctx, hk)
     df = pd.DataFrame([{k: v for k, v in r.items() if not k.startswith("_")} for r in rows])
     good = [r for r in rows if r["ok"]]
-    best = min(good or rows, key=lambda r: r["J"])
+    best = min(good or rows, key=fallback_key)
     per_option = {}
     for key, opt in opts.items():
         cand = [r for r in rows if r["key"] == key]
         ok = [r for r in cand if r["ok"]]
-        b = min(ok or cand, key=lambda r: r["J"])
+        b = min(ok or cand, key=fallback_key)
         per_option[key] = {k: v for k, v in b.items() if not k.startswith("_")}
         per_option[key]["n_ok"] = len(ok)
         per_option[key]["n_evaluated"] = len(cand)

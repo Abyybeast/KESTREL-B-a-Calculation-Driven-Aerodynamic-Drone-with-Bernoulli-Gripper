@@ -207,20 +207,31 @@ def truss_cad(tr: dict) -> dict:
     }
 
 
-def _point_segment_distance(pts: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
-    ab = b - a
-    t = np.clip((pts - a) @ ab / max(float(ab @ ab), 1e-30), 0.0, 1.0)
-    return np.linalg.norm(pts - (a + t[:, None] * ab), axis=1)
+def _clash_extent(c, da, ta, ha, ra, db, tb, hb, rb, n_s: int, n_phi: int) -> float | None:
+    """Farthest station s on member a (from the node centre c) whose cross-section circle of radius ra has a
+    point inside the cylinder of member b (radius rb, from tb to hb along db); None if there is none."""
+    ref = np.array([0.0, 0.0, 1.0]) if abs(da[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    u = np.cross(ref, da)
+    u /= np.linalg.norm(u)
+    v = np.cross(da, u)
+    s = np.linspace(ta, ha, n_s)
+    phi = np.linspace(0.0, 2.0 * np.pi, n_phi, endpoint=False)
+    q = (s[:, None, None] * da + ra * (np.cos(phi)[None, :, None] * u + np.sin(phi)[None, :, None] * v))
+    ax = q @ db
+    rad = np.linalg.norm(q - ax[..., None] * db, axis=-1)
+    hit = ((ax >= tb) & (ax <= hb) & (rad < rb)).any(axis=1)
+    return float(s[hit].max()) if hit.any() else None
 
 
 def member_clashes(nodes: np.ndarray, members: np.ndarray, radius: list[float], trim: np.ndarray,
-                   n_samples: int = 200) -> list[dict]:
+                   n_s: int = 200, n_phi: int = 24) -> list[dict]:
     """Members that run into each other next to a shared node.
 
-    Each member is taken as a cylinder of its bounding radius (rod: d/2; strip, airfoil: deep/2) from its
-    trimmed end to mid-length.  Two members at a node clash where the axis of one comes closer to the axis
-    of the other than the sum of their radii; s_clear is the farthest such point from the node centre.
-    The joint model of M4 does not check this, so a clash is reported, not resolved.
+    Each member is a cylinder of its bounding radius (rod: d/2; strip, airfoil: deep/2) from its trimmed end
+    to mid-length.  Two members clash where a cross-section circle of one has a point inside the other;
+    s_clear is the farthest such station from the node centre (two rods of radius r_a, r_b at an angle theta
+    in one plane: s_clear = (r_b + r_a cos theta) / sin theta).  The joint model of M4 does not check this,
+    so a clash is reported, not resolved.
     """
     out = []
     ends: dict[int, list[tuple[int, int]]] = {}
@@ -236,12 +247,12 @@ def member_clashes(nodes: np.ndarray, members: np.ndarray, radius: list[float], 
             rays.append((i, (other - c) / L, float(trim[i, end]), 0.5 * L))
         for k, (i, di, ti, hi) in enumerate(rays):
             for j, dj, tj, hj in rays[k + 1:]:
-                s = np.linspace(ti, hi, n_samples)
-                d = _point_segment_distance(c + np.outer(s, di), c + dj * tj, c + dj * hj)
-                hit = d < radius[i] + radius[j]
-                if hit.any():
+                e = [x for x in (_clash_extent(c, di, ti, hi, radius[i], dj, tj, hj, radius[j], n_s, n_phi),
+                                 _clash_extent(c, dj, tj, hj, radius[j], di, ti, hi, radius[i], n_s, n_phi))
+                     if x is not None]
+                if e:
                     ang = math.degrees(math.acos(float(np.clip(di @ dj, -1.0, 1.0))))
-                    out.append({"node": n, "members": [i, j], "angle_deg": ang, "s_clear": float(s[hit].max()),
+                    out.append({"node": n, "members": [i, j], "angle_deg": ang, "s_clear": max(e),
                                 "trim": max(ti, tj)})
     return out
 

@@ -64,9 +64,10 @@ with `pcbnew`). With Java 25 and the Freerouting 2.x jar (kept outside git: `FRE
 classes, imports the session, refills the zones and runs the DRC again (`--no-route` skips this).
 Gerber, drill, placement and BOM files go to `outputs/pcb/<board>/gerbers/` only for a board with
 every connection routed and no DRC errors, and neither board is there yet: on the power board the
-battery nets (GND, VBAT, VBAT_IN) are wider than their pads, so they stay on copper pours that do not
-yet reach every pad; on the flight controller one signal does not fit and the GND pour islands on the
-outer layers have no stitching vias. `outputs/pcb/build_report.json` lists what is open.
+battery nets (GND, VBAT, VBAT_IN) are wider than their pads, so they are left to copper pours, which
+do not yet reach every pad (VBAT_IN has none); on the flight controller one signal does not fit and
+the GND pour islands on the outer layers have no stitching vias. `outputs/pcb/build_report.json`
+lists what is open.
 
 ```bash
 python scripts/build_pcb.py

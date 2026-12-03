@@ -69,6 +69,7 @@
    "freerouting": {
     "unrouted": 22,
     "violations": 0,
+    "preexisting_violations": 0,
     "kicad_rules_used": [
      "kestrel_pdb.kicad_pro"
     ],
@@ -174,10 +175,11 @@
     "sha256": "6d9ade5f0389df9a1f5825e938566d233a79f17e0f8696cb8048cc401cd85088"
    },
    "passes_max": 100,
-   "job_timeout_s": 2400,
+   "job_timeout_s": 1800,
    "freerouting": {
     "unrouted": 1,
     "violations": 16,
+    "preexisting_violations": 16,
     "kicad_rules_used": [
      "kestrel_fc.kicad_pro"
     ],
@@ -188,9 +190,9 @@
    "dsn": "route/kestrel_fc.dsn",
    "ses": "route/kestrel_fc.ses",
    "board": {
-    "tracks": 843,
-    "vias": 138,
-    "track_length_mm": 1389.03,
+    "tracks": 856,
+    "vias": 141,
+    "track_length_mm": 1403.17,
     "unrouted_connections": 8,
     "via_drills_restored": {}
    }

@@ -12,7 +12,7 @@ Three cases, each at three mesh levels (coarse / medium / fine):
    the stream), in a uniform jet at the member's effective normal speed
    V_n = sqrt(mean V_n(s)^2) over its wetted length.  Gives the drag area per metre
    c_dl = F' / (1/2 rho V_n^2) to compare with truss_aero.section_cdl, the member's
-   download (F' x wetted length) and the arm download scaled by the same ratio.
+   download (F' x wetted length x sin phi) and the arm download scaled by the same ratio.
 3. **hover_actuator_disks** - hover with the rotors as momentum disks
    (written only; run on request with ``force=True``).
 
@@ -132,7 +132,8 @@ def governing_member(state, ctx, n_seg: int = 24) -> dict:
     truss) the download is recomputed with truss_aero.download on the same inputs as M3 (truss record, M2
     induced-velocity profile, rotor plane z_rotor in the arm frame).  Along the member the normal speed is
     V_n(s) = V(s) sin(phi) (phi = angle to the vertical); the CFD runs at V_n,eff = sqrt(mean V_n^2) over
-    the wetted part (V > 0), so 1/2 rho V_n,eff^2 c_dl L_wet is the member's download for a constant c_dl.
+    the wetted part (V > 0).  For a constant c_dl the normal force is 1/2 rho V_n,eff^2 c_dl L_wet, and the
+    download (its vertical component) that times sin(phi): the cross-flow sin^3(phi) law.
     """
     # lazy import: the M4 package imports M3 at load time
     from kestrel.m4_structure.truss import Section
@@ -164,7 +165,8 @@ def governing_member(state, ctx, n_seg: int = 24) -> dict:
     Vn_eff = float(np.sqrt(np.mean((V[wet] * sin_phi) ** 2))) if wet.any() else 0.0
     sec = rec["sections"][i]
     return {"member": i, "group": (rec.get("group") or [""] * len(members))[i], "section": dict(sec),
-            "length": L, "L_wetted": L * float(wet.mean()), "phi_deg": math.degrees(math.asin(min(1.0, sin_phi))),
+            "length": L, "L_wetted": L * float(wet.mean()), "sin_phi": sin_phi,
+            "phi_deg": math.degrees(math.asin(min(1.0, sin_phi))),
             "V_max": float(V.max()), "V_n_eff": Vn_eff,
             "cdl_model": ta.section_cdl(secs[i], 1.0, max(Vn_eff, 0.1), nu),
             "D_member_model": float(per[i]), "D_arm_model": float(D_arm)}
@@ -347,7 +349,8 @@ def write_case(state, ctx, case: int, level: str = "coarse", root: Path | None =
         A_ref = w * span                                    # projected width normal to the jet x slab span
         info.update({"V": V, "v_i_mean": v_i, "member": gm["member"], "group": gm["group"],
                      "section": gm["section"], "section_length": c_v, "section_width": w, "span": span,
-                     "phi_deg": gm["phi_deg"], "V_max": gm["V_max"], "L_wetted": gm["L_wetted"],
+                     "phi_deg": gm["phi_deg"], "sin_phi": gm["sin_phi"], "V_max": gm["V_max"],
+                     "L_wetted": gm["L_wetted"],
                      "cdl_model": gm["cdl_model"], "D_member_model": gm["D_member_model"],
                      "D_arm_model": gm["D_arm_model"], "A_ref": A_ref,
                      "A_ref_def": "section width normal to the jet x slab span", "l_ref": c_v,
@@ -664,7 +667,7 @@ def parse_results(d: Path) -> dict:
         q = 0.5 * info["rho"] * info["V"] ** 2
         out["cdl_cfd"] = out["force_per_m"] / q                     # drag area per metre [m]
         out["cdl_ratio"] = out["cdl_cfd"] / info["cdl_model"]
-        out["force_member"] = out["force_per_m"] * info["L_wetted"]
+        out["force_member"] = out["force_per_m"] * info["L_wetted"] * info["sin_phi"]   # vertical component
         out["force_arm"] = info["D_arm_model"] * out["force_member"] / info["D_member_model"]
     return out
 

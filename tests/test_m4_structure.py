@@ -118,6 +118,7 @@ def test_canopy_cost_feasibility_and_cache():
                      "w_per_kg": 120.0, "clearance": 0.005, "disk_gap": 0.010, "tail_max_deg": 25.0, "n_starts": 2}
 
     m4.CANOPY_CACHE.clear()
+    m4.CANOPY_NONE.clear()
     small = m4.canopy_cost(A, 0.060, 0.030, 0.004)
     assert small["ok"] and small["m"] > 0 and small["D"] > 0
     # the canopy holds the battery footprint: at least as long and wide
@@ -126,6 +127,14 @@ def test_canopy_cost_feasibility_and_cache():
     # a hub box far wider than the gap between the prop disks cannot be enclosed
     big = m4.canopy_cost(A, 0.300, 0.090, 0.004)
     assert not big["ok"] and math.isnan(big["m"])
+    # boxes are rounded up to the next millimetre: depth 0.090 + 2 x 0.004 + 0.002 = 0.100 m
+    assert m4._mm_up(0.0601) == pytest.approx(0.061) and m4._mm_up(0.060) == pytest.approx(0.060)
+    group = (A.battery, round(A.L_wb, 4))
+    assert m4.CANOPY_NONE[group] == [(pytest.approx(0.300), pytest.approx(0.100))]
+    # a larger box than one no canopy holds is infeasible without a new optimisation
+    n_cached = len(m4.CANOPY_CACHE)
+    assert not m4.canopy_cost(A, 0.310, 0.095, 0.004)["ok"]
+    assert len(m4.CANOPY_NONE[group]) == 1 and len(m4.CANOPY_CACHE) == n_cached + 1
     # a deeper box never costs less: more frontal area and more shell
     deep = m4.canopy_cost(A, 0.060, 0.045, 0.004)
     assert (not deep["ok"]) or deep["m"] + 1e-9 >= small["m"] * 0.98
