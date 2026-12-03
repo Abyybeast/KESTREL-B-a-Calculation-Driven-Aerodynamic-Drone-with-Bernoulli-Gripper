@@ -1,6 +1,6 @@
 # KESTREL-B — Design Report
 
-Generated 2026-12-03 04:21 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
+Generated 2026-12-03 05:34 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
 
 **Requirements met: 12 of 12.** Design closed: **no**.
 
@@ -156,11 +156,54 @@ AUW loop: converged after 3 iteration(s) (tolerance 1%).
 | gripper | gripper | mixed | 1 | 69.3 | 69.3 |  |
 | margin (wiring, fasteners, glue) | margin | - | 1 | 153.1 | 153.1 |  |
 
+## Electronics (M9)
+
+| Check | Value | Limit | Status | Note |
+|---|---|---|---|---|
+| ESC branch current vs ESC rating | 13.29 A | <= 40 A | PASS |  |
+| BEC design current vs LMR33630 rating | 1.8 A | <= 3 A | PASS |  |
+| BEC inductor peak current vs Isat (unverified) | 3.439 A | <= 4 A | PASS |  |
+| BEC feedback: V_out error | 0.004 - | <= 0.02 - | PASS |  |
+| BEC input voltage vs LMR33630 VIN max | 16.8 V | <= 36 V | PASS |  |
+| Battery shunt loss at I_batt_max vs rating | 1.729 W | <= 3 W | PASS |  |
+| Battery sense at I_batt_max vs ADC range | 1.47 V | <= 2.805 V | PASS |  |
+| Gripper sense at I_grip,max vs ADC range | 2.561 V | <= 2.805 V | PASS |  |
+| Battery divider at full charge vs ADC range | 2.545 V | <= 2.805 V | PASS |  |
+| Pack voltage vs INA240 common mode (unverified) | 16.8 V | <= 80 V | PASS |  |
+| Gripper P-FET junction temperature | 74.6 C | <= 105 C | PASS |  |
+| Gripper P-FET |Vgs| at the cut-off voltage | 10.82 V | >= 10 V | PASS |  |
+| Gripper P-FET |Vgs| at full charge | 13.77 V | <= 15 V | PASS |  |
+| Gripper current vs P-FET rating | 2.561 A | <= 5.3 A | PASS |  |
+| TVS stand-off vs full-charge pack voltage | 20 V | >= 16.8 V | PASS |  |
+| Gripper fuse voltage rating (unverified) | 32 V | >= 16.8 V | PASS |  |
+| FC 3.3 V regulator junction temperature | 85.1 C | <= 105 C | PASS | tlv75533pdrv chosen of 2 candidates |
+| FC OR-diode current vs rating | 0.35 A | <= 1 A | PASS |  |
+| Crystal effective load capacitance error | 0.05 - | <= 0.1 - | PASS |  |
+| FC (30.5 mm stack) fits the centre bay between the arm tubes | 35.9 mm | <= 39.82 mm | PASS | board edges face the arms (45 deg to the body axes) |
+| PDB outline fits the centre bay | 35.9 mm | <= 39.82 mm | PASS | greedy placement of the KiCad footprints |
+| PDB: parts that did not fit | 0 - | <= 0 - | PASS | all placed |
+| FC outline fits the centre bay | 35.9 mm | <= 39.82 mm | PASS | greedy placement of the KiCad footprints |
+| FC: parts that did not fit | 0 - | <= 0 - | PASS | all placed |
+| Battery trunk width (full current in one 2 oz pour, IPC-2221) vs PDB width | 27.37 mm | <= 34.9 mm | PASS | the top pour must stay this wide across the battery-input section |
+| ESC branch width (full current, one layer) vs ESC wire-pad length | 3.516 mm | <= 6 mm | PASS | SolderWirePad_1x01_SMD_3x6mm |
+| Custom boards vs the bought FC + power module they replace (|dm|) | 0.008359 kg | <= 0.01 kg | PASS | boards 18.6 g vs catalog 27.0 g |
+
+- Power / gripper board: 35.9 mm square, 58 parts, 8.8 g (laminate 3.8 g, copper 1.0 g, parts 4.0 g)
+- Flight controller: 35.9 mm square, 69 parts, 9.8 g (laminate 3.8 g, copper 1.0 g, parts 5.1 g)
+- PX4 battery parameters: BAT1_V_DIV = 6.6, BAT1_A_PER_V = 40, BAT1_N_CELLS = 4
+- KiCad kestrel_pdb: ERC 0 errors / 0 warnings, DRC 0 errors / 23 warnings, schematic parity clean, 63 connections still to route
+  - DRC: silk_overlap: 1x Silkscreen overlap; silk_over_copper: 22x Silkscreen clipped by solder mask
+- KiCad kestrel_fc: ERC 1 errors / 0 warnings, DRC 0 errors / 2 warnings, schematic parity clean, 137 connections still to route
+  - ERC: pin_to_pin: 1x Pins of type Output and Output are connected
+  - DRC: lib_footprint_mismatch: 1x Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'.; isolated_copper: 1x Isolated copper fill
+- The FC ERC error is BMI088 SDO1 and SDO2 on one MISO line: both are output pins in the KiCad symbol but tri-state while their chip select is high (SPI mode), so the tie is intended.
+
 ## External tools
 
 - FEA (CalculiX): ran
 - CFD (OpenFOAM): ran
 - CAD (FreeCAD): macro written; run it in FreeCAD to build the solids
+- PCB (KiCad): built by scripts/build_pcb.py (pdb, fc)
 
 ## Figures
 
@@ -255,6 +298,42 @@ AUW loop: converged after 3 iteration(s) (tolerance 1%).
 ![CAD: assembly three view](../plots/m7_cad/assembly_three_view.png)
 
 *CAD: assembly three view*
+
+![Battery current budget](../plots/m9_electronics/current_budget.png)
+
+*Battery current budget*
+
+![IPC-2221 conductor widths on the PDB](../plots/m9_electronics/conductor_width.png)
+
+*IPC-2221 conductor widths on the PDB*
+
+![5 V buck converter design](../plots/m9_electronics/bec_design.png)
+
+*5 V buck converter design*
+
+![Current-sense transfer](../plots/m9_electronics/sense_transfer.png)
+
+*Current-sense transfer*
+
+![M9 electrical design checks](../plots/m9_electronics/electrical_checks.png)
+
+*M9 electrical design checks*
+
+![Board placement (courtyards, top and bottom)](../plots/m9_electronics/placement.png)
+
+*Board placement (courtyards, top and bottom)*
+
+![Power / gripper board, KiCad 3D render (top)](../plots/m9_electronics/pdb_render_top.png)
+
+*Power / gripper board, KiCad 3D render (top)*
+
+![Flight controller, KiCad 3D render (top)](../plots/m9_electronics/fc_render_top.png)
+
+*Flight controller, KiCad 3D render (top)*
+
+![Flight controller, KiCad 3D render (bottom)](../plots/m9_electronics/fc_render_bottom.png)
+
+*Flight controller, KiCad 3D render (bottom)*
 
 ![Requirement margins](../plots/m8_verify/requirement_margins.png)
 

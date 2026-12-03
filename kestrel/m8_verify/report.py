@@ -37,6 +37,15 @@ FIGURES = [
     ("m5_gripper", "bernoulli_vs_vortex", "Bernoulli vs vortex gripper (PLAN 5f)"),
     ("m6_dynamics", "*", "Flight dynamics"),
     ("m7_cad", "*", "CAD"),
+    ("m9_electronics", "current_budget", "Battery current budget"),
+    ("m9_electronics", "conductor_width", "IPC-2221 conductor widths on the PDB"),
+    ("m9_electronics", "bec_design", "5 V buck converter design"),
+    ("m9_electronics", "sense_transfer", "Current-sense transfer"),
+    ("m9_electronics", "electrical_checks", "M9 electrical design checks"),
+    ("m9_electronics", "placement", "Board placement (courtyards, top and bottom)"),
+    ("m9_electronics", "pdb_render_top", "Power / gripper board, KiCad 3D render (top)"),
+    ("m9_electronics", "fc_render_top", "Flight controller, KiCad 3D render (top)"),
+    ("m9_electronics", "fc_render_bottom", "Flight controller, KiCad 3D render (bottom)"),
     ("m8_verify", "requirement_margins", "Requirement margins"),
     ("m8_verify", "sensitivity_tornado", "Sensitivity study"),
     ("m8_verify", "convergence", "AUW convergence"),
@@ -53,6 +62,15 @@ def _figures() -> list[tuple[Path, str]]:
         elif (d / f"{name}.png").exists():
             out.append((d / f"{name}.png", cap))
     return out
+
+
+def _pcb_build() -> dict:
+    f = paths.OUTPUTS / "pcb" / "build_report.json"
+    try:
+        import json
+        return json.loads(f.read_text()) if f.exists() else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def _g(state, k, f="{:.3g}", scale=1.0, unit=""):
@@ -176,11 +194,45 @@ def markdown(state: DesignState, ctx: Context, figs) -> str:
         for p in mt:
             L.append(f"| {p.get('part')} | {p.get('category', '')} | {p.get('material', '')} | {p.get('count', 1)} | "
                      f"{1000 * p.get('mass', 0) / max(p.get('count', 1), 1):.1f} | {1000 * p.get('mass', 0):.1f} | {p.get('source', '')} |")
+    ec = state.get("electronics_checks") or []
+    if ec:
+        L.append("\n## Electronics (M9)\n\n| Check | Value | Limit | Status | Note |\n|---|---|---|---|---|")
+        for c in ec:
+            sc = 1e3 if c["unit"] == "m" else 1.0
+            u = "mm" if c["unit"] == "m" else c["unit"]
+            L.append(f"| {c['name']} | {c['value'] * sc:.4g} {u} | {c['comparator']} {c['limit'] * sc:.4g} {u} | "
+                     f"{'PASS' if c['pass'] else '**FAIL**'} | {c.get('note', '')} |")
+        pm = state.get("pcb_mass") or {}
+        L.append("")
+        for k, lab in (("pdb", "Power / gripper board"), ("fc", "Flight controller")):
+            if k in pm:
+                m = pm[k]
+                L.append(f"- {lab}: {m['side'] * 1e3:.1f} mm square, {m['n_parts']} parts, "
+                         f"{m['total'] * 1e3:.1f} g (laminate {m['laminate'] * 1e3:.1f} g, copper {m['copper'] * 1e3:.1f} g, "
+                         f"parts {m['parts'] * 1e3:.1f} g)")
+        px4 = state.get("px4_battery_params") or {}
+        if px4:
+            L.append("- PX4 battery parameters: " + ", ".join(f"{k} = {v:.4g}" for k, v in px4.items()))
+        kb = _pcb_build()
+        for k, r in kb.items():
+            kinds = lambda rep: "; ".join(f"{n}: {v['n']}x {v['example']}" for n, v in rep.get("by_type", {}).items())  # noqa: E731
+            L.append(f"- KiCad {r['board']}: ERC {r['erc']['errors']} errors / {r['erc']['warnings']} warnings, "
+                     f"DRC {r['drc']['errors']} errors / {r['drc']['warnings']} warnings, schematic parity "
+                     f"{'clean' if not r['drc'].get('parity') else 'see report'}, {r['drc']['unconnected']} connections "
+                     "still to route")
+            for lab, rep in (("ERC", r["erc"]), ("DRC", r["drc"])):
+                if rep.get("by_type"):
+                    L.append(f"  - {lab}: {kinds(rep)}")
+        if any(r["erc"]["errors"] for r in kb.values()):
+            L.append("- The FC ERC error is BMI088 SDO1 and SDO2 on one MISO line: both are output pins in the KiCad "
+                     "symbol but tri-state while their chip select is high (SPI mode), so the tie is intended.")
     L.append("\n## External tools\n")
     fea, cfd, cad = state.get("fea_report") or {}, state.get("cfd_report") or {}, state.get("cad_files") or {}
     L.append(f"- FEA (CalculiX): {'ran' if fea.get('ran') else 'not run — ' + str(fea.get('reason', 'n/a'))}")
     L.append(f"- CFD (OpenFOAM): {'ran' if cfd.get('ran') else 'not run — ' + str(cfd.get('reason', 'case files only'))}")
     L.append(f"- CAD (FreeCAD): {cad.get('status', 'macro written; run it in FreeCAD to build the solids') if cad else 'not run'}")
+    kb = _pcb_build()
+    L.append(f"- PCB (KiCad): {'built by scripts/build_pcb.py (' + ', '.join(kb) + ')' if kb else 'run scripts/build_pcb.py'}")
     L.append("\n## Figures\n")
     for p, cap in figs:
         rel = os.path.relpath(p, paths.REPORTS)

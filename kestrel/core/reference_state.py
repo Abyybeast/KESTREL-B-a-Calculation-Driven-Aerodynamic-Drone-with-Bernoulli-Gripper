@@ -44,6 +44,11 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "motor_mass": (0.085, "kg"),
     "motor_bolt_circle": (0.019, "m"),
     "battery_v_nom": (14.4, "V"),
+    "battery_cells": ([4, 2], "-"),
+    "esc_id": ("ta_esc40", "-"),            # row of tests/data/catalog_min/avionics.csv
+    "I_motor_max": (12.0, "A"),
+    "I_batt_max": (50.0, "A"),
+    "P_hover_gripper": (175.0, "W"),
     "battery_capacity": (8.4, "Ah"),
     "battery_r_pack": (0.025, "ohm"),
     "battery_dims": ([0.145, 0.045, 0.045], "m"),

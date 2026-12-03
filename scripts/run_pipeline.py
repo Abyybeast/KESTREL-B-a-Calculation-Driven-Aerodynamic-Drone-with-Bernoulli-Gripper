@@ -2,7 +2,8 @@
 """KESTREL-B design pipeline (PLAN §3).
 
     M1 mass -> M2 propulsion -> M3 aero, M4 structure, M5 gripper -> M6 dynamics -> M7 CAD -> M1 mass
-    repeat until |delta AUW| / AUW < convergence_tol (1 %) or max_iterations, then M8 verification + report.
+    repeat until |delta AUW| / AUW < convergence_tol (1 %) or max_iterations, then M9 electronics
+    (board values, outlines, checks; KiCad files via scripts/build_pcb.py) and M8 verification + report.
 
 Feedback paths: M3 canopy -> M2 wheelbase; M5 blower power -> M2 endurance; M6 a_z,max / a_xy,max -> M5;
 M6 peak motor current -> M2 ESC; M7 CAD masses -> M1.
@@ -38,6 +39,7 @@ MODULES = {
     "m5": "kestrel.m5_gripper",
     "m6": "kestrel.m6_dynamics",
     "m7": "kestrel.m7_cad",
+    "m9": "kestrel.m9_electronics",
     "m8": "kestrel.m8_verify",
 }
 ORDER = list(MODULES)
@@ -108,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--catalog", type=Path, default=None, help="catalog directory (default config/catalog)")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--verify-only", action="store_true",
-                    help="re-run M8 only on the saved outputs/design_state.json (the design is not changed)")
+                    help="re-run M9 (electronics) and M8 on the saved outputs/design_state.json (frame not changed)")
     a = ap.parse_args(argv)
 
     paths.ensure_dirs()
@@ -123,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
             ctx.log("no design_state.json: run the pipeline first")
             return 1
         timing = list(state.meta.get("timing", []))
+        run_module("m9", state, ctx, timing)
         run_module("m8", state, ctx, timing)
         state.meta["timing"] = timing
         state.save(paths.DESIGN_STATE)
@@ -170,6 +173,9 @@ def main(argv: list[str] | None = None) -> int:
         rep = run_cfd(state, ctx)
         timing.append({"iteration": state.iteration, "module": "cfd", "seconds": time.time() - t0})
         ctx.log(f"  cfd ({time.time() - t0:5.0f} s): {_short(rep)}")
+    if last >= ORDER.index("m9"):
+        ctx.log("\n=== electronics ===")
+        run_module("m9", state, ctx, timing)
     if last >= ORDER.index("m8"):
         ctx.log("\n=== verification ===")
         run_module("m8", state, ctx, timing)

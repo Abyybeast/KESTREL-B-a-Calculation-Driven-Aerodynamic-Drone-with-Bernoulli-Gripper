@@ -177,7 +177,9 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("cross_checks", cc, "-", S)
     state.set("sensitivity", sens, "-", S)
     state.set("requirements_passed", n_pass, "-", S, f"{n_pass} of {len(mat)}")
-    state.set("design_closed", n_pass == len(mat) and all(c["status"] != "fail" for c in cc), "-", S)
+    ec = state.get("electronics_checks") or []
+    state.set("design_closed", n_pass == len(mat) and all(c["status"] != "fail" for c in cc)
+              and all(c["pass"] for c in ec), "-", S, "requirements, cross-checks and M9 electrical checks")
     if ctx.plots:
         _plots(state, ctx, mat, sens)
     files = report.write(state, ctx)

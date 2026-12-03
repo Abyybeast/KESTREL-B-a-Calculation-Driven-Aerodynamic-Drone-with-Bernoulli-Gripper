@@ -1,0 +1,3753 @@
+{
+ "name": "kestrel_fc",
+ "title": "KESTREL-B flight controller (PX4, STM32H743)",
+ "rev": "it3",
+ "layers": 4,
+ "side_mm": 35.9,
+ "origin_mm": [
+  100.0,
+  100.0
+ ],
+ "thickness_mm": 1.6,
+ "rules": {
+  "min_track": 0.127,
+  "min_clearance": 0.127,
+  "via_drill": 0.3,
+  "via_pad": 0.6,
+  "copper_edge": 0.5
+ },
+ "netclasses": [
+  {
+   "name": "Default",
+   "track": 0.127,
+   "clearance": 0.127,
+   "via_d": 0.6,
+   "via_drill": 0.3,
+   "patterns": []
+  },
+  {
+   "name": "Power",
+   "track": 0.446375137616655,
+   "clearance": 0.127,
+   "via_d": 0.6,
+   "via_drill": 0.3,
+   "patterns": [
+    "/+5V",
+    "/+5V_FC",
+    "/VBUS",
+    "/+3V3",
+    "/+3V3_S",
+    "/GND"
+   ]
+  }
+ ],
+ "nets": [
+  "/+3V3",
+  "/+3V3_S",
+  "/+5V",
+  "/+5V_FC",
+  "/BOOT0",
+  "/CC1",
+  "/CC2",
+  "/CTS2",
+  "/GND",
+  "/GRIP_EN",
+  "/GRIP_ISENSE",
+  "/GRIP_IS_ADC",
+  "/GRIP_PWM",
+  "/HSE_IN",
+  "/HSE_OUT",
+  "/IMU_CS_ACC",
+  "/IMU_CS_GYRO",
+  "/IMU_INT_ACC",
+  "/IMU_INT_GYRO",
+  "/IMU_MISO",
+  "/IMU_MOSI",
+  "/IMU_SCK",
+  "/ISENSE",
+  "/ISENSE_ADC",
+  "/LED_B_A",
+  "/LED_B_K",
+  "/LED_G_A",
+  "/LED_G_K",
+  "/LED_R_A",
+  "/LED_R_K",
+  "/M1",
+  "/M2",
+  "/M3",
+  "/M4",
+  "/NRST",
+  "/RTS2",
+  "/RX1",
+  "/RX2",
+  "/RX6",
+  "/RX7",
+  "/SCL1",
+  "/SCL2",
+  "/SDA1",
+  "/SDA2",
+  "/SD_CK",
+  "/SD_CMD",
+  "/SD_D0",
+  "/SD_D1",
+  "/SD_D2",
+  "/SD_D3",
+  "/SWCLK",
+  "/SWDIO",
+  "/TX1",
+  "/TX2",
+  "/TX6",
+  "/TX7",
+  "/USB_DM",
+  "/USB_DP",
+  "/VBUS",
+  "/VBUS_SENSE",
+  "/VCAP1",
+  "/VCAP2",
+  "/VSENSE",
+  "/VSENSE_ADC",
+  "unconnected-(D1-NC-Pad2)",
+  "unconnected-(D2-NC-Pad2)",
+  "unconnected-(J1-SBU1-PadA8)",
+  "unconnected-(J1-SBU2-PadB8)",
+  "unconnected-(U1-PA0-Pad22)",
+  "unconnected-(U1-PA1-Pad23)",
+  "unconnected-(U1-PA10-Pad69)",
+  "unconnected-(U1-PA15-Pad77)",
+  "unconnected-(U1-PA2-Pad24)",
+  "unconnected-(U1-PA3-Pad25)",
+  "unconnected-(U1-PA4-Pad28)",
+  "unconnected-(U1-PA7-Pad31)",
+  "unconnected-(U1-PA8-Pad67)",
+  "unconnected-(U1-PB0-Pad34)",
+  "unconnected-(U1-PB1-Pad35)",
+  "unconnected-(U1-PB12-Pad51)",
+  "unconnected-(U1-PB13-Pad52)",
+  "unconnected-(U1-PB14-Pad53)",
+  "unconnected-(U1-PB15-Pad54)",
+  "unconnected-(U1-PB2-Pad36)",
+  "unconnected-(U1-PB3-Pad89)",
+  "unconnected-(U1-PB4-Pad90)",
+  "unconnected-(U1-PB5-Pad91)",
+  "unconnected-(U1-PC13-Pad7)",
+  "unconnected-(U1-PC14-Pad8)",
+  "unconnected-(U1-PC15-Pad9)",
+  "unconnected-(U1-PC2_C-Pad17)",
+  "unconnected-(U1-PC3_C-Pad18)",
+  "unconnected-(U1-PC5-Pad33)",
+  "unconnected-(U1-PD0-Pad81)",
+  "unconnected-(U1-PD1-Pad82)",
+  "unconnected-(U1-PD10-Pad57)",
+  "unconnected-(U1-PD11-Pad58)",
+  "unconnected-(U1-PD14-Pad61)",
+  "unconnected-(U1-PD15-Pad62)",
+  "unconnected-(U1-PD8-Pad55)",
+  "unconnected-(U1-PD9-Pad56)",
+  "unconnected-(U1-PE0-Pad97)",
+  "unconnected-(U1-PE1-Pad98)",
+  "unconnected-(U1-PE6-Pad5)",
+  "unconnected-(U2-INT2-Pad1)",
+  "unconnected-(U2-INT4-Pad13)",
+  "unconnected-(U3-SDO-Pad6)",
+  "unconnected-(U4-NC-Pad2)",
+  "unconnected-(U4-NC-Pad5)"
+ ],
+ "zones": [
+  {
+   "net": "/GND",
+   "layer": "In1.Cu",
+   "priority": 0,
+   "polygon": [
+    [
+     82.05,
+     82.05
+    ],
+    [
+     117.95,
+     82.05
+    ],
+    [
+     117.95,
+     117.95
+    ],
+    [
+     82.05,
+     117.95
+    ]
+   ]
+  },
+  {
+   "net": "/+3V3",
+   "layer": "In2.Cu",
+   "priority": 0,
+   "polygon": [
+    [
+     82.05,
+     82.05
+    ],
+    [
+     117.95,
+     82.05
+    ],
+    [
+     117.95,
+     117.95
+    ],
+    [
+     82.05,
+     117.95
+    ]
+   ]
+  },
+  {
+   "net": "/GND",
+   "layer": "F.Cu",
+   "priority": 0,
+   "polygon": [
+    [
+     82.05,
+     82.05
+    ],
+    [
+     117.95,
+     82.05
+    ],
+    [
+     117.95,
+     117.95
+    ],
+    [
+     82.05,
+     117.95
+    ]
+   ]
+  },
+  {
+   "net": "/GND",
+   "layer": "B.Cu",
+   "priority": 0,
+   "polygon": [
+    [
+     82.05,
+     82.05
+    ],
+    [
+     117.95,
+     82.05
+    ],
+    [
+     117.95,
+     117.95
+    ],
+    [
+     82.05,
+     117.95
+    ]
+   ]
+  }
+ ],
+ "zone_notes": [],
+ "footprints": [
+  {
+   "ref": "U1",
+   "lib": "Package_QFP",
+   "name": "LQFP-100_14x14mm_P0.5mm",
+   "value": "STM32H743VIT6",
+   "side": "F",
+   "x": 101.05,
+   "y": 100.05,
+   "rot": 0.0,
+   "path": "/b8e469f7-d0d6-5eb7-b82c-0cab124fda3e",
+   "pads": {
+    "100": "/+3V3",
+    "11": "/+3V3",
+    "20": "/+3V3",
+    "21": "/+3V3",
+    "27": "/+3V3",
+    "50": "/+3V3",
+    "6": "/+3V3",
+    "75": "/+3V3",
+    "94": "/BOOT0",
+    "84": "/CTS2",
+    "10": "/GND",
+    "19": "/GND",
+    "26": "/GND",
+    "49": "/GND",
+    "74": "/GND",
+    "99": "/GND",
+    "60": "/GRIP_EN",
+    "32": "/GRIP_IS_ADC",
+    "59": "/GRIP_PWM",
+    "12": "/HSE_IN",
+    "13": "/HSE_OUT",
+    "1": "/IMU_CS_ACC",
+    "2": "/IMU_CS_GYRO",
+    "3": "/IMU_INT_ACC",
+    "4": "/IMU_INT_GYRO",
+    "30": "/IMU_MISO",
+    "88": "/IMU_MOSI",
+    "29": "/IMU_SCK",
+    "16": "/ISENSE_ADC",
+    "45": "/LED_B_K",
+    "42": "/LED_G_K",
+    "40": "/LED_R_K",
+    "39": "/M1",
+    "41": "/M2",
+    "43": "/M3",
+    "44": "/M4",
+    "14": "/NRST",
+    "85": "/RTS2",
+    "93": "/RX1",
+    "87": "/RX2",
+    "64": "/RX6",
+    "37": "/RX7",
+    "95": "/SCL1",
+    "46": "/SCL2",
+    "96": "/SDA1",
+    "47": "/SDA2",
+    "80": "/SD_CK",
+    "83": "/SD_CMD",
+    "65": "/SD_D0",
+    "66": "/SD_D1",
+    "78": "/SD_D2",
+    "79": "/SD_D3",
+    "76": "/SWCLK",
+    "72": "/SWDIO",
+    "92": "/TX1",
+    "86": "/TX2",
+    "63": "/TX6",
+    "38": "/TX7",
+    "70": "/USB_DM",
+    "71": "/USB_DP",
+    "68": "/VBUS_SENSE",
+    "48": "/VCAP1",
+    "73": "/VCAP2",
+    "15": "/VSENSE_ADC",
+    "22": "unconnected-(U1-PA0-Pad22)",
+    "23": "unconnected-(U1-PA1-Pad23)",
+    "24": "unconnected-(U1-PA2-Pad24)",
+    "25": "unconnected-(U1-PA3-Pad25)",
+    "28": "unconnected-(U1-PA4-Pad28)",
+    "31": "unconnected-(U1-PA7-Pad31)",
+    "67": "unconnected-(U1-PA8-Pad67)",
+    "69": "unconnected-(U1-PA10-Pad69)",
+    "77": "unconnected-(U1-PA15-Pad77)",
+    "34": "unconnected-(U1-PB0-Pad34)",
+    "35": "unconnected-(U1-PB1-Pad35)",
+    "36": "unconnected-(U1-PB2-Pad36)",
+    "89": "unconnected-(U1-PB3-Pad89)",
+    "90": "unconnected-(U1-PB4-Pad90)",
+    "91": "unconnected-(U1-PB5-Pad91)",
+    "51": "unconnected-(U1-PB12-Pad51)",
+    "52": "unconnected-(U1-PB13-Pad52)",
+    "53": "unconnected-(U1-PB14-Pad53)",
+    "54": "unconnected-(U1-PB15-Pad54)",
+    "17": "unconnected-(U1-PC2_C-Pad17)",
+    "18": "unconnected-(U1-PC3_C-Pad18)",
+    "33": "unconnected-(U1-PC5-Pad33)",
+    "7": "unconnected-(U1-PC13-Pad7)",
+    "8": "unconnected-(U1-PC14-Pad8)",
+    "9": "unconnected-(U1-PC15-Pad9)",
+    "81": "unconnected-(U1-PD0-Pad81)",
+    "82": "unconnected-(U1-PD1-Pad82)",
+    "55": "unconnected-(U1-PD8-Pad55)",
+    "56": "unconnected-(U1-PD9-Pad56)",
+    "57": "unconnected-(U1-PD10-Pad57)",
+    "58": "unconnected-(U1-PD11-Pad58)",
+    "61": "unconnected-(U1-PD14-Pad61)",
+    "62": "unconnected-(U1-PD15-Pad62)",
+    "97": "unconnected-(U1-PE0-Pad97)",
+    "98": "unconnected-(U1-PE1-Pad98)",
+    "5": "unconnected-(U1-PE6-Pad5)"
+   },
+   "expect": {
+    "1": [
+     [
+      93.375,
+      94.05
+     ]
+    ],
+    "2": [
+     [
+      93.375,
+      94.55
+     ]
+    ],
+    "3": [
+     [
+      93.375,
+      95.05
+     ]
+    ],
+    "4": [
+     [
+      93.375,
+      95.55
+     ]
+    ],
+    "5": [
+     [
+      93.375,
+      96.05
+     ]
+    ],
+    "6": [
+     [
+      93.375,
+      96.55
+     ]
+    ],
+    "7": [
+     [
+      93.375,
+      97.05
+     ]
+    ],
+    "8": [
+     [
+      93.375,
+      97.55
+     ]
+    ],
+    "9": [
+     [
+      93.375,
+      98.05
+     ]
+    ],
+    "10": [
+     [
+      93.375,
+      98.55
+     ]
+    ],
+    "11": [
+     [
+      93.375,
+      99.05
+     ]
+    ],
+    "12": [
+     [
+      93.375,
+      99.55
+     ]
+    ],
+    "13": [
+     [
+      93.375,
+      100.05
+     ]
+    ],
+    "14": [
+     [
+      93.375,
+      100.55
+     ]
+    ],
+    "15": [
+     [
+      93.375,
+      101.05
+     ]
+    ],
+    "16": [
+     [
+      93.375,
+      101.55
+     ]
+    ],
+    "17": [
+     [
+      93.375,
+      102.05
+     ]
+    ],
+    "18": [
+     [
+      93.375,
+      102.55
+     ]
+    ],
+    "19": [
+     [
+      93.375,
+      103.05
+     ]
+    ],
+    "20": [
+     [
+      93.375,
+      103.55
+     ]
+    ],
+    "21": [
+     [
+      93.375,
+      104.05
+     ]
+    ],
+    "22": [
+     [
+      93.375,
+      104.55
+     ]
+    ],
+    "23": [
+     [
+      93.375,
+      105.05
+     ]
+    ],
+    "24": [
+     [
+      93.375,
+      105.55
+     ]
+    ],
+    "25": [
+     [
+      93.375,
+      106.05
+     ]
+    ],
+    "26": [
+     [
+      95.05,
+      107.725
+     ]
+    ],
+    "27": [
+     [
+      95.55,
+      107.725
+     ]
+    ],
+    "28": [
+     [
+      96.05,
+      107.725
+     ]
+    ],
+    "29": [
+     [
+      96.55,
+      107.725
+     ]
+    ],
+    "30": [
+     [
+      97.05,
+      107.725
+     ]
+    ],
+    "31": [
+     [
+      97.55,
+      107.725
+     ]
+    ],
+    "32": [
+     [
+      98.05,
+      107.725
+     ]
+    ],
+    "33": [
+     [
+      98.55,
+      107.725
+     ]
+    ],
+    "34": [
+     [
+      99.05,
+      107.725
+     ]
+    ],
+    "35": [
+     [
+      99.55,
+      107.725
+     ]
+    ],
+    "36": [
+     [
+      100.05,
+      107.725
+     ]
+    ],
+    "37": [
+     [
+      100.55,
+      107.725
+     ]
+    ],
+    "38": [
+     [
+      101.05,
+      107.725
+     ]
+    ],
+    "39": [
+     [
+      101.55,
+      107.725
+     ]
+    ],
+    "40": [
+     [
+      102.05,
+      107.725
+     ]
+    ],
+    "41": [
+     [
+      102.55,
+      107.725
+     ]
+    ],
+    "42": [
+     [
+      103.05,
+      107.725
+     ]
+    ],
+    "43": [
+     [
+      103.55,
+      107.725
+     ]
+    ],
+    "44": [
+     [
+      104.05,
+      107.725
+     ]
+    ],
+    "45": [
+     [
+      104.55,
+      107.725
+     ]
+    ],
+    "46": [
+     [
+      105.05,
+      107.725
+     ]
+    ],
+    "47": [
+     [
+      105.55,
+      107.725
+     ]
+    ],
+    "48": [
+     [
+      106.05,
+      107.725
+     ]
+    ],
+    "49": [
+     [
+      106.55,
+      107.725
+     ]
+    ],
+    "50": [
+     [
+      107.05,
+      107.725
+     ]
+    ],
+    "51": [
+     [
+      108.725,
+      106.05
+     ]
+    ],
+    "52": [
+     [
+      108.725,
+      105.55
+     ]
+    ],
+    "53": [
+     [
+      108.725,
+      105.05
+     ]
+    ],
+    "54": [
+     [
+      108.725,
+      104.55
+     ]
+    ],
+    "55": [
+     [
+      108.725,
+      104.05
+     ]
+    ],
+    "56": [
+     [
+      108.725,
+      103.55
+     ]
+    ],
+    "57": [
+     [
+      108.725,
+      103.05
+     ]
+    ],
+    "58": [
+     [
+      108.725,
+      102.55
+     ]
+    ],
+    "59": [
+     [
+      108.725,
+      102.05
+     ]
+    ],
+    "60": [
+     [
+      108.725,
+      101.55
+     ]
+    ],
+    "61": [
+     [
+      108.725,
+      101.05
+     ]
+    ],
+    "62": [
+     [
+      108.725,
+      100.55
+     ]
+    ],
+    "63": [
+     [
+      108.725,
+      100.05
+     ]
+    ],
+    "64": [
+     [
+      108.725,
+      99.55
+     ]
+    ],
+    "65": [
+     [
+      108.725,
+      99.05
+     ]
+    ],
+    "66": [
+     [
+      108.725,
+      98.55
+     ]
+    ],
+    "67": [
+     [
+      108.725,
+      98.05
+     ]
+    ],
+    "68": [
+     [
+      108.725,
+      97.55
+     ]
+    ],
+    "69": [
+     [
+      108.725,
+      97.05
+     ]
+    ],
+    "70": [
+     [
+      108.725,
+      96.55
+     ]
+    ],
+    "71": [
+     [
+      108.725,
+      96.05
+     ]
+    ],
+    "72": [
+     [
+      108.725,
+      95.55
+     ]
+    ],
+    "73": [
+     [
+      108.725,
+      95.05
+     ]
+    ],
+    "74": [
+     [
+      108.725,
+      94.55
+     ]
+    ],
+    "75": [
+     [
+      108.725,
+      94.05
+     ]
+    ],
+    "76": [
+     [
+      107.05,
+      92.375
+     ]
+    ],
+    "77": [
+     [
+      106.55,
+      92.375
+     ]
+    ],
+    "78": [
+     [
+      106.05,
+      92.375
+     ]
+    ],
+    "79": [
+     [
+      105.55,
+      92.375
+     ]
+    ],
+    "80": [
+     [
+      105.05,
+      92.375
+     ]
+    ],
+    "81": [
+     [
+      104.55,
+      92.375
+     ]
+    ],
+    "82": [
+     [
+      104.05,
+      92.375
+     ]
+    ],
+    "83": [
+     [
+      103.55,
+      92.375
+     ]
+    ],
+    "84": [
+     [
+      103.05,
+      92.375
+     ]
+    ],
+    "85": [
+     [
+      102.55,
+      92.375
+     ]
+    ],
+    "86": [
+     [
+      102.05,
+      92.375
+     ]
+    ],
+    "87": [
+     [
+      101.55,
+      92.375
+     ]
+    ],
+    "88": [
+     [
+      101.05,
+      92.375
+     ]
+    ],
+    "89": [
+     [
+      100.55,
+      92.375
+     ]
+    ],
+    "90": [
+     [
+      100.05,
+      92.375
+     ]
+    ],
+    "91": [
+     [
+      99.55,
+      92.375
+     ]
+    ],
+    "92": [
+     [
+      99.05,
+      92.375
+     ]
+    ],
+    "93": [
+     [
+      98.55,
+      92.375
+     ]
+    ],
+    "94": [
+     [
+      98.05,
+      92.375
+     ]
+    ],
+    "95": [
+     [
+      97.55,
+      92.375
+     ]
+    ],
+    "96": [
+     [
+      97.05,
+      92.375
+     ]
+    ],
+    "97": [
+     [
+      96.55,
+      92.375
+     ]
+    ],
+    "98": [
+     [
+      96.05,
+      92.375
+     ]
+    ],
+    "99": [
+     [
+      95.55,
+      92.375
+     ]
+    ],
+    "100": [
+     [
+      95.05,
+      92.375
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "STM32H743VIT6",
+    "Manufacturer": "STMicroelectronics",
+    "Datasheet": "https://www.st.com/resource/en/datasheet/stm32h743vi.pdf",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "C1",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 96.55,
+   "y": 99.05,
+   "rot": 90.0,
+   "path": "/fff11a70-aa8d-54b3-acb1-35f5623d3dea",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      96.55,
+      99.53
+     ]
+    ],
+    "2": [
+     [
+      96.55,
+      98.57
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C2",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 91.05,
+   "y": 109.3,
+   "rot": 90.0,
+   "path": "/53410b99-247d-59c4-9282-ac0af71bcb41",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      91.05,
+      109.78
+     ]
+    ],
+    "2": [
+     [
+      91.05,
+      108.82
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C3",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 111.8,
+   "y": 106.3,
+   "rot": 90.0,
+   "path": "/14b1fdb3-9926-5431-9686-73adeef2299e",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      111.8,
+      106.78
+     ]
+    ],
+    "2": [
+     [
+      111.8,
+      105.82
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C4",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 108.8,
+   "y": 93.55,
+   "rot": 0.0,
+   "path": "/7c054f12-6be4-58c5-814e-30f8d2d195da",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      108.32,
+      93.55
+     ]
+    ],
+    "2": [
+     [
+      109.28,
+      93.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C5",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 95.05,
+   "y": 92.3,
+   "rot": 0.0,
+   "path": "/c4dc9693-3a68-5af8-94d1-aa2de5037bec",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      94.57,
+      92.3
+     ]
+    ],
+    "2": [
+     [
+      95.53,
+      92.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C6",
+   "lib": "Capacitor_SMD",
+   "name": "C_0805_2012Metric",
+   "value": "10uF",
+   "side": "B",
+   "x": 94.05,
+   "y": 96.55,
+   "rot": 0.0,
+   "path": "/cb19aec4-3e1c-53a2-8264-d4fea8377b05",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      93.1,
+      96.55
+     ]
+    ],
+    "2": [
+     [
+      95.0,
+      96.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C7",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 93.3,
+   "y": 94.8,
+   "rot": 0.0,
+   "path": "/62cea2cb-c9b9-5333-bb56-f50d1d2b3ec5",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      92.82,
+      94.8
+     ]
+    ],
+    "2": [
+     [
+      93.78,
+      94.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C8",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "1uF",
+   "side": "B",
+   "x": 96.55,
+   "y": 101.3,
+   "rot": 90.0,
+   "path": "/da769fa9-b9df-57e6-9078-32a5210e145f",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      96.55,
+      101.78
+     ]
+    ],
+    "2": [
+     [
+      96.55,
+      100.82
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C9",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 89.3,
+   "y": 108.05,
+   "rot": 90.0,
+   "path": "/a4caf68b-b2ac-55b0-be66-a4c7b3e4ee61",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      89.3,
+      108.53
+     ]
+    ],
+    "2": [
+     [
+      89.3,
+      107.57
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C10",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "2.2uF",
+   "side": "B",
+   "x": 108.8,
+   "y": 104.05,
+   "rot": 0.0,
+   "path": "/8263c94c-83f1-5005-90ce-22893f25a945",
+   "pads": {
+    "2": "/GND",
+    "1": "/VCAP1"
+   },
+   "expect": {
+    "1": [
+     [
+      108.025,
+      104.05
+     ]
+    ],
+    "2": [
+     [
+      109.575,
+      104.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C11",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "2.2uF",
+   "side": "B",
+   "x": 108.8,
+   "y": 95.05,
+   "rot": 0.0,
+   "path": "/c9cdab14-47b6-5639-9fd5-dab603114847",
+   "pads": {
+    "2": "/GND",
+    "1": "/VCAP2"
+   },
+   "expect": {
+    "1": [
+     [
+      108.025,
+      95.05
+     ]
+    ],
+    "2": [
+     [
+      109.575,
+      95.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C12",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 97.05,
+   "y": 97.3,
+   "rot": 0.0,
+   "path": "/3ab6f952-d66a-5f5f-94c6-25c0e3ad6c7d",
+   "pads": {
+    "2": "/GND",
+    "1": "/NRST"
+   },
+   "expect": {
+    "1": [
+     [
+      96.57,
+      97.3
+     ]
+    ],
+    "2": [
+     [
+      97.53,
+      97.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R1",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "10k",
+   "side": "B",
+   "x": 98.05,
+   "y": 92.3,
+   "rot": 0.0,
+   "path": "/fc4e6f7a-c6ca-5e8d-b005-c658cabecfdc",
+   "pads": {
+    "1": "/BOOT0",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      97.54,
+      92.3
+     ]
+    ],
+    "2": [
+     [
+      98.56,
+      92.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "SW1",
+   "lib": "Button_Switch_SMD",
+   "name": "SW_SPST_B3U-1000P",
+   "value": "BOOT",
+   "side": "F",
+   "x": 109.8,
+   "y": 86.55,
+   "rot": 90.0,
+   "path": "/1c58c2fa-d4af-5fb6-a962-dca12e683639",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/BOOT0"
+   },
+   "expect": {
+    "1": [
+     [
+      109.8,
+      88.25
+     ]
+    ],
+    "2": [
+     [
+      109.8,
+      84.85
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "B3U-1000P",
+    "Manufacturer": "Omron",
+    "Datasheet": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3u.pdf",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "Y1",
+   "lib": "Crystal",
+   "name": "Crystal_SMD_3225-4Pin_3.2x2.5mm",
+   "value": "8MHz",
+   "side": "F",
+   "x": 89.8,
+   "y": 107.55,
+   "rot": 0.0,
+   "path": "/25d4219b-7c66-5a82-9bd0-5d747b543b5d",
+   "pads": {
+    "2": "/GND",
+    "4": "/GND",
+    "1": "/HSE_IN",
+    "3": "/HSE_OUT"
+   },
+   "expect": {
+    "1": [
+     [
+      88.7,
+      108.4
+     ]
+    ],
+    "2": [
+     [
+      90.9,
+      108.4
+     ]
+    ],
+    "3": [
+     [
+      90.9,
+      106.7
+     ]
+    ],
+    "4": [
+     [
+      88.7,
+      106.7
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "ABM8-8.000MHZ-10-D1G-T",
+    "Manufacturer": "Abracon",
+    "Datasheet": "https://abracon.com/Resonators/abm8.pdf",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "C13",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "15pF",
+   "side": "F",
+   "x": 93.3,
+   "y": 90.55,
+   "rot": 0.0,
+   "path": "/6568555e-cea5-5c2f-9b91-2507ecf0e0b9",
+   "pads": {
+    "2": "/GND",
+    "1": "/HSE_IN"
+   },
+   "expect": {
+    "1": [
+     [
+      92.82,
+      90.55
+     ]
+    ],
+    "2": [
+     [
+      93.78,
+      90.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Dielectric": "C0G"
+   }
+  },
+  {
+   "ref": "C14",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "15pF",
+   "side": "F",
+   "x": 95.55,
+   "y": 90.55,
+   "rot": 0.0,
+   "path": "/da05026d-ca50-5c8b-92dd-c6bb110cbe9c",
+   "pads": {
+    "2": "/GND",
+    "1": "/HSE_OUT"
+   },
+   "expect": {
+    "1": [
+     [
+      95.07,
+      90.55
+     ]
+    ],
+    "2": [
+     [
+      96.03,
+      90.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Dielectric": "C0G"
+   }
+  },
+  {
+   "ref": "U2",
+   "lib": "Package_LGA",
+   "name": "Bosch_LGA-16_4.5x3mm_P0.5mm_LayoutBorder7x1y_ClockwisePinNumbering",
+   "value": "BMI088",
+   "side": "B",
+   "x": 100.05,
+   "y": 100.05,
+   "rot": 0.0,
+   "path": "/a0a2faca-6c52-54a5-8581-2fd7c006c4e5",
+   "pads": {
+    "11": "/+3V3_S",
+    "3": "/+3V3_S",
+    "2": "/GND",
+    "4": "/GND",
+    "6": "/GND",
+    "7": "/GND",
+    "14": "/IMU_CS_ACC",
+    "5": "/IMU_CS_GYRO",
+    "16": "/IMU_INT_ACC",
+    "12": "/IMU_INT_GYRO",
+    "10": "/IMU_MISO",
+    "15": "/IMU_MISO",
+    "9": "/IMU_MOSI",
+    "8": "/IMU_SCK",
+    "1": "unconnected-(U2-INT2-Pad1)",
+    "13": "unconnected-(U2-INT4-Pad13)"
+   },
+   "expect": {
+    "1": [
+     [
+      98.55,
+      101.3125
+     ]
+    ],
+    "2": [
+     [
+      99.05,
+      101.3125
+     ]
+    ],
+    "3": [
+     [
+      99.55,
+      101.3125
+     ]
+    ],
+    "4": [
+     [
+      100.05,
+      101.3125
+     ]
+    ],
+    "5": [
+     [
+      100.55,
+      101.3125
+     ]
+    ],
+    "6": [
+     [
+      101.05,
+      101.3125
+     ]
+    ],
+    "7": [
+     [
+      101.55,
+      101.3125
+     ]
+    ],
+    "8": [
+     [
+      102.0625,
+      100.05
+     ]
+    ],
+    "9": [
+     [
+      101.55,
+      98.7875
+     ]
+    ],
+    "10": [
+     [
+      101.05,
+      98.7875
+     ]
+    ],
+    "11": [
+     [
+      100.55,
+      98.7875
+     ]
+    ],
+    "12": [
+     [
+      100.05,
+      98.7875
+     ]
+    ],
+    "13": [
+     [
+      99.55,
+      98.7875
+     ]
+    ],
+    "14": [
+     [
+      99.05,
+      98.7875
+     ]
+    ],
+    "15": [
+     [
+      98.55,
+      98.7875
+     ]
+    ],
+    "16": [
+     [
+      98.0375,
+      100.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "BMI088",
+    "Manufacturer": "Bosch Sensortec",
+    "Datasheet": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi088-ds001.pdf",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "C15",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 99.55,
+   "y": 97.3,
+   "rot": 0.0,
+   "path": "/761288fd-948c-55de-bdb4-affd35e0718a",
+   "pads": {
+    "1": "/+3V3_S",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      99.07,
+      97.3
+     ]
+    ],
+    "2": [
+     [
+      100.03,
+      97.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C16",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 101.8,
+   "y": 97.3,
+   "rot": 0.0,
+   "path": "/a29678e5-e5c1-5155-8478-62b2c76ad5e0",
+   "pads": {
+    "1": "/+3V3_S",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      101.32,
+      97.3
+     ]
+    ],
+    "2": [
+     [
+      102.28,
+      97.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "U3",
+   "lib": "Package_LGA",
+   "name": "LGA-8_3x5mm_P1.25mm",
+   "value": "MS5611-01BA03",
+   "side": "B",
+   "x": 109.05,
+   "y": 108.05,
+   "rot": 0.0,
+   "path": "/2986329c-6617-5ff2-a757-76286d256006",
+   "pads": {
+    "1": "/+3V3_S",
+    "2": "/+3V3_S",
+    "3": "/GND",
+    "4": "/GND",
+    "5": "/GND",
+    "8": "/SCL2",
+    "7": "/SDA2",
+    "6": "unconnected-(U3-SDO-Pad6)"
+   },
+   "expect": {
+    "1": [
+     [
+      107.975,
+      109.925
+     ]
+    ],
+    "2": [
+     [
+      107.975,
+      108.675
+     ]
+    ],
+    "3": [
+     [
+      107.975,
+      107.425
+     ]
+    ],
+    "4": [
+     [
+      107.975,
+      106.175
+     ]
+    ],
+    "5": [
+     [
+      110.125,
+      106.175
+     ]
+    ],
+    "6": [
+     [
+      110.125,
+      107.425
+     ]
+    ],
+    "7": [
+     [
+      110.125,
+      108.675
+     ]
+    ],
+    "8": [
+     [
+      110.125,
+      109.925
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "MS5611-01BA03",
+    "Manufacturer": "TE Connectivity",
+    "Datasheet": "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocNm=MS5611-01BA03&DocType=Data+Sheet&DocLang=English",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "C17",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 110.05,
+   "y": 113.05,
+   "rot": 0.0,
+   "path": "/b0fb83eb-3fd0-5522-b07c-1c260627488c",
+   "pads": {
+    "1": "/+3V3_S",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      109.57,
+      113.05
+     ]
+    ],
+    "2": [
+     [
+      110.53,
+      113.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R2",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "2.2k",
+   "side": "B",
+   "x": 111.8,
+   "y": 109.8,
+   "rot": 90.0,
+   "path": "/606cf2e6-44e6-59b6-8dad-cc6869c16c95",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SCL2"
+   },
+   "expect": {
+    "1": [
+     [
+      111.8,
+      110.31
+     ]
+    ],
+    "2": [
+     [
+      111.8,
+      109.29
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R3",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "2.2k",
+   "side": "B",
+   "x": 110.05,
+   "y": 111.8,
+   "rot": 0.0,
+   "path": "/13b0174d-bb12-5349-ac30-48b0e216a3d7",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SDA2"
+   },
+   "expect": {
+    "1": [
+     [
+      109.54,
+      111.8
+     ]
+    ],
+    "2": [
+     [
+      110.56,
+      111.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R4",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "2.2k",
+   "side": "B",
+   "x": 112.3,
+   "y": 108.05,
+   "rot": 0.0,
+   "path": "/158f7f32-d3fe-51c4-a433-f83e0c299106",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SCL1"
+   },
+   "expect": {
+    "1": [
+     [
+      111.79,
+      108.05
+     ]
+    ],
+    "2": [
+     [
+      112.81,
+      108.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R5",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "2.2k",
+   "side": "B",
+   "x": 113.05,
+   "y": 109.8,
+   "rot": 90.0,
+   "path": "/698fbfb7-c794-5a1e-9a55-a015eb664a82",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SDA1"
+   },
+   "expect": {
+    "1": [
+     [
+      113.05,
+      110.31
+     ]
+    ],
+    "2": [
+     [
+      113.05,
+      109.29
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "FB1",
+   "lib": "Inductor_SMD",
+   "name": "L_0603_1608Metric",
+   "value": "220R@100MHz",
+   "side": "B",
+   "x": 104.55,
+   "y": 101.8,
+   "rot": 0.0,
+   "path": "/9277bdb4-0354-5059-afa8-a6b7b02137e0",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/+3V3_S"
+   },
+   "expect": {
+    "1": [
+     [
+      103.7625,
+      101.8
+     ]
+    ],
+    "2": [
+     [
+      105.3375,
+      101.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "BLM18PG221SN1D",
+    "Manufacturer": "Murata",
+    "Datasheet": "https://www.murata.com/en-global/products/productdetail?partno=BLM18PG221SN1%23",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "C18",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "1uF",
+   "side": "B",
+   "x": 104.55,
+   "y": 99.8,
+   "rot": 0.0,
+   "path": "/3155c70d-ced3-5198-ba5a-63ffdf42b169",
+   "pads": {
+    "1": "/+3V3_S",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      103.775,
+      99.8
+     ]
+    ],
+    "2": [
+     [
+      105.325,
+      99.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "D1",
+   "lib": "Package_TO_SOT_SMD",
+   "name": "SOT-23",
+   "value": "PMEG2010AET",
+   "side": "F",
+   "x": 90.05,
+   "y": 92.55,
+   "rot": 0.0,
+   "path": "/c9dde48f-69f0-5bd1-a03b-ced249e1de32",
+   "pads": {
+    "1": "/+5V",
+    "3": "/+5V_FC",
+    "2": "unconnected-(D1-NC-Pad2)"
+   },
+   "expect": {
+    "1": [
+     [
+      89.1125,
+      91.6
+     ]
+    ],
+    "2": [
+     [
+      89.1125,
+      93.5
+     ]
+    ],
+    "3": [
+     [
+      90.9875,
+      92.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "PMEG2010AET",
+    "Manufacturer": "Nexperia",
+    "Datasheet": "https://assets.nexperia.com/documents/data-sheet/PMEG2010AEH_PMEG2010AET.pdf",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "D2",
+   "lib": "Package_TO_SOT_SMD",
+   "name": "SOT-23",
+   "value": "PMEG2010AET",
+   "side": "F",
+   "x": 86.05,
+   "y": 92.3,
+   "rot": 90.0,
+   "path": "/e49a9e0b-005c-54c9-8665-dfc4d4e95a4a",
+   "pads": {
+    "3": "/+5V_FC",
+    "1": "/VBUS",
+    "2": "unconnected-(D2-NC-Pad2)"
+   },
+   "expect": {
+    "1": [
+     [
+      85.1,
+      93.2375
+     ]
+    ],
+    "2": [
+     [
+      87.0,
+      93.2375
+     ]
+    ],
+    "3": [
+     [
+      86.05,
+      91.3625
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "PMEG2010AET",
+    "Manufacturer": "Nexperia",
+    "Datasheet": "https://assets.nexperia.com/documents/data-sheet/PMEG2010AEH_PMEG2010AET.pdf",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "U4",
+   "lib": "Package_SON",
+   "name": "WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+   "value": "TLV75533PDRVR",
+   "side": "F",
+   "x": 90.05,
+   "y": 89.3,
+   "rot": 0.0,
+   "path": "/30e27616-a1f9-5ef1-8693-7ddb02725fb7",
+   "pads": {
+    "1": "/+3V3",
+    "4": "/+5V_FC",
+    "6": "/+5V_FC",
+    "3": "/GND",
+    "7": "/GND",
+    "2": "unconnected-(U4-NC-Pad2)",
+    "5": "unconnected-(U4-NC-Pad5)"
+   },
+   "expect": {
+    "1": [
+     [
+      89.1625,
+      88.65
+     ]
+    ],
+    "2": [
+     [
+      89.1625,
+      89.3
+     ]
+    ],
+    "3": [
+     [
+      89.1625,
+      89.95
+     ]
+    ],
+    "4": [
+     [
+      90.9375,
+      89.95
+     ]
+    ],
+    "5": [
+     [
+      90.9375,
+      89.3
+     ]
+    ],
+    "6": [
+     [
+      90.9375,
+      88.65
+     ]
+    ],
+    "7": [
+     [
+      90.05,
+      89.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "TLV75533PDRVR",
+    "Manufacturer": "Texas Instruments",
+    "Datasheet": "http://www.ti.com/lit/ds/symlink/tlv755p.pdf",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "C19",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "1uF",
+   "side": "F",
+   "x": 84.55,
+   "y": 89.3,
+   "rot": 0.0,
+   "path": "/5cad7591-56a5-5776-bbfd-b4a8c116043d",
+   "pads": {
+    "1": "/+5V_FC",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      83.775,
+      89.3
+     ]
+    ],
+    "2": [
+     [
+      85.325,
+      89.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C20",
+   "lib": "Capacitor_SMD",
+   "name": "C_0805_2012Metric",
+   "value": "10uF",
+   "side": "F",
+   "x": 85.55,
+   "y": 106.8,
+   "rot": 0.0,
+   "path": "/a4e345b7-7e3a-5961-aa4e-647c86e61f70",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      84.6,
+      106.8
+     ]
+    ],
+    "2": [
+     [
+      86.5,
+      106.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "J1",
+   "lib": "Connector_USB",
+   "name": "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+   "value": "USB-C",
+   "side": "B",
+   "x": 87.05,
+   "y": 100.05,
+   "rot": 90.0,
+   "path": "/1a12128d-cda4-5dbc-bdcd-35460e96a5bb",
+   "pads": {
+    "A5": "/CC1",
+    "B5": "/CC2",
+    "A1": "/GND",
+    "A12": "/GND",
+    "B1": "/GND",
+    "B12": "/GND",
+    "S1": "/GND",
+    "A7": "/USB_DM",
+    "B7": "/USB_DM",
+    "A6": "/USB_DP",
+    "B6": "/USB_DP",
+    "A4": "/VBUS",
+    "A9": "/VBUS",
+    "B4": "/VBUS",
+    "B9": "/VBUS",
+    "A8": "unconnected-(J1-SBU1-PadA8)",
+    "B8": "unconnected-(J1-SBU2-PadB8)"
+   },
+   "expect": {
+    "A1": [
+     [
+      90.73,
+      103.25
+     ]
+    ],
+    "A4": [
+     [
+      90.73,
+      102.45
+     ]
+    ],
+    "A5": [
+     [
+      90.73,
+      101.3
+     ]
+    ],
+    "A6": [
+     [
+      90.73,
+      100.3
+     ]
+    ],
+    "A7": [
+     [
+      90.73,
+      99.8
+     ]
+    ],
+    "A8": [
+     [
+      90.73,
+      98.8
+     ]
+    ],
+    "A9": [
+     [
+      90.73,
+      97.65
+     ]
+    ],
+    "A12": [
+     [
+      90.73,
+      96.85
+     ]
+    ],
+    "B1": [
+     [
+      90.73,
+      96.85
+     ]
+    ],
+    "B4": [
+     [
+      90.73,
+      97.65
+     ]
+    ],
+    "B5": [
+     [
+      90.73,
+      98.3
+     ]
+    ],
+    "B6": [
+     [
+      90.73,
+      99.3
+     ]
+    ],
+    "B7": [
+     [
+      90.73,
+      100.8
+     ]
+    ],
+    "B8": [
+     [
+      90.73,
+      101.8
+     ]
+    ],
+    "B9": [
+     [
+      90.73,
+      102.45
+     ]
+    ],
+    "B12": [
+     [
+      90.73,
+      103.25
+     ]
+    ],
+    "S1": [
+     [
+      90.155,
+      104.37
+     ],
+     [
+      85.975,
+      104.37
+     ],
+     [
+      90.155,
+      95.73
+     ],
+     [
+      85.975,
+      95.73
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "USB4105-GF-A",
+    "Manufacturer": "GCT",
+    "Datasheet": "https://gct.co/connector/usb4105",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "U5",
+   "lib": "Package_TO_SOT_SMD",
+   "name": "SOT-23-6",
+   "value": "USBLC6-2SC6",
+   "side": "B",
+   "x": 94.05,
+   "y": 100.05,
+   "rot": 90.0,
+   "path": "/c14c48af-210b-592c-922d-dd6b60249c91",
+   "pads": {
+    "2": "/GND",
+    "3": "/USB_DM",
+    "4": "/USB_DM",
+    "1": "/USB_DP",
+    "6": "/USB_DP",
+    "5": "/VBUS"
+   },
+   "expect": {
+    "1": [
+     [
+      95.0,
+      101.1875
+     ]
+    ],
+    "2": [
+     [
+      94.05,
+      101.1875
+     ]
+    ],
+    "3": [
+     [
+      93.1,
+      101.1875
+     ]
+    ],
+    "4": [
+     [
+      93.1,
+      98.9125
+     ]
+    ],
+    "5": [
+     [
+      94.05,
+      98.9125
+     ]
+    ],
+    "6": [
+     [
+      95.0,
+      98.9125
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "USBLC6-2SC6",
+    "Manufacturer": "STMicroelectronics",
+    "Datasheet": "https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "R6",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "5.1k",
+   "side": "B",
+   "x": 89.3,
+   "y": 106.3,
+   "rot": 0.0,
+   "path": "/ce014a6f-7ed2-5b24-8fcd-a8b5e474fbe9",
+   "pads": {
+    "1": "/CC1",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      88.79,
+      106.3
+     ]
+    ],
+    "2": [
+     [
+      89.81,
+      106.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R7",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "5.1k",
+   "side": "B",
+   "x": 93.05,
+   "y": 103.05,
+   "rot": 0.0,
+   "path": "/716523fe-8455-53b7-aa02-4e29d6b3ffd6",
+   "pads": {
+    "1": "/CC2",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      92.54,
+      103.05
+     ]
+    ],
+    "2": [
+     [
+      93.56,
+      103.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R8",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "7.5k",
+   "side": "B",
+   "x": 91.55,
+   "y": 106.3,
+   "rot": 0.0,
+   "path": "/17320a9f-2e1d-5e1c-a8a7-333f0ca1bca3",
+   "pads": {
+    "1": "/VBUS",
+    "2": "/VBUS_SENSE"
+   },
+   "expect": {
+    "1": [
+     [
+      91.04,
+      106.3
+     ]
+    ],
+    "2": [
+     [
+      92.06,
+      106.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R9",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "10k",
+   "side": "B",
+   "x": 91.05,
+   "y": 107.55,
+   "rot": 0.0,
+   "path": "/53aee644-c993-5dd6-9cff-0803da42a8b9",
+   "pads": {
+    "2": "/GND",
+    "1": "/VBUS_SENSE"
+   },
+   "expect": {
+    "1": [
+     [
+      90.54,
+      107.55
+     ]
+    ],
+    "2": [
+     [
+      91.56,
+      107.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "J2",
+   "lib": "Connector_Card",
+   "name": "microSD_HC_Molex_104031-0811",
+   "value": "microSD",
+   "side": "B",
+   "x": 100.05,
+   "y": 110.55,
+   "rot": 180.0,
+   "path": "/f18c5fdb-6051-5df3-b707-fa8d23c96c49",
+   "pads": {
+    "4": "/+3V3",
+    "6": "/GND",
+    "9": "/GND",
+    "5": "/SD_CK",
+    "3": "/SD_CMD",
+    "7": "/SD_D0",
+    "8": "/SD_D1",
+    "1": "/SD_D2",
+    "2": "/SD_D3"
+   },
+   "expect": {
+    "1": [
+     [
+      103.155,
+      105.1
+     ]
+    ],
+    "2": [
+     [
+      102.055,
+      105.1
+     ]
+    ],
+    "3": [
+     [
+      100.955,
+      105.1
+     ]
+    ],
+    "4": [
+     [
+      99.855,
+      105.1
+     ]
+    ],
+    "5": [
+     [
+      98.755,
+      105.1
+     ]
+    ],
+    "6": [
+     [
+      97.655,
+      105.1
+     ]
+    ],
+    "7": [
+     [
+      96.555,
+      105.1
+     ]
+    ],
+    "8": [
+     [
+      95.505,
+      105.1
+     ]
+    ],
+    "9": [
+     [
+      105.79,
+      111.25
+     ]
+    ],
+    "10": [
+     [
+      105.79,
+      114.95
+     ]
+    ],
+    "11": [
+     [
+      105.615,
+      105.225
+     ],
+     [
+      102.29,
+      115.925
+     ],
+     [
+      96.32,
+      115.925
+     ],
+     [
+      94.295,
+      105.45
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "104031-0811",
+    "Manufacturer": "Molex",
+    "Datasheet": "https://www.molex.com/en-us/products/part-detail/1040310811",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "R10",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "47k",
+   "side": "B",
+   "x": 100.05,
+   "y": 103.05,
+   "rot": 0.0,
+   "path": "/59d1d31f-6c1e-5e52-a786-d29855dfde2c",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SD_D0"
+   },
+   "expect": {
+    "1": [
+     [
+      99.54,
+      103.05
+     ]
+    ],
+    "2": [
+     [
+      100.56,
+      103.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R11",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "47k",
+   "side": "B",
+   "x": 97.8,
+   "y": 103.05,
+   "rot": 0.0,
+   "path": "/5535b7e6-9ae2-5116-8908-6e95c09a2731",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SD_D1"
+   },
+   "expect": {
+    "1": [
+     [
+      97.29,
+      103.05
+     ]
+    ],
+    "2": [
+     [
+      98.31,
+      103.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R12",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "47k",
+   "side": "B",
+   "x": 92.3,
+   "y": 109.8,
+   "rot": 90.0,
+   "path": "/b6c9f8e0-6f56-57a5-ae55-4e9dfdec2c4b",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SD_D2"
+   },
+   "expect": {
+    "1": [
+     [
+      92.3,
+      110.31
+     ]
+    ],
+    "2": [
+     [
+      92.3,
+      109.29
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R13",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "47k",
+   "side": "B",
+   "x": 92.3,
+   "y": 112.05,
+   "rot": 90.0,
+   "path": "/805f96f0-222e-5a1a-ae33-c483de6a1757",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SD_D3"
+   },
+   "expect": {
+    "1": [
+     [
+      92.3,
+      112.56
+     ]
+    ],
+    "2": [
+     [
+      92.3,
+      111.54
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R14",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "47k",
+   "side": "B",
+   "x": 95.55,
+   "y": 103.05,
+   "rot": 0.0,
+   "path": "/adfbfd76-6589-5694-aa19-d82a56d642e9",
+   "pads": {
+    "2": "/+3V3",
+    "1": "/SD_CMD"
+   },
+   "expect": {
+    "1": [
+     [
+      95.04,
+      103.05
+     ]
+    ],
+    "2": [
+     [
+      96.06,
+      103.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C21",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "10uF",
+   "side": "B",
+   "x": 108.05,
+   "y": 112.8,
+   "rot": 90.0,
+   "path": "/f0a0b454-9796-58e4-96ba-9e1a3196fb53",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      108.05,
+      113.575
+     ]
+    ],
+    "2": [
+     [
+      108.05,
+      112.025
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R15",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "1k",
+   "side": "F",
+   "x": 111.05,
+   "y": 93.05,
+   "rot": 0.0,
+   "path": "/64592ead-2bdc-5b23-97b8-6772fd6206f4",
+   "pads": {
+    "1": "/VSENSE",
+    "2": "/VSENSE_ADC"
+   },
+   "expect": {
+    "1": [
+     [
+      110.54,
+      93.05
+     ]
+    ],
+    "2": [
+     [
+      111.56,
+      93.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C22",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "F",
+   "x": 113.3,
+   "y": 106.8,
+   "rot": 0.0,
+   "path": "/91592bfa-8822-58d2-bd99-c3ee9036b51b",
+   "pads": {
+    "2": "/GND",
+    "1": "/VSENSE_ADC"
+   },
+   "expect": {
+    "1": [
+     [
+      112.82,
+      106.8
+     ]
+    ],
+    "2": [
+     [
+      113.78,
+      106.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R16",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "1k",
+   "side": "F",
+   "x": 111.05,
+   "y": 107.05,
+   "rot": 0.0,
+   "path": "/5c99fdce-91a2-504c-a8c5-46c614afb5ac",
+   "pads": {
+    "1": "/ISENSE",
+    "2": "/ISENSE_ADC"
+   },
+   "expect": {
+    "1": [
+     [
+      110.54,
+      107.05
+     ]
+    ],
+    "2": [
+     [
+      111.56,
+      107.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C23",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "F",
+   "x": 111.05,
+   "y": 91.8,
+   "rot": 0.0,
+   "path": "/f89fe3ca-9e3a-5af1-a0ba-4a939952f625",
+   "pads": {
+    "2": "/GND",
+    "1": "/ISENSE_ADC"
+   },
+   "expect": {
+    "1": [
+     [
+      110.57,
+      91.8
+     ]
+    ],
+    "2": [
+     [
+      111.53,
+      91.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R17",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "1k",
+   "side": "F",
+   "x": 112.8,
+   "y": 92.8,
+   "rot": 90.0,
+   "path": "/7b29194a-d5fb-5c45-a251-0408cbca269d",
+   "pads": {
+    "1": "/GRIP_ISENSE",
+    "2": "/GRIP_IS_ADC"
+   },
+   "expect": {
+    "1": [
+     [
+      112.8,
+      93.31
+     ]
+    ],
+    "2": [
+     [
+      112.8,
+      92.29
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C24",
+   "lib": "Capacitor_SMD",
+   "name": "C_0402_1005Metric",
+   "value": "100nF",
+   "side": "F",
+   "x": 111.05,
+   "y": 108.3,
+   "rot": 0.0,
+   "path": "/4326025d-bdd8-5c34-bcb8-e0a08856bd3d",
+   "pads": {
+    "2": "/GND",
+    "1": "/GRIP_IS_ADC"
+   },
+   "expect": {
+    "1": [
+     [
+      110.57,
+      108.3
+     ]
+    ],
+    "2": [
+     [
+      111.53,
+      108.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R18",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "680",
+   "side": "F",
+   "x": 92.8,
+   "y": 84.3,
+   "rot": 0.0,
+   "path": "/c681c4d4-a197-5c30-9a57-e925a1a77e68",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/LED_R_A"
+   },
+   "expect": {
+    "1": [
+     [
+      92.29,
+      84.3
+     ]
+    ],
+    "2": [
+     [
+      93.31,
+      84.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "D3",
+   "lib": "LED_SMD",
+   "name": "LED_0603_1608Metric",
+   "value": "red",
+   "side": "F",
+   "x": 90.05,
+   "y": 86.55,
+   "rot": 0.0,
+   "path": "/293df687-c1ed-5793-b3a2-d7c594e6af63",
+   "pads": {
+    "2": "/LED_R_A",
+    "1": "/LED_R_K"
+   },
+   "expect": {
+    "1": [
+     [
+      89.2625,
+      86.55
+     ]
+    ],
+    "2": [
+     [
+      90.8375,
+      86.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R19",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "620",
+   "side": "F",
+   "x": 92.8,
+   "y": 88.8,
+   "rot": 0.0,
+   "path": "/9adcedb6-3da2-5a2f-a859-47a3947adcb6",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/LED_G_A"
+   },
+   "expect": {
+    "1": [
+     [
+      92.29,
+      88.8
+     ]
+    ],
+    "2": [
+     [
+      93.31,
+      88.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "D4",
+   "lib": "LED_SMD",
+   "name": "LED_0603_1608Metric",
+   "value": "green",
+   "side": "F",
+   "x": 90.05,
+   "y": 84.55,
+   "rot": 0.0,
+   "path": "/25157bcc-37a2-5e93-9e64-02d6349103af",
+   "pads": {
+    "2": "/LED_G_A",
+    "1": "/LED_G_K"
+   },
+   "expect": {
+    "1": [
+     [
+      89.2625,
+      84.55
+     ]
+    ],
+    "2": [
+     [
+      90.8375,
+      84.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R20",
+   "lib": "Resistor_SMD",
+   "name": "R_0402_1005Metric",
+   "value": "270",
+   "side": "F",
+   "x": 87.3,
+   "y": 89.05,
+   "rot": 0.0,
+   "path": "/27577e05-254e-5781-989b-2800ed79aef3",
+   "pads": {
+    "1": "/+3V3",
+    "2": "/LED_B_A"
+   },
+   "expect": {
+    "1": [
+     [
+      86.79,
+      89.05
+     ]
+    ],
+    "2": [
+     [
+      87.81,
+      89.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "D5",
+   "lib": "LED_SMD",
+   "name": "LED_0603_1608Metric",
+   "value": "blue",
+   "side": "F",
+   "x": 92.8,
+   "y": 86.55,
+   "rot": 90.0,
+   "path": "/bd52eba0-86c2-55bd-94bd-540ec0617eec",
+   "pads": {
+    "2": "/LED_B_A",
+    "1": "/LED_B_K"
+   },
+   "expect": {
+    "1": [
+     [
+      92.8,
+      87.3375
+     ]
+    ],
+    "2": [
+     [
+      92.8,
+      85.7625
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "J3",
+   "lib": "Connector_JST",
+   "name": "JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
+   "value": "POWER",
+   "side": "F",
+   "x": 100.05,
+   "y": 86.05,
+   "rot": 180.0,
+   "path": "/4ff3a438-7244-509f-ba0a-971e917c6c97",
+   "pads": {
+    "1": "/+5V",
+    "2": "/+5V",
+    "5": "/GND",
+    "6": "/GND",
+    "3": "/ISENSE",
+    "4": "/VSENSE"
+   },
+   "expect": {
+    "1": [
+     [
+      103.175,
+      87.9
+     ]
+    ],
+    "2": [
+     [
+      101.925,
+      87.9
+     ]
+    ],
+    "3": [
+     [
+      100.675,
+      87.9
+     ]
+    ],
+    "4": [
+     [
+      99.425,
+      87.9
+     ]
+    ],
+    "5": [
+     [
+      98.175,
+      87.9
+     ]
+    ],
+    "6": [
+     [
+      96.925,
+      87.9
+     ]
+    ],
+    "MP": [
+     [
+      105.025,
+      84.7
+     ],
+     [
+      95.075,
+      84.7
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {
+    "MPN": "SM06B-GHS-TB",
+    "Manufacturer": "JST"
+   }
+  },
+  {
+   "ref": "J4",
+   "lib": "Connector_JST",
+   "name": "JST_GH_SM08B-GHS-TB_1x08-1MP_P1.25mm_Horizontal",
+   "value": "PDB",
+   "side": "F",
+   "x": 100.05,
+   "y": 114.05,
+   "rot": 0.0,
+   "path": "/acc7e7d0-5f40-5609-ba13-e27a86a277a2",
+   "pads": {
+    "8": "/GND",
+    "6": "/GRIP_EN",
+    "7": "/GRIP_ISENSE",
+    "5": "/GRIP_PWM",
+    "1": "/M1",
+    "2": "/M2",
+    "3": "/M3",
+    "4": "/M4"
+   },
+   "expect": {
+    "1": [
+     [
+      95.675,
+      112.2
+     ]
+    ],
+    "2": [
+     [
+      96.925,
+      112.2
+     ]
+    ],
+    "3": [
+     [
+      98.175,
+      112.2
+     ]
+    ],
+    "4": [
+     [
+      99.425,
+      112.2
+     ]
+    ],
+    "5": [
+     [
+      100.675,
+      112.2
+     ]
+    ],
+    "6": [
+     [
+      101.925,
+      112.2
+     ]
+    ],
+    "7": [
+     [
+      103.175,
+      112.2
+     ]
+    ],
+    "8": [
+     [
+      104.425,
+      112.2
+     ]
+    ],
+    "MP": [
+     [
+      93.825,
+      115.4
+     ],
+     [
+      106.275,
+      115.4
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {
+    "MPN": "SM08B-GHS-TB",
+    "Manufacturer": "JST"
+   }
+  },
+  {
+   "ref": "J5",
+   "lib": "Connector_JST",
+   "name": "JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
+   "value": "GPS",
+   "side": "B",
+   "x": 94.55,
+   "y": 86.05,
+   "rot": 0.0,
+   "path": "/2964f005-8990-5892-8c07-b60753752fdf",
+   "pads": {
+    "1": "/+5V",
+    "6": "/GND",
+    "3": "/RX1",
+    "4": "/SCL1",
+    "5": "/SDA1",
+    "2": "/TX1"
+   },
+   "expect": {
+    "1": [
+     [
+      91.425,
+      87.9
+     ]
+    ],
+    "2": [
+     [
+      92.675,
+      87.9
+     ]
+    ],
+    "3": [
+     [
+      93.925,
+      87.9
+     ]
+    ],
+    "4": [
+     [
+      95.175,
+      87.9
+     ]
+    ],
+    "5": [
+     [
+      96.425,
+      87.9
+     ]
+    ],
+    "6": [
+     [
+      97.675,
+      87.9
+     ]
+    ],
+    "MP": [
+     [
+      89.575,
+      84.7
+     ],
+     [
+      99.525,
+      84.7
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {
+    "MPN": "SM06B-GHS-TB",
+    "Manufacturer": "JST"
+   }
+  },
+  {
+   "ref": "J6",
+   "lib": "Connector_JST",
+   "name": "JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal",
+   "value": "TELEM1",
+   "side": "F",
+   "x": 114.05,
+   "y": 100.05,
+   "rot": 90.0,
+   "path": "/6c8986ab-6416-53be-b9e0-5699b31f515e",
+   "pads": {
+    "1": "/+5V",
+    "4": "/CTS2",
+    "6": "/GND",
+    "5": "/RTS2",
+    "3": "/RX2",
+    "2": "/TX2"
+   },
+   "expect": {
+    "1": [
+     [
+      112.2,
+      103.175
+     ]
+    ],
+    "2": [
+     [
+      112.2,
+      101.925
+     ]
+    ],
+    "3": [
+     [
+      112.2,
+      100.675
+     ]
+    ],
+    "4": [
+     [
+      112.2,
+      99.425
+     ]
+    ],
+    "5": [
+     [
+      112.2,
+      98.175
+     ]
+    ],
+    "6": [
+     [
+      112.2,
+      96.925
+     ]
+    ],
+    "MP": [
+     [
+      115.4,
+      105.025
+     ],
+     [
+      115.4,
+      95.075
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {
+    "MPN": "SM06B-GHS-TB",
+    "Manufacturer": "JST"
+   }
+  },
+  {
+   "ref": "J7",
+   "lib": "Connector_JST",
+   "name": "JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal",
+   "value": "RC",
+   "side": "B",
+   "x": 114.05,
+   "y": 100.05,
+   "rot": 270.0,
+   "path": "/7a860ec5-1b5b-51a2-8e54-232299140e42",
+   "pads": {
+    "1": "/+5V",
+    "4": "/GND",
+    "3": "/RX6",
+    "2": "/TX6"
+   },
+   "expect": {
+    "1": [
+     [
+      112.2,
+      98.175
+     ]
+    ],
+    "2": [
+     [
+      112.2,
+      99.425
+     ]
+    ],
+    "3": [
+     [
+      112.2,
+      100.675
+     ]
+    ],
+    "4": [
+     [
+      112.2,
+      101.925
+     ]
+    ],
+    "MP": [
+     [
+      115.4,
+      96.325
+     ],
+     [
+      115.4,
+      103.775
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {
+    "MPN": "SM04B-GHS-TB",
+    "Manufacturer": "JST"
+   }
+  },
+  {
+   "ref": "J8",
+   "lib": "Connector_JST",
+   "name": "JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal",
+   "value": "DEBUG",
+   "side": "B",
+   "x": 106.55,
+   "y": 86.05,
+   "rot": 0.0,
+   "path": "/a3c6e805-e95b-5d4b-b301-49d9f748b977",
+   "pads": {
+    "1": "/+3V3",
+    "6": "/GND",
+    "3": "/RX7",
+    "5": "/SWCLK",
+    "4": "/SWDIO",
+    "2": "/TX7"
+   },
+   "expect": {
+    "1": [
+     [
+      104.05,
+      88.05
+     ]
+    ],
+    "2": [
+     [
+      105.05,
+      88.05
+     ]
+    ],
+    "3": [
+     [
+      106.05,
+      88.05
+     ]
+    ],
+    "4": [
+     [
+      107.05,
+      88.05
+     ]
+    ],
+    "5": [
+     [
+      108.05,
+      88.05
+     ]
+    ],
+    "6": [
+     [
+      109.05,
+      88.05
+     ]
+    ],
+    "MP": [
+     [
+      102.75,
+      84.175
+     ],
+     [
+      110.35,
+      84.175
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {
+    "MPN": "SM06B-SRSS-TB",
+    "Manufacturer": "JST"
+   }
+  },
+  {
+   "ref": "H1",
+   "lib": "MountingHole",
+   "name": "MountingHole_3.2mm_M3",
+   "value": "M3",
+   "side": "F",
+   "x": 84.75,
+   "y": 84.75,
+   "rot": 0.0,
+   "path": "/90d18357-47da-550b-9194-3cf76069b052",
+   "pads": {},
+   "expect": {},
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "H2",
+   "lib": "MountingHole",
+   "name": "MountingHole_3.2mm_M3",
+   "value": "M3",
+   "side": "F",
+   "x": 115.25,
+   "y": 84.75,
+   "rot": 0.0,
+   "path": "/b41fb608-b880-5174-ad8d-b6271224e134",
+   "pads": {},
+   "expect": {},
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "H3",
+   "lib": "MountingHole",
+   "name": "MountingHole_3.2mm_M3",
+   "value": "M3",
+   "side": "F",
+   "x": 115.25,
+   "y": 115.25,
+   "rot": 0.0,
+   "path": "/a2dee075-e34d-56e2-8fdb-4fee354693b4",
+   "pads": {},
+   "expect": {},
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "H4",
+   "lib": "MountingHole",
+   "name": "MountingHole_3.2mm_M3",
+   "value": "M3",
+   "side": "F",
+   "x": 84.75,
+   "y": 115.25,
+   "rot": 0.0,
+   "path": "/2ba66b50-d536-5fa0-adbc-13855c1a9949",
+   "pads": {},
+   "expect": {},
+   "label_value": false,
+   "fields": {}
+  }
+ ],
+ "texts": [
+  {
+   "text": "KESTREL_FC it3",
+   "layer": "F.Fab",
+   "x": 100.0,
+   "y": 83.25,
+   "size": 0.9
+  }
+ ]
+}

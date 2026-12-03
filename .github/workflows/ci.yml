@@ -21,7 +21,7 @@ jobs:
       - name: Unit tests (hand-calculated references)
         run: pytest -m "not external"
       - name: Pipeline smoke run on the synthetic catalog
-        run: python scripts/run_pipeline.py --until m7 --fast --no-external --no-plots --catalog tests/data/catalog_min --quiet
+        run: python scripts/run_pipeline.py --until m9 --fast --no-external --no-plots --catalog tests/data/catalog_min --quiet
         env:
           KESTREL_OUTPUTS: ${{ runner.temp }}/kestrel_outputs
 

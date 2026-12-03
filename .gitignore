@@ -25,3 +25,5 @@ outputs/cad/*combined*.stl
 outputs/cad/stl/
 # web preview is rebuilt by scripts/export_preview.py
 outputs/preview/
+# KiCad: per-user UI state
+outputs/pcb/*/*.kicad_prl

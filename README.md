@@ -9,8 +9,9 @@ The plan is in [docs/PLAN.md](docs/PLAN.md); the data contract between modules i
 
 ## How it works
 
-Eight modules read and write one file, `outputs/design_state.json` (every value with its unit,
-source module and iteration). The chain repeats until the all-up mass changes by less than 1 %.
+Nine modules read and write one file, `outputs/design_state.json` (every value with its unit,
+source module and iteration). M1–M7 repeat until the all-up mass changes by less than 1 %; then M9
+sizes the electronics and M8 verifies the whole design.
 
 | Module | Computes | Main methods |
 |---|---|---|
@@ -21,6 +22,7 @@ source module and iteration). The chain repeats until the all-up mass changes by
 | `m5_gripper` | disc, inlet, gap, blower | radial-flow Bernoulli model (closed form), fan/system operating point, stability branch, vortex-gripper alternative |
 | `m6_dynamics` | controller, scenarios | 6-DOF with rotor lag, Dryden turbulence, payload contact; loop shaping, 9 mission scenarios |
 | `m7_cad` | FreeCAD macro, preview mesh | Jinja2 macro with a Params spreadsheet, STEP/STL export, CAD masses back to M1 |
+| `m9_electronics` | power/gripper board (PDB), PX4 flight controller | IPC-2221 conductors, shunt + INA240 sensing, LMR33630 buck (L, C_in, C_out), P-MOSFET gripper switch, fuse, LDO thermal, crystal and I2C sizing, footprint placement for the board outlines; KiCad 9 schematic + PCB through `scripts/build_pcb.py` |
 | `m8_verify` | requirements, report | R1–R12 matrix, cross-method checks, ±10 % sensitivity, Markdown/HTML/PDF report |
 
 ## Quick start
@@ -53,6 +55,14 @@ python scripts/export_preview.py
 
 ```bash
 python -m http.server -d outputs/preview 8000
+```
+
+Build the KiCad 9 projects of both boards (schematic, placed PCB with pours, ERC/DRC, PDF/SVG,
+3-D renders and a STEP model per board) in `outputs/pcb/`; needs KiCad 9 (`kicad-cli` and a Python
+with `pcbnew`). Copper routing is not generated yet: the DRC report lists the connections to route.
+
+```bash
+python scripts/build_pcb.py
 ```
 
 Build the solids where FreeCAD is installed:

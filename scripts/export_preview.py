@@ -84,7 +84,23 @@ def summary(st: DesignState) -> dict:
         "cfd": st.get("cfd_report") or {},
         "cad": {k: v for k, v in (st.get("cad_files") or {}).items()} if isinstance(st.get("cad_files"), dict) else {},
         "sensitivity_rows": (st.get("sensitivity") or {}).get("rows", []),
+        "electronics": electronics(st),
     })
+
+
+def electronics(st: DesignState) -> dict:
+    """M9 checks, board masses and the KiCad build status (outputs/pcb/build_report.json)."""
+    rep = paths.OUTPUTS / "pcb" / "build_report.json"
+    kicad = {}
+    if rep.exists():
+        for k, r in json.loads(rep.read_text()).items():
+            kicad[k] = {"board": r["board"], "side_mm": r["side_mm"], "nets": r["nets"], "parts": r.get("parts"),
+                        "erc": {x: r["erc"][x] for x in ("errors", "warnings", "by_type")},
+                        "drc": {x: r["drc"][x] for x in ("errors", "warnings", "unconnected", "by_type")}}
+    mass = {k: {x: v[x] for x in ("side", "n_parts", "total", "laminate", "copper", "parts")}
+            for k, v in (st.get("pcb_mass") or {}).items()}
+    return {"checks": st.get("electronics_checks") or [], "boards": mass,
+            "px4": st.get("px4_battery_params") or {}, "kicad": kicad}
 
 
 def mesh(src: Path) -> dict:

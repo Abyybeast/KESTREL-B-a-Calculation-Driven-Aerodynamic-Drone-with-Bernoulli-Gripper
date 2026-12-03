@@ -7,7 +7,7 @@ def run(state: DesignState, ctx: Context) -> dict   # returns a short summary di
 ```
 
 It reads the keys below from `state`, writes its own keys with `state.set(key, value, unit, source)`,
-and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only inside M7 output files).
+and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only inside M7 output files and the KiCad files of `scripts/build_pcb.py`).
 
 ## Frames and conventions
 
@@ -77,10 +77,15 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `freecad_ran`, `cad_notes`, `m_cad_structure` | –, list, kg | m7_cad | FreeCAD build status, geometry notes, mass of the CAD solids |
 | `m_cad` | kg | m7_cad | sum of CAD solids + bought parts |
 | `cad_files` | dict | m7_cad | paths of macro, STL, STEP |
+| `pcb_params` | dict, SI | m9_electronics | {power, fc, boards}: every value printed on the PDB / FC (dividers, shunt + INA240 gain, buck L/C, gate resistors, fuse, crystal caps, I2C pull-ups, trace widths, board sides, fab rules); also `outputs/pcb/pcb_params.json`, the input of `scripts/build_pcb.py` |
+| `pcb_mass` | kg | m9_electronics | per board {laminate, copper, parts, total, side, side_estimate, courtyard_area, n_parts, n_unplaced} |
+| `m_pcb` | kg | m9_electronics | PDB + FC; M1 still books the bought FC + power module from the catalog |
+| `electronics_checks` | list | m9_electronics | {name, value, limit, comparator, unit, pass, note}; all must pass for `design_closed` |
+| `px4_battery_params` | dict | m9_electronics | BAT1_* values for the PX4 parameter file (cells, voltage divider, A per V) |
 | `requirements_matrix` | list | m8_verify | R1–R12 rows {id, value, target, pass, margin, source} |
 | `cross_checks` | list | m8_verify | {check, a, b, value_a, value_b, error, tolerance, status} |
 | `sensitivity` | dict | m8_verify | {baseline, rows: [{parameter, level, output, value, change, requirement_met}]} |
-| `requirements_passed`, `design_closed`, `report_files` | –, bool, dict | m8_verify | |
+| `requirements_passed`, `design_closed`, `report_files` | –, bool, dict | m8_verify | `design_closed` also needs every `electronics_checks` row to pass |
 
 A standalone test value for every key lives in `kestrel/core/reference_state.py`, so each module can be
 tested without running the modules before it.
