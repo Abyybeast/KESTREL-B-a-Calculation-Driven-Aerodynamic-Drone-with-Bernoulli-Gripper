@@ -2,38 +2,11 @@
   (base_design "kestrel_pdb")
   (placement
     (resolution um 10)
-    (component "Connector_Wire:SolderWirePad_1x01_SMD_1.5x3mm"
-      (place J13 845500 -968000 front 90)
-      (place J14 845500 -1033000 front 90)
-      (place J21 1155500 -968000 front 90)
-      (place J22 1155500 -1033000 front 90)
-      (place J5 1113000 -1033000 front 90)
+    (component "Connector_JST:JST_GH_BM08B-GHS-TBT_1x08-1MP_P1.25mm_Vertical"
+      (place J24 1018000 -1028000 front 0)
     )
-    (component "Resistor_SMD:R_1206_3216Metric"
-      (place R9 1080500 -1140500 front 0)
-    )
-    (component "Connector_Wire:SolderWirePad_1x01_SMD_5x10mm"
-      (place J1 913000 -900500 front 0)
-      (place J2 913000 -900500 back 180)
-    )
-    (component "Connector_Wire:SolderWirePad_1x01_SMD_3x6mm"
-      (place J11 860500 -1000500 front 90)
-      (place J12 860500 -1000500 back 270)
-      (place J19 1140500 -1000500 front 90)
-      (place J20 1140500 -1000500 back 270)
-    )
-    (component "MountingHole:MountingHole_3.2mm_M3"
-      (place H1 847500 -847500 front 0)
-      (place H2 1152500 -847500 front 0)
-      (place H3 1152500 -1152500 front 0)
-      (place H4 847500 -1152500 front 0)
-    )
-    (component "Connector_Wire:SolderWirePad_1x01_SMD_1.5x3mm::1"
-      (place J10 1033000 -845500 front 0)
-      (place J17 968000 -1155500 front 0)
-      (place J18 1033000 -1155500 front 0)
-      (place J6 1093000 -973000 front 0)
-      (place J9 968000 -845500 front 0)
+    (component "Connector_JST:JST_GH_BM06B-GHS-TBT_1x06-1MP_P1.25mm_Vertical"
+      (place J23 1018000 -958000 front 0)
     )
     (component "Capacitor_SMD:C_1210_3225Metric"
       (place C2 908000 -1138000 front 0)
@@ -43,6 +16,51 @@
       (place C7 843000 -1070500 front 90)
       (place C8 955500 -1088000 front 90)
     )
+    (component "Connector_Wire:SolderWirePad_1x01_SMD_1.5x3mm"
+      (place J13 845500 -968000 front 90)
+      (place J14 845500 -1033000 front 90)
+      (place J21 1155500 -968000 front 90)
+      (place J22 1155500 -1033000 front 90)
+      (place J5 1113000 -1033000 front 90)
+    )
+    (component "Inductor_SMD:L_Coilcraft_XAL5050-XXX"
+      (place L1 1128000 -920500 front 0)
+    )
+    (component "Connector_Wire:SolderWirePad_1x01_SMD_5x10mm"
+      (place J1 913000 -900500 front 0)
+      (place J2 913000 -900500 back 180)
+    )
+    (component "MountingHole:MountingHole_3.2mm_M3"
+      (place H1 847500 -847500 front 0)
+      (place H2 1152500 -847500 front 0)
+      (place H3 1152500 -1152500 front 0)
+      (place H4 847500 -1152500 front 0)
+    )
+    (component "Connector_Wire:SolderWirePad_1x01_SMD_3x6mm"
+      (place J11 860500 -1000500 front 90)
+      (place J12 860500 -1000500 back 270)
+      (place J19 1140500 -1000500 front 90)
+      (place J20 1140500 -1000500 back 270)
+    )
+    (component "Connector_Wire:SolderWirePad_1x01_SMD_1.5x3mm::1"
+      (place J10 1033000 -845500 front 0)
+      (place J17 968000 -1155500 front 0)
+      (place J18 1033000 -1155500 front 0)
+      (place J6 1093000 -973000 front 0)
+      (place J9 968000 -845500 front 0)
+    )
+    (component "Diode_SMD:D_SMA"
+      (place D1 1058000 -903000 front 0)
+    )
+    (component "Fuse:Fuse_1206_3216Metric"
+      (place F1 1013000 -1075500 front 0)
+    )
+    (component "Capacitor_SMD:C_0603_1608Metric"
+      (place C5 978000 -1080500 front 90)
+    )
+    (component "Resistor_SMD:R_1206_3216Metric"
+      (place R9 1080500 -1140500 front 0)
+    )
     (component "Connector_Wire:SolderWirePad_1x01_SMD_3x6mm::1"
       (place J15 1000500 -1140500 front 0)
       (place J16 1000500 -1140500 back 180)
@@ -51,36 +69,21 @@
       (place J7 1000500 -860500 front 0)
       (place J8 1000500 -860500 back 180)
     )
-    (component "Connector_JST:JST_GH_BM08B-GHS-TBT_1x08-1MP_P1.25mm_Vertical"
-      (place J24 1018000 -1028000 front 0)
-    )
     (component "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias"
       (place U2 913000 -1080500 front 90)
     )
-    (component "Connector_JST:JST_GH_BM06B-GHS-TBT_1x06-1MP_P1.25mm_Vertical"
-      (place J23 1018000 -958000 front 0)
-    )
-    (component "Capacitor_SMD:C_0603_1608Metric"
+    (component "Capacitor_SMD:C_0603_1608Metric::1"
       (place C3 865500 -1105500 front 0)
       (place C4 885500 -1030500 front 0)
-    )
-    (component "Inductor_SMD:L_Coilcraft_XAL5050-XXX"
-      (place L1 1128000 -920500 front 0)
-    )
-    (component "Diode_SMD:D_SMA"
-      (place D1 1058000 -903000 front 0)
     )
     (component "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
       (place Q1 1078000 -1098000 front 0)
     )
     (component "Resistor_SMD:R_2512_6332Metric"
-      (place R1 923000 -995500 front 90)
+      (place R1 923000 -995500 front 270)
     )
-    (component "Fuse:Fuse_1206_3216Metric"
-      (place F1 1013000 -1075500 front 0)
-    )
-    (component "Capacitor_SMD:C_0603_1608Metric::1"
-      (place C5 978000 -1080500 front 90)
+    (component "Package_SO:TSSOP-8_4.4x3mm_P0.65mm"
+      (place U3 1080500 -1073000 back 180)
     )
     (component "Resistor_SMD:R_0603_1608Metric"
       (place R10 1053000 -1145500 back 180)
@@ -91,23 +94,20 @@
       (place R6 910500 -1130500 back 180)
       (place R7 910500 -1150500 back 180)
     )
-    (component "Capacitor_SMD:C_0603_1608Metric::2"
-      (place C1 958000 -868000 back 180)
-      (place C9 1108000 -1043000 back 180)
-    )
     (component "LED_SMD:LED_0603_1608Metric"
       (place D2 945500 -1135500 back 180)
-    )
-    (component "Package_TO_SOT_SMD:SOT-23"
-      (place Q2 1053000 -1118000 back 180)
-    )
-    (component "Package_SO:TSSOP-8_4.4x3mm_P0.65mm"
-      (place U3 1080500 -1073000 back 180)
     )
     (component "Resistor_SMD:R_0603_1608Metric::1"
       (place R2 990500 -913000 back 270)
       (place R4 953000 -1053000 back 270)
       (place R8 953000 -1108000 back 270)
+    )
+    (component "Capacitor_SMD:C_0603_1608Metric::2"
+      (place C1 958000 -868000 back 180)
+      (place C9 1108000 -1043000 back 180)
+    )
+    (component "Package_TO_SOT_SMD:SOT-23"
+      (place Q2 1053000 -1118000 back 180)
     )
     (component "Package_SO:TSSOP-8_4.4x3mm_P0.65mm::1"
       (place U1 960500 -918000 back 270)
@@ -153,6 +153,54 @@
     (network_out 
       (net "/+5V"
         (wire
+          (path F.Cu 2232
+            1037663 -1004142
+            1082679 -959126
+            1082679 -958061
+            1087533 -953207
+            1111843 -953207
+            1144550 -920500
+          )
+        )
+        (wire
+          (path F.Cu 2232
+            999250 -977500
+            999250 -979126
+            1024266 -1004142
+            1037663 -1004142
+          )
+        )
+        (wire
+          (path F.Cu 2232
+            1037663 -1004142
+            1084100 -1050579
+            1093909 -1050579
+          )
+        )
+        (wire
+          (path B.Cu 2232
+            960222 -983313
+            960439 -983313
+            971676 -972076
+          )
+        )
+        (wire
+          (path B.Cu 2232
+            953000 -1061250
+            960222 -1054028
+            960222 -983313
+          )
+        )
+        (wire
+          (path B.Cu 2232
+            960222 -983313
+            950162 -983313
+            945590 -978741
+            945590 -894535
+            950750 -889375
+          )
+        )
+        (wire
           (path B.Cu 2232
             953000 -1061250
             887820 -1061250
@@ -161,45 +209,10 @@
           )
         )
         (wire
-          (path F.Cu 2232
-            1144550 -920500
-            1114776 -890726
-            1021191 -890726
-            998799 -913118
-            947977 -913118
-          )
-        )
-        (wire
-          (path B.Cu 2232
-            960639 -1061250
-            960639 -973668
-            962231 -972076
-          )
-        )
-        (wire
           (path B.Cu 2232
             960639 -1116250
-            960639 -1061250
-          )
-        )
-        (wire
-          (path B.Cu 2232
-            960639 -1061250
+            960639 -1068889
             953000 -1061250
-          )
-        )
-        (wire
-          (path B.Cu 2232
-            962231 -972076
-            971068 -972076
-          )
-        )
-        (wire
-          (path B.Cu 2232
-            947977 -913118
-            945289 -915806
-            945289 -955134
-            962231 -972076
           )
         )
         (wire
@@ -213,16 +226,6 @@
           (path B.Cu 2232
             960639 -1116250
             953000 -1116250
-          )
-        )
-        (wire
-          (path F.Cu 2232
-            1093909 -1050579
-            1080830 -1050579
-            1020751 -990500
-            1010624 -990500
-            999250 -979126
-            999250 -977500
           )
         )
         (wire
@@ -270,15 +273,6 @@
         )
         (wire
           (path B.Cu 2232
-            947977 -913118
-            950750 -910345
-            950750 -889375
-          )
-        )
-        (via "Via[0-1]_800:400_um" 947977 -913118
-        )
-        (wire
-          (path B.Cu 2232
             950250 -868000
             950750 -868500
             950750 -889375
@@ -288,12 +282,12 @@
         )
         (wire
           (path F.Cu 2232
-            971068 -972076
+            971676 -972076
             981326 -972076
             986750 -977500
           )
         )
-        (via "Via[0-1]_800:400_um" 971068 -972076
+        (via "Via[0-1]_800:400_um" 971676 -972076
         )
         (wire
           (path F.Cu 2232
@@ -396,8 +390,9 @@
         (wire
           (path F.Cu 2232
             893250 -1030500
-            893250 -1027689
-            954381 -966558
+            899367 -1024383
+            899367 -1017774
+            954381 -962760
             954381 -936691
             970572 -920500
             1111450 -920500
@@ -426,12 +421,15 @@
         )
         (wire
           (path F.Cu 1270
-            919350 -1043828
-            922604 -1040574
-            940013 -1040574
-            969680 -1070241
-            969680 -1079930
             978000 -1088250
+            953324 -1088250
+            943849 -1078775
+            943849 -1062513
+            946818 -1059544
+            946818 -1048846
+            939002 -1041030
+            922148 -1041030
+            919350 -1043828
           )
         )
       )
@@ -729,20 +727,20 @@
       (net "/M3"
         (wire
           (path B.Cu 1270
-            940156 -1001281
-            909740 -970865
+            939682 -1000806
+            909741 -970865
             892846 -970865
           )
         )
-        (via "Via[0-1]_600:300_um" 940156 -1001281
+        (via "Via[0-1]_600:300_um" 939682 -1000806
         )
         (wire
           (path F.Cu 1270
             999250 -1047500
-            999250 -1037005
-            960169 -997924
-            943513 -997924
-            940156 -1001281
+            999250 -1037127
+            959928 -997805
+            942683 -997805
+            939682 -1000806
           )
         )
         (wire

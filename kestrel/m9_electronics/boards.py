@@ -292,7 +292,11 @@ MCU_MAP = {
     "PA13": ("SWDIO", "DEBUG_JTMS-SWDIO"), "PA14": ("SWCLK", "DEBUG_JTCK-SWCLK"),
     "PA11": ("USB_DM", "USB_OTG_FS_DM"), "PA12": ("USB_DP", "USB_OTG_FS_DP"), "PA9": ("VBUS_SENSE", "USB_OTG_FS_VBUS"),
     "PA5": ("IMU_SCK", "SPI1_SCK"), "PA6": ("IMU_MISO", "SPI1_MISO"), "PD7": ("IMU_MOSI", "SPI1_MOSI"),
-    "PE2": ("IMU_CS_ACC", ""), "PE3": ("IMU_CS_GYRO", ""), "PE4": ("IMU_INT_ACC", ""), "PE5": ("IMU_INT_GYRO", ""),
+    # chip selects are plain GPIO, so each goes to a free pin on the MCU edge its BMI088 pad faces:
+    # CS_ACC (pad 14, top row) on PE2, left edge near the top; CS_GYRO (pad 5, bottom row, which only
+    # escapes south between its 0.5 mm pitch GND neighbours) on PB2, pin 36 of the bottom edge right
+    # below it (on PE3 it had to cross the whole MCU centre and was the one net Freerouting left open)
+    "PE2": ("IMU_CS_ACC", ""), "PB2": ("IMU_CS_GYRO", ""), "PE4": ("IMU_INT_ACC", ""), "PE5": ("IMU_INT_GYRO", ""),
     "PB10": ("SCL2", "I2C2_SCL"), "PB11": ("SDA2", "I2C2_SDA"),
     "PB6": ("TX1", "USART1_TX"), "PB7": ("RX1", "USART1_RX"), "PB8": ("SCL1", "I2C1_SCL"), "PB9": ("SDA1", "I2C1_SDA"),
     "PD5": ("TX2", "USART2_TX"), "PD6": ("RX2", "USART2_RX"), "PD3": ("CTS2", "USART2_CTS"), "PD4": ("RTS2", "USART2_RTS"),

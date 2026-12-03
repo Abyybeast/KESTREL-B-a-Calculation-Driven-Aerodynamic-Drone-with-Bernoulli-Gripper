@@ -43,6 +43,21 @@ def test_ipc2221_width_hand_calc():
     assert eq.ipc2221_current(w, 2 * OZ, 20.0, 0.048) == pytest.approx(10.0, rel=1e-9)
 
 
+def test_via_current_hand_calc():
+    # IPC-2221 on the plated barrel of a via (IPC-2152 rates a via like a conductor of the same
+    # cross-section): drill d = 0.3 mm, plating t = 20 um (IPC-6012 Class 2 minimum average)
+    # A = pi t (d - t) = pi x 20e-6 x 280e-6 = 1.759292e-8 m^2 = 1.759292e-8 / (25.4e-6)^2 = 27.2691 mil^2
+    assert eq.PLATING_IPC6012_CLASS2 == pytest.approx(20e-6)
+    assert eq.via_barrel_area(0.3e-3, 20e-6) == pytest.approx(1.759292e-8, rel=1e-6)
+    # inner-layer k = 0.024, dT = 20 K: 20^0.44 = 3.736400; 27.2691^0.725 = exp(0.725 x ln 27.2691)
+    # = exp(0.725 x 3.305755) = exp(2.396672) = 10.98656  ->  I = 0.024 x 3.736400 x 10.98656 = 0.98520 A
+    assert eq.via_current(0.3e-3, 20e-6, 20.0, 0.024) == pytest.approx(0.98520, rel=1e-4)
+    # vias per pad: ceil(I / I_via), at least one
+    assert eq.via_count(1.8, 0.98520) == 2          # 1.8 / 0.98520 = 1.827
+    assert eq.via_count(2 * 0.98520, 0.98520) == 2  # exactly two vias' worth: two, not three
+    assert eq.via_count(0.0, 0.98520) == 1          # sense and signal pads: one via
+
+
 # ------------------------------------------------------------------ sensing
 def test_shunt_select_hand_calc():
     shunts = [(0.0005, 3.0, "a"), (0.001, 3.0, "b"), (0.002, 3.0, "c")]
@@ -220,6 +235,44 @@ def test_board_pin_maps_and_placement(params):
             if it.fixed_xy is None:
                 x0, y0, x1, y1 = placement.rect_at(it.courtyard, it.rot, it.side)
                 assert -lim <= it.x + x0 and it.x + x1 <= lim and -lim <= it.y + y0 and it.y + y1 <= lim, it.ref
+
+
+@needs_kicad
+def test_pdb_pour_links_and_shunt_orientation(params):
+    """The battery class is carried by pours (track wider than every pad); each of its SMD pads on a layer
+    without its net's pour gets vias to that pour, ceil(I_pad / I_via) of them; the shunt faces BAT+."""
+    from kestrel.m9_electronics import boards as bd
+    from kestrel.m9_electronics import kicad_build as kb
+
+    st, _ = params
+    p = json.loads(json.dumps(st["pcb_params"], default=float))
+    cond, bec = p["power"]["conductors"], p["power"]["bec"]
+    assert cond["I_via"] == pytest.approx(eq.via_current(cond["via_drill"], cond["via_plating"], cond["dT"],
+                                                         cond["k_int"]))
+    nl = lambda b: {(c.ref, pin): "/" + net for c in b.comps for pin, net in c.pins.items() if net}  # noqa: E731
+    assert kb.pour_only_nets(bd.fc(p), nl(bd.fc(p))) == set()
+    b = bd.pdb(p)
+    netlist = nl(b)
+    assert kb.pour_only_nets(b, netlist) == {"/GND", "/VBAT", "/VBAT_IN"}
+    side = p["boards"]["pdb_side"] * 1e3
+    res = placement.place(b, side, side, p["boards"]["edge_margin"] * 1e3, p["boards"]["courtyard_gap"] * 1e3)
+    items = {it.ref: it for it in res.items}
+    shunt = next(c for c in b.comps if c.orient)
+    own, ref, num = shunt.orient
+    other = next(n for n in items[shunt.ref].pads if n != own)
+    tgt = items[ref].pad_world(num)
+    d = lambda n: math.dist(items[shunt.ref].pad_world(n), tgt)  # noqa: E731
+    assert d(own) < d(other)
+    zs, _ = kb.zones(b, res, netlist)
+    links, notes = kb.pour_links(b, res, netlist, zs, p)
+    assert links and notes == []
+    for lk in links:
+        assert lk["net"] in {"/GND", "/VBAT", "/VBAT_IN"} and lk["to"] != lk["layer"]
+        assert lk["vias"] == max(1, math.ceil(lk["current"] / cond["I_via"] - 1e-9))
+        assert lk["stub_w"] >= p["boards"]["fab"]["track"] * 1e3 - 1e-9
+    buck = next(c for c in b.comps if c.pad_current.get("1") == bec["i_design"])
+    lk = next(lk for lk in links if (lk["ref"], lk["pad"]) == (buck.ref, "1"))
+    assert lk["current"] == pytest.approx(bec["i_design"], abs=1e-4)
 
 
 @pytest.mark.external

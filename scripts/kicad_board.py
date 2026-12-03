@@ -3,7 +3,8 @@
 
 Runs in KiCad's own Python (needs ``pcbnew``); reads only the spec, so it has no project imports.
     /usr/bin/python3 scripts/kicad_board.py outputs/pcb/pdb/kestrel_pdb.layout.json outputs/pcb/pdb/kestrel_pdb.kicad_pcb
-Prints one JSON line: footprints placed, worst pad-position error against the spec, zones filled.
+Prints one JSON line: footprints placed, worst pad-position error against the spec, zones filled,
+layer-change vias of the pour-only nets placed (spec "pour_links", see kicad_route.add_pour_links).
 """
 
 import json
@@ -12,6 +13,8 @@ import os
 import sys
 
 import pcbnew
+
+import kicad_route  # same folder (scripts/): via-site checks against the board's own rules
 
 FP_DIR = os.environ.get("KICAD9_FOOTPRINT_DIR", "/usr/share/kicad/footprints")
 mm = pcbnew.FromMM
@@ -133,10 +136,19 @@ def main(spec_path, pcb_path):
     filler = pcbnew.ZONE_FILLER(board)
     filler.Fill(board.Zones())
     board.BuildConnectivity()
+    # pour-only nets (never routed): vias from each pad that sits on a layer without its net's pour to
+    # that pour on another layer, then the pours again around them
+    links = {"placed": 0, "missing": []}
+    if spec.get("pour_links"):
+        lv = spec["link_via"]
+        links = kicad_route.add_pour_links(board, spec["pour_links"], lv["d"], lv["drill"], lv["reach"], lv["step"])
+        kicad_route.refill(board, pcb_path)
     pcbnew.SaveBoard(pcb_path, board)
     unrouted = board.GetConnectivity().GetUnconnectedCount(False)
     print(json.dumps({"footprints": len(spec["footprints"]), "pad_position_error_mm": round(worst, 4),
                       "zones": len(spec["zones"]), "unrouted_connections": unrouted,
+                      "pour_links": {"pads": len(spec.get("pour_links", [])), "vias": links["placed"],
+                                     "missing": links["missing"]},
                       "copper_layers": board.GetCopperLayerCount()}))
 
 

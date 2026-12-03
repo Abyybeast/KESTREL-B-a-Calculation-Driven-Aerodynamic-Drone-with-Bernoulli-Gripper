@@ -105,10 +105,12 @@ def hms(seconds: int) -> str:
 
 
 def freerouting_cmd(java: str, jar: Path, dsn: Path, ses: Path, rule_files=(), passes: int = 100,
-                    threads: int = 1, ignore_classes=(), job_timeout_s: int | None = None) -> list[str]:
+                    threads: int = 1, ignore_classes=(), job_timeout_s: int | None = None,
+                    optimize: bool = True) -> list[str]:
     """Headless Freerouting call. ``rule_files`` (.kicad_pro / .kicad_dru) follow the DSN in -de,
     Freerouting tells them apart by extension. One optimiser thread by default: the 2.x
-    multi-threaded optimiser can leave clearance violations, and one thread repeats run to run."""
+    multi-threaded optimiser can leave clearance violations, and one thread repeats run to run.
+    ``optimize=False`` skips the optimiser (a repair job that only adds the missing connections)."""
     cmd = [java, "-jar", str(jar), "-de", str(dsn), *map(str, rule_files), "-do", str(ses),
            "-mp", str(passes), "-mt", str(threads), "--gui.enabled=false",
            "--usage_and_diagnostic_data.disable_analytics=true"]
@@ -116,6 +118,8 @@ def freerouting_cmd(java: str, jar: Path, dsn: Path, ses: Path, rule_files=(), p
         cmd.append("--router.autorouter.ignore_net_classes=" + ",".join(sorted(ignore_classes)))
     if job_timeout_s:
         cmd.append(f"--router.job_timeout={hms(job_timeout_s)}")
+    if not optimize:
+        cmd.append("--router.optimizer.enabled=false")
     return cmd
 
 

@@ -254,7 +254,9 @@ class JointRule:
     sigma_node: float = 0.0     # printed node allowable (across-layer) [Pa]
     rho_node: float = 0.0       # node material density [kg/m^3]
     wall_min: float = 0.0       # minimum printed socket wall / gusset cheek [m]
-    embed_min: float = 3.0      # minimum embedment / overlap, in member depths
+    embed_min: float = 3.0      # socket: minimum embedment, in rod diameters
+    overlap_min: float = 0.0    # gusset: minimum bonded overlap [m] (the lap-shear coupon overlap at which
+                                # the adhesive's tau_adh is measured)
 
 
 def socket_size(d: float, N: float, rule: JointRule, sf: float) -> tuple[float, float]:
@@ -270,19 +272,49 @@ def socket_size(d: float, N: float, rule: JointRule, sf: float) -> tuple[float, 
 
 
 def gusset_overlap(w: float, N: float, rule: JointRule, sf: float) -> float:
-    """Overlap length of a strip of width w bonded on both faces: sf |N| <= tau_adh 2 l_ov w."""
-    return max(rule.embed_min * w, sf * abs(N) / (2.0 * rule.tau_adh * w))
+    """Overlap length of a strip of width w bonded on both faces: sf |N| <= tau_adh 2 l_ov w, and at least
+    the coupon overlap the adhesive strength tau_adh was measured on (rule.overlap_min)."""
+    return max(rule.overlap_min, sf * abs(N) / (2.0 * rule.tau_adh * w))
 
 
-def pair_setback(R_a: float, R_b: float, cos_ab: float) -> float:
-    """Distance from the node centre beyond which two members of outer radii R_a, R_b, whose axes leave the
-    node at an angle theta (cos_ab = cos theta), stay clear of each other: a point of member a at distance s
-    lies at s sin(theta) from the axis of b, so s >= (R_a + R_b) / sin(theta) keeps a outside the cylinder of
-    b.  Members at 90 deg or more only meet inside the core (0 here)."""
+def socket_plug(R: float, R_c: float, s_end: float) -> float:
+    """Volume of the solid plug (radius R) that joins a socket sleeve to the core sphere (radius R_c >= R),
+    counted outside the sphere only.  The plug runs along the member from s0 = sqrt(R_c^2 - R^2), where the
+    sphere is R wide, to the rod end s_end; the sphere is sqrt(R_c^2 - s^2) wide at s, so
+
+        V = pi [(R^2 - R_c^2)(b - s0) + (b^3 - s0^3) / 3] + pi R^2 max(s_end - R_c, 0),   b = min(s_end, R_c).
+
+    Without the plug the sleeve (bore r, outer R) would touch the core only along a circle."""
+    s0 = math.sqrt(max(R_c * R_c - R * R, 0.0))
+    b = min(s_end, R_c)
+    if b <= s0:
+        return 0.0
+    return math.pi * ((R * R - R_c * R_c) * (b - s0) + (b**3 - s0**3) / 3.0) + math.pi * R * R * max(s_end - R_c, 0.0)
+
+
+def pair_setback(h_a: float, h_b: float, cos_ab: float) -> float:
+    """Distance from the node centre beyond which two members stay clear of each other.  Their axes leave the
+    node at an angle theta (cos_ab = cos theta); h_a, h_b are their half-widths in the plane of the two axes
+    (a rod: its radius).  Projected on that plane, a point of member a at distance s lies s sin(theta) from
+    the axis of b, so s >= (h_a + h_b) / sin(theta) keeps the projections apart, and with them the members.
+    Members at 90 deg or more only meet inside the core (0 here)."""
     if cos_ab <= 0.0:
         return 0.0
     sin_ab = math.sqrt(max(1.0 - cos_ab * cos_ab, 0.0))
-    return math.inf if sin_ab < 1e-9 else (R_a + R_b) / sin_ab
+    return math.inf if sin_ab < 1e-9 else (h_a + h_b) / sin_ab
+
+
+def half_width(sec: Section, u: np.ndarray, v: np.ndarray, pad: float) -> float:
+    """Half-extent along v (unit, normal to the member axis u) of the section grown by pad on every face.
+    Rods are round; strips and airfoils (as their bounding rectangle) are turned with their deep side along
+    the deep direction of M3/M7 (the vertical projected normal to the member)."""
+    if sec.kind == "rod":
+        return sec.deep / 2.0 + pad
+    from kestrel.m3_aero.truss_aero import deep_direction   # lazy: M3 is imported after this module
+
+    d = deep_direction(u)
+    e = np.cross(u, d)
+    return (sec.deep / 2.0 + pad) * abs(float(d @ v)) + (sec.thin / 2.0 + pad) * abs(float(e @ v))
 
 
 def node_members(truss: Truss) -> dict[int, list[tuple[int, np.ndarray]]]:
@@ -296,14 +328,66 @@ def node_members(truss: Truss) -> dict[int, list[tuple[int, np.ndarray]]]:
     return out
 
 
-def setbacks(rays: list[tuple[int, np.ndarray]], R: dict[int, float]) -> dict[int, float]:
-    """Setback of each member end at one node: the largest pair_setback with any other member there."""
+def node_pairs(truss: Truss) -> dict[int, tuple[list, list]]:
+    """Per node: its rays (node_members) and, for every pair of members leaving it,
+    (i, j, cos theta, sin theta, |d_i.v_i|, |e_i.v_i|, |d_j.v_j|, |e_j.v_j|): the direction cosines of each
+    section's deep (d) and thin (e) sides with the in-plane normal v of its axis.  Geometry only, so it is
+    worked out once per truss (the sizing loop calls joint_mass at every step)."""
+    cache = getattr(truss, "_pair_cache", None)
+    if cache is not None:
+        return cache
+    from kestrel.m3_aero.truss_aero import deep_direction   # lazy: M3 is imported after this module
+
+    cache = {}
+    for node, rays in node_members(truss).items():
+        pairs = []
+        for k, (i, ui) in enumerate(rays):
+            for j, uj in rays[k + 1:]:
+                c = float(ui @ uj)
+                n = np.cross(ui, uj)
+                sn = float(np.linalg.norm(n))
+                if sn < 1e-12:
+                    pairs.append((i, j, c, 0.0, 1.0, 0.0, 1.0, 0.0))
+                    continue
+                n /= sn
+                f = []
+                for u in (ui, uj):
+                    v = np.cross(n, u)
+                    d = deep_direction(u)
+                    f += [abs(float(d @ v)), abs(float(np.cross(u, d) @ v))]
+                pairs.append((i, j, c, sn, *f))
+        cache[node] = (rays, pairs)
+    truss._pair_cache = cache
+    return cache
+
+
+def _h(sec: Section, kd: float, ke: float, pad: float) -> float:
+    """half_width from cached direction cosines."""
+    if sec.kind == "rod":
+        return sec.deep / 2.0 + pad
+    return (sec.deep / 2.0 + pad) * kd + (sec.thin / 2.0 + pad) * ke
+
+
+def setbacks(rays: list[tuple[int, np.ndarray]], pairs: list, secs: list[Section],
+             pad: dict[int, float], obtuse: bool = False) -> dict[int, float]:
+    """Setback of each member end at one node: the largest pair_setback with any other member there, with
+    the half-widths taken in the plane of each pair (pad: socket wall or gusset cheek of each member).
+
+    obtuse (gussets, which have no core sphere): members theta >= 90 deg apart also meet near the node.  In
+    the plane of the pair, member j (half-width h_j, from its own setback s_j >= 0 on) reaches at most
+    s_j cos theta + h_j sin theta <= h_j sin theta along member i, so s_i >= h_j sin theta keeps i clear of j
+    (and s_j >= h_i sin theta keeps j clear of i): h at 90 deg, nothing for members in line."""
     out = {i: 0.0 for i, _ in rays}
-    for k, (i, ui) in enumerate(rays):
-        for j, uj in rays[k + 1:]:
-            s = pair_setback(R[i], R[j], float(ui @ uj))
-            out[i] = max(out[i], s)
-            out[j] = max(out[j], s)
+    for i, j, c, sn, kdi, kei, kdj, kej in pairs:
+        hi, hj = _h(secs[i], kdi, kei, pad[i]), _h(secs[j], kdj, kej, pad[j])
+        if c <= 0.0:
+            if obtuse:
+                out[i] = max(out[i], hj * sn)
+                out[j] = max(out[j], hi * sn)
+            continue
+        s = math.inf if sn < 1e-9 else (hi + hj) / sn
+        out[i] = max(out[i], s)
+        out[j] = max(out[j], s)
     return out
 
 
@@ -313,45 +397,66 @@ def joint_mass(truss: Truss, secs: list[Section], N_abs: np.ndarray, rule: Joint
 
     socket: core sphere of radius R_c = max(d/2 + w) over the rods at the node; each rod ends where it is clear
             of every other rod's socket and of the core, s_end = max(sqrt(R_c^2 - (d/2)^2), setback); a solid
-            plug of the socket's outer radius fills the node from the core to the rod end, and the sleeve runs
-            l_e past it.  The sleeve starts outside the core, so core + sleeves is the union; plugs of members
-            at an acute angle overlap each other next to the core (counted twice, conservative).
-    gusset: two cheeks per strip, from the node to the strip end (setback, strips as cylinders of radius
-            deep/2 + t_cheek) and l_ov past it.
+            plug of the socket's outer radius joins the core to the rod end (socket_plug, outside the sphere),
+            and the sleeve runs l_e past it.  Plugs of members at an acute angle overlap each other next to the
+            core (counted twice, conservative).
+    gusset: two cheeks per strip, from the node to the strip end (setback, also from members 90 deg or more
+            apart: no core) and l_ov past it.
+    Both:   the member itself runs between its two ends only: info["trim"][i] = (end at the first node, end at
+            the second node) from the node centres (s_end or setback), so the member mass is
+            rho A (L - trim_0 - trim_1).  Where the sleeves or cheeks of the two ends would overlap
+            (trim_0 + l_0 + trim_1 + l_1 > L) they meet: each length is cut in proportion so that together
+            they span the member once, l_k (L - trim_0 - trim_1) / (l_0 + l_1), and nothing is counted twice.
+            joint_detail keeps the built length (l_e / l_ov) and the required one (l_e_req / l_ov_req).
     """
+    nM = len(truss.members)
     m = np.zeros(len(truss.nodes))
-    info: dict = {"kind": rule.kind}
+    info: dict = {"kind": rule.kind, "trim": np.zeros((nM, 2)), "detail": []}
     if rule.kind == "integral":
         return m, info
-    detail = []
-    for node, rays in node_members(truss).items():
+    L = truss.lengths()
+    ends: list[dict] = []
+    for node, (rays, pairs) in node_pairs(truss).items():
         if rule.kind == "socket":
             size = {i: socket_size(secs[i].deep, N_abs[i], rule, sf) for i, _ in rays}
             R = {i: secs[i].deep / 2 + size[i][1] for i, _ in rays}
             R_c = max(R.values())
-            sb = setbacks(rays, R)
-            vol = 4.0 / 3.0 * math.pi * R_c**3
+            sb = setbacks(rays, pairs, secs, {i: size[i][1] for i, _ in rays})
+            m[node] += rule.rho_node * 4.0 / 3.0 * math.pi * R_c**3
             for i, _ in rays:
                 r = secs[i].deep / 2
-                l_e, w = size[i]
-                s_core = math.sqrt(max(R_c * R_c - r * r, 0.0))
-                s_end = max(s_core, sb[i])
-                s0 = math.sqrt(max(R_c * R_c - R[i] ** 2, 0.0))       # plug leaves the core sphere
-                plug = math.pi * R[i] ** 2 * (s_end - s0) if s_end > s_core else 0.0
-                vol += plug + math.pi * (R[i] ** 2 - r * r) * l_e
-                detail.append({"node": node, "member": i, "l_e": l_e, "wall": w, "R_core": R_c,
-                               "s_end": s_end, "setback": sb[i]})
-            m[node] = rule.rho_node * vol
+                s_end = max(math.sqrt(max(R_c * R_c - r * r, 0.0)), sb[i])
+                ends.append({"node": node, "member": i, "end": 0 if truss.members[i, 0] == node else 1,
+                             "trim": s_end, "l_req": size[i][0], "wall": size[i][1], "R": R[i], "r": r,
+                             "R_core": R_c, "setback": sb[i]})
         elif rule.kind == "gusset":
-            R = {i: secs[i].deep / 2 + t_cheek for i, _ in rays}
-            sb = setbacks(rays, R)
-            vol = 0.0
+            sb = setbacks(rays, pairs, secs, {i: t_cheek for i, _ in rays}, obtuse=True)
             for i, _ in rays:
-                w = secs[i].deep
-                l_ov = gusset_overlap(w, N_abs[i], rule, sf)
-                vol += 2.0 * t_cheek * (sb[i] + l_ov) * (w + 2.0 * t_cheek)
-                detail.append({"node": node, "member": i, "l_ov": l_ov, "setback": sb[i]})
-            m[node] = rule.rho_node * vol
+                ends.append({"node": node, "member": i, "end": 0 if truss.members[i, 0] == node else 1,
+                             "trim": sb[i], "l_req": gusset_overlap(secs[i].deep, N_abs[i], rule, sf),
+                             "w": secs[i].deep, "setback": sb[i]})
+    by_member: dict[int, list[dict]] = {}
+    for e in ends:
+        info["trim"][e["member"], e["end"]] = e["trim"]
+        by_member.setdefault(e["member"], []).append(e)
+    for i, es in by_member.items():
+        free = L[i] - sum(e["trim"] for e in es)
+        l_sum = sum(e["l_req"] for e in es)
+        k = 1.0 if l_sum <= free else max(free, 0.0) / l_sum
+        for e in es:
+            e["l"] = e["l_req"] * k
+    detail = []
+    for e in ends:
+        n, i = e["node"], e["member"]
+        if rule.kind == "socket":
+            vol = socket_plug(e["R"], e["R_core"], e["trim"]) + math.pi * (e["R"] ** 2 - e["r"] ** 2) * e["l"]
+            detail.append({"node": n, "member": i, "end": e["end"], "l_e": e["l"], "l_e_req": e["l_req"],
+                           "wall": e["wall"], "R_core": e["R_core"], "s_end": e["trim"], "setback": e["setback"]})
+        else:
+            vol = 2.0 * t_cheek * (e["trim"] + e["l"]) * (e["w"] + 2.0 * t_cheek)
+            detail.append({"node": n, "member": i, "end": e["end"], "l_ov": e["l"], "l_ov_req": e["l_req"],
+                           "setback": e["setback"]})
+        m[n] += rule.rho_node * vol
     info["detail"] = detail
     return m, info
 
@@ -478,8 +583,8 @@ def size(truss: Truss, opt: Option, cases: list[LoadCase], defl_case: str, tip_n
         A = np.array([s.A for s in secs])
         EA = mat.E * A
         delta = float(np.sum(N_defl * n_unit * L / EA))
-        m_mem = mat.rho * A * L
-        m_node, _ = joint_mass(truss, secs, N_j, opt.joint, sf, opt.t_cheek)
+        m_node, jinfo = joint_mass(truss, secs, N_j, opt.joint, sf, opt.t_cheek)
+        m_mem = mat.rho * A * np.clip(L - jinfo["trim"].sum(axis=1), 0.0, None)   # between its joints
         mn = m_node.copy()
         np.add.at(mn, truss.members[:, 0], m_mem / 2.0)
         np.add.at(mn, truss.members[:, 1], m_mem / 2.0)
@@ -534,6 +639,10 @@ def size(truss: Truss, opt: Option, cases: list[LoadCase], defl_case: str, tip_n
     if f1 < need_f:
         fail.append(f"first mode {f1:.0f} Hz < {need_f:.0f} Hz")
     _, info = joint_mass(truss, secs, N_j, opt.joint, sf, opt.t_cheek)
+    free = L - info["trim"].sum(axis=1)
+    for i in np.flatnonzero(free <= 0.0):
+        fail.append(f"member {i} ({truss.group[i]}): its two joints take up its whole length "
+                    f"({L[i] * 1e3:.1f} mm, ends at {info['trim'][i, 0] * 1e3:.1f} + {info['trim'][i, 1] * 1e3:.1f} mm)")
     reac = {c.name: solve_static(truss.nodes, truss.members, EA, truss.fixed, c.loads)[2][truss.fixed]
             for c in cases}
     return Design(opt.name, truss, idx.copy(), secs, forces, N_t, N_c, sf_m, lam, float(m_mem.sum()),

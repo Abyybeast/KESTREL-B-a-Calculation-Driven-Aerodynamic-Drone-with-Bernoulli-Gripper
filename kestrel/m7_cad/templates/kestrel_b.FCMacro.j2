@@ -126,13 +126,21 @@ def ellipse_wire(x, a, b, zc):
 
 def canopy_lofts(o):
     outer, inner = [], []
-    for xi_a, f_a in CANOPY_STATIONS:
-        xi, f = getattr(o, xi_a), getattr(o, f_a)
-        x = o.canopy_xc + (o.canopy_xmax - xi) * o.canopy_L
+    st = [(o.canopy_xc + (o.canopy_xmax - getattr(o, xi_a)) * o.canopy_L, getattr(o, f_a))
+          for xi_a, f_a in CANOPY_STATIONS]
+    # the inner loft stops one shell thickness inside both truncated ends, so the shell keeps a closed end
+    # cap at the nose and the tail (with shared end planes the cut would leave both ends open)
+    x_hi, x_lo = max(x for x, _ in st) - o.canopy_t, min(x for x, _ in st) + o.canopy_t
+    x_last = None
+    for x, f in st:
         a, b = f * o.canopy_W / 2.0, f * o.canopy_H / 2.0
         outer.append(ellipse_wire(x, a, b, o.canopy_zc))
+        xc = min(max(x, x_lo), x_hi)
+        if xc == x_last:
+            continue  # two end stations clamped onto the same plane: keep the first
         if a - o.canopy_t > o.canopy_t and b - o.canopy_t > o.canopy_t:
-            inner.append(ellipse_wire(x, a - o.canopy_t, b - o.canopy_t, o.canopy_zc))
+            inner.append(ellipse_wire(xc, a - o.canopy_t, b - o.canopy_t, o.canopy_zc))
+            x_last = xc
     so = Part.makeLoft(outer, True, False)
     si = Part.makeLoft(inner, True, False)
     for s in (so, si):
@@ -178,18 +186,38 @@ def arm_place(shape, o, psi):
     return s
 
 
-def end_dir(i, end):
+class ArmFrame:
+    """Arm frame -> drone: shift by r_root along x, turn by psi about z.  None: stay in the arm frame.
+    Building a solid from placed primitives (rather than moving a boolean result) keeps it valid."""
+
+    def __init__(self, o=None, psi=None):
+        self.rot = None if psi is None else App.Rotation(ZAXIS, math.degrees(psi))
+        self.shift = V(0, 0, 0) if psi is None else V(o.r_root, 0, 0)
+
+    def point(self, a):
+        p = tv(a) + self.shift
+        return p if self.rot is None else self.rot.multVec(p)
+
+    def vec(self, a):
+        v = a if isinstance(a, App.Vector) else tv(a)
+        return v if self.rot is None else self.rot.multVec(v)
+
+
+ARM = ArmFrame()
+
+
+def end_dir(i, end, F=ARM):
     """Unit vector along member i pointing away from its node at end (0: first node, 1: second)."""
-    a = tv(TRUSS["axis"][i])
+    a = F.vec(TRUSS["axis"][i])
     return a if end == 0 else a * -1.0
 
 
-def member_shape(o, i):
+def member_shape(o, i, F=ARM):
     a = TRUSS["members"][i][0]
-    ax, dd = tv(TRUSS["axis"][i]), tv(TRUSS["deep_dir"][i])
+    ax, dd = F.vec(TRUSS["axis"][i]), F.vec(TRUSS["deep_dir"][i])
     th = ax.cross(dd)
     s0, s1 = TRUSS["trim"][i]
-    p0 = tv(TRUSS["nodes"][a]) + ax * s0
+    p0 = F.point(TRUSS["nodes"][a]) + ax * s0
     length = TRUSS["length"][i] - s0 - s1
     kind, deep, thin = TRUSS["kind"][i], TRUSS["deep"][i], TRUSS["thin"][i]
     if kind == "rod":
@@ -205,25 +233,25 @@ def arm_members(o):
     return [member_shape(o, i) for i in range(len(TRUSS["members"]))]
 
 
-def node_shape(n, bores=True):
+def node_shape(n, bores=True, F=ARM):
     """One joint solid: socket = sphere U socket cylinders (plug + sleeve) - bores from the rod ends;
     gusset = U cheeks.  None if the node has none.  bores=False: the socket envelope only (a cutting tool)."""
-    c = tv(TRUSS["nodes"][n])
+    c = F.point(TRUSS["nodes"][n])
     if TRUSS["joint"] == "socket":
         R = TRUSS["node_R"][n]
         if R <= 0:
             return None
         sl = [x for x in TRUSS["sleeves"] if x["node"] == n]
         body = Part.makeSphere(R, c)
-        outer = [Part.makeCylinder(x["r_out"], x["s1"] - x["s0"], c + end_dir(x["member"], x["end"]) * x["s0"],
-                                   end_dir(x["member"], x["end"])) for x in sl]
+        outer = [Part.makeCylinder(x["r_out"], x["s1"] - x["s0"], c + end_dir(x["member"], x["end"], F) * x["s0"],
+                                   end_dir(x["member"], x["end"], F)) for x in sl]
         if outer:
             body = body.fuse(outer)
         if not bores:
             return body.removeSplitter()
         drills = []
         for x in sl:
-            d = end_dir(x["member"], x["end"])
+            d = end_dir(x["member"], x["end"], F)
             s_end = TRUSS["trim"][x["member"]][x["end"]]      # rod end: the plug is solid up to here
             drills.append(Part.makeCylinder(x["r_in"], x["s1"] - s_end + x["r_in"], c + d * s_end, d))
         if drills:
@@ -233,9 +261,9 @@ def node_shape(n, bores=True):
         cheeks = []
         for ch in [x for x in TRUSS["cheeks"] if x["node"] == n]:
             i = ch["member"]
-            ax, dd = tv(TRUSS["axis"][i]), tv(TRUSS["deep_dir"][i])
+            ax, dd = F.vec(TRUSS["axis"][i]), F.vec(TRUSS["deep_dir"][i])
             th = ax.cross(dd)
-            d = end_dir(i, ch["end"])
+            d = end_dir(i, ch["end"], F)
             length = TRUSS["trim"][i][ch["end"]] + ch["l_ov"]      # node centre to strip end, then the overlap
             h = ch["w"] / 2.0 + ch["t"]
             for sgn in (1.0, -1.0):
@@ -386,22 +414,25 @@ def place_boards(doc, sheet, report):
 def build_motor_pod(o):
     """Floor disc under the motor + a saddle over each tip top node, seated on the truss (node and rods cut)."""
     tips = set(TRUSS["tip_top"])
-    # seat tool: the tip nodes' envelopes (core + sleeves, no bores) and the rods into them, fused first so
-    # that no rod end face coincides with a bore bottom in the cut (that leaves zero-volume slivers)
-    seat = [member_shape(o, i) for i, (a, b) in enumerate(TRUSS["members"]) if a in tips or b in tips]
-    seat += [s for s in (node_shape(n, bores=False) for n in tips) if s is not None]
     saddles = []
     for sgn in (1, -1):
         y = sgn * o.b_tip / 2.0
         saddles.append(Part.makeBox(o.saddle_len, o.saddle_w, 2 * o.pod_z0,
                                     V(o.truss_L - o.saddle_len / 2.0, y - o.saddle_w / 2.0, -o.pod_z0)))
     local = saddles[0].fuse(saddles[1:])
-    if seat:
-        local = local.cut(seat[0].fuse(seat[1:]) if len(seat) > 1 else seat[0])
     out = []
     for psi, d, n in arm_dirs(o):
+        F = ArmFrame(o, psi)
         floor = Part.makeCylinder(o.pod_r, o.pod_t, d * o.r_motor + V(0, 0, o.pod_z0))
-        pod = floor.fuse(arm_place(local, o, psi)).removeSplitter()
+        # seat tool built in place (a moved boolean result can turn unorientable): the tip nodes' envelopes
+        # (no bores) and the members into them, fused first so that no member end face coincides with a
+        # bore bottom in the cut (that leaves zero-volume slivers)
+        seat = [member_shape(o, i, F) for i, (a, b) in enumerate(TRUSS["members"]) if a in tips or b in tips]
+        seat += [s for s in (node_shape(k, False, F) for k in tips) if s is not None]
+        placed = arm_place(local, o, psi)
+        if seat:
+            placed = placed.cut(seat[0].fuse(seat[1:]) if len(seat) > 1 else seat[0])
+        pod = floor.fuse(placed).removeSplitter()
         # the pod is the piece that holds the floor; a sliver the seat cuts off a saddle is not part of it
         out.append(max(pod.Solids, key=lambda s: s.Volume))
     return out

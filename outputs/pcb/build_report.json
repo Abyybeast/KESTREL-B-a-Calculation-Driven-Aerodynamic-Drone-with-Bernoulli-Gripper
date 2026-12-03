@@ -6,14 +6,18 @@
   "nets": 25,
   "netlist_check": "schematic netlist matches boards.py pin for pin",
   "zone_notes": [
-   "VBAT_IN zone on F.Cu dropped (would isolate R1.2); left to routing",
-   "+5V zone on F.Cu dropped (would isolate U2.2, F1.1); left to routing"
+   "+5V zone on F.Cu dropped (would isolate R1.2, U2.2, F1.1); left to routing"
   ],
   "pcbnew": {
    "footprints": 58,
    "pad_position_error_mm": 0.0,
-   "zones": 3,
-   "unrouted_connections": 63,
+   "zones": 4,
+   "unrouted_connections": 41,
+   "pour_links": {
+    "pads": 20,
+    "vias": 23,
+    "missing": []
+   },
    "copper_layers": 2
   },
   "erc": {
@@ -38,13 +42,13 @@
      "example": "Silkscreen clipped by solder mask"
     }
    },
-   "unconnected": 22,
+   "unconnected": 0,
    "parity": {}
   },
   "drc_before_routing": {
    "errors": 0,
    "warnings": 23,
-   "unconnected": 63,
+   "unconnected": 41,
    "by_type": {
     "silk_overlap": {
      "n": 1,
@@ -67,7 +71,7 @@
    "passes_max": 100,
    "job_timeout_s": 1800,
    "freerouting": {
-    "unrouted": 22,
+    "unrouted": 19,
     "violations": 0,
     "preexisting_violations": 0,
     "kicad_rules_used": [
@@ -89,26 +93,59 @@
    "dsn": "route/kestrel_pdb.dsn",
    "ses": "route/kestrel_pdb.ses",
    "board": {
-    "tracks": 177,
-    "vias": 27,
-    "track_length_mm": 329.03,
-    "unrouted_connections": 22,
+    "tracks": 205,
+    "vias": 49,
+    "track_length_mm": 359.08,
+    "pour_links": {
+     "pads": 20,
+     "vias": 23,
+     "before_routing": [
+      "U1.3"
+     ],
+     "missing": [],
+     "missing_pads": []
+    },
+    "unrouted_before_stitching": 0,
+    "stitching": {},
+    "unrouted_connections": 0,
     "via_drills_restored": {
      "0.6/0.4 -> 0.6/0.3 mm": 2
     }
-   }
-  },
-  "files": {
-   "schematic_pdf": "kestrel_pdb_schematic.pdf",
-   "svg_top": "kestrel_pdb_top.svg",
-   "svg_bottom": "kestrel_pdb_bottom.svg",
-   "render_top": "kestrel_pdb_render_top.png",
-   "render_bottom": "kestrel_pdb_render_bottom.png",
-   "step": "kestrel_pdb.step"
-  },
-  "fabrication": {
-   "exported": false,
-   "reason": "22 connections unrouted, 0 DRC errors: no Gerbers for an incomplete board"
+   },
+   "attempts": [
+    {
+     "links_before_routing": [],
+     "freerouting": {
+      "unrouted": 20,
+      "violations": 0,
+      "preexisting_violations": 0,
+      "kicad_rules_used": [
+       "kestrel_pdb.kicad_pro"
+      ],
+      "state": "COMPLETED"
+     },
+     "unrouted": 1,
+     "links_missing": [
+      "U1.3"
+     ]
+    },
+    {
+     "links_before_routing": [
+      "U1.3"
+     ],
+     "freerouting": {
+      "unrouted": 19,
+      "violations": 0,
+      "preexisting_violations": 0,
+      "kicad_rules_used": [
+       "kestrel_pdb.kicad_pro"
+      ],
+      "state": "COMPLETED"
+     },
+     "unrouted": 0,
+     "links_missing": []
+    }
+   ]
   }
  },
  "fc": {
@@ -123,6 +160,11 @@
    "pad_position_error_mm": 0.0,
    "zones": 4,
    "unrouted_connections": 137,
+   "pour_links": {
+    "pads": 0,
+    "vias": 0,
+    "missing": []
+   },
    "copper_layers": 4
   },
   "erc": {
@@ -148,7 +190,7 @@
      "example": "Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'."
     }
    },
-   "unconnected": 8,
+   "unconnected": 3,
    "parity": {}
   },
   "drc_before_routing": {
@@ -175,9 +217,9 @@
     "sha256": "6d9ade5f0389df9a1f5825e938566d233a79f17e0f8696cb8048cc401cd85088"
    },
    "passes_max": 100,
-   "job_timeout_s": 1800,
+   "job_timeout_s": 600,
    "freerouting": {
-    "unrouted": 1,
+    "unrouted": 0,
     "violations": 16,
     "preexisting_violations": 16,
     "kicad_rules_used": [
@@ -190,24 +232,47 @@
    "dsn": "route/kestrel_fc.dsn",
    "ses": "route/kestrel_fc.ses",
    "board": {
-    "tracks": 856,
-    "vias": 141,
-    "track_length_mm": 1403.17,
-    "unrouted_connections": 8,
+    "tracks": 954,
+    "vias": 171,
+    "track_length_mm": 1408.06,
+    "pour_links": {
+     "pads": 0,
+     "vias": 0,
+     "before_routing": [],
+     "missing": [],
+     "missing_pads": []
+    },
+    "unrouted_before_stitching": 3,
+    "stitching": {
+     "/GND": {
+      "vias": 0,
+      "fanouts": 0,
+      "groups_apart": 0,
+      "via_mm": [
+       0.6,
+       0.3
+      ]
+     }
+    },
+    "unrouted_connections": 3,
     "via_drills_restored": {}
-   }
-  },
-  "files": {
-   "schematic_pdf": "kestrel_fc_schematic.pdf",
-   "svg_top": "kestrel_fc_top.svg",
-   "svg_bottom": "kestrel_fc_bottom.svg",
-   "render_top": "kestrel_fc_render_top.png",
-   "render_bottom": "kestrel_fc_render_bottom.png",
-   "step": "kestrel_fc.step"
-  },
-  "fabrication": {
-   "exported": false,
-   "reason": "8 connections unrouted, 0 DRC errors: no Gerbers for an incomplete board"
+   },
+   "attempts": [
+    {
+     "links_before_routing": [],
+     "freerouting": {
+      "unrouted": 0,
+      "violations": 16,
+      "preexisting_violations": 16,
+      "kicad_rules_used": [
+       "kestrel_fc.kicad_pro"
+      ],
+      "state": "TIMED_OUT"
+     },
+     "unrouted": 3,
+     "links_missing": []
+    }
+   ]
   }
  }
 }

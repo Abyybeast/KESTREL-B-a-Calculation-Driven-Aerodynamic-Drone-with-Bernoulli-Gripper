@@ -5,6 +5,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import pcb_route as pr  # noqa: E402
 
@@ -48,6 +50,8 @@ def test_hms_and_command():
     assert "--router.job_timeout=00:10:00" in cmd and "--gui.enabled=false" in cmd
     plain = pr.freerouting_cmd("java", Path("fr.jar"), Path("b.dsn"), Path("b.ses"))
     assert not any(c.startswith("--router.") for c in plain)
+    repair = pr.freerouting_cmd("java", Path("fr.jar"), Path("b.dsn"), Path("b.ses"), optimize=False)
+    assert repair[-1] == "--router.optimizer.enabled=false"
 
 
 def test_log_summary():
@@ -75,3 +79,26 @@ def test_jar_info(tmp_path):
     info = pr.jar_info(jar)
     assert info["version"] == "2.6.0"
     assert info["sha256"] == hashlib.sha256(jar.read_bytes()).hexdigest()
+
+
+def test_site_offsets_nearest_first_then_counter_clockwise_from_x():
+    # unit lattice within 2: four at 1 (angles 0, 90, 180, 270 deg), four at sqrt 2 (45, 135, 225, 315),
+    # four at 2; the centre itself is not a site
+    assert pr.site_offsets(2.0, 1.0) == [(1, 0), (0, 1), (-1, 0), (0, -1),
+                                         (1, 1), (-1, 1), (-1, -1), (1, -1),
+                                         (2, 0), (0, 2), (-2, 0), (0, -2)]
+    assert pr.site_offsets(1.0, 1.0) == [(1, 0), (0, 1), (-1, 0), (0, -1)]
+    # the lattice scales with the step: 0.1 mm pitch within 0.12 mm -> the four at 0.1 mm (the
+    # diagonals are at sqrt 2 x 0.1 = 0.1414 mm, outside); within 0.15 mm the diagonals come in
+    assert pr.site_offsets(0.12, 0.1) == pytest.approx([(0.1, 0), (0, 0.1), (-0.1, 0), (0, -0.1)])
+    assert len(pr.site_offsets(0.15, 0.1)) == 8
+    assert pr.site_offsets(0.5, 1.0) == []
+
+
+def test_grid_sites_cell_centres_nearest_the_box_centre_first():
+    # 2 x 1 box, unit cells: centres (0.5, 0.5) and (1.5, 0.5), both 0.5 from (1, 0.5): smaller x first
+    assert pr.grid_sites(0, 0, 2, 1, 1) == [(0.5, 0.5), (1.5, 0.5)]
+    # 3 x 3: the middle cell, then the four edge cells at 1 (smaller y, then smaller x), the corners at sqrt 2
+    assert pr.grid_sites(0, 0, 3, 3, 1) == [(1.5, 1.5), (1.5, 0.5), (0.5, 1.5), (2.5, 1.5), (1.5, 2.5),
+                                            (0.5, 0.5), (2.5, 0.5), (0.5, 2.5), (2.5, 2.5)]
+    assert pr.grid_sites(0, 0, 0.5, 0.5, 1) == []   # no whole cell fits

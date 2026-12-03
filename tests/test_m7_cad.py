@@ -129,7 +129,7 @@ def _vee_truss(theta_deg, L=0.1, **sec):
 def test_socket_joint_geometry():
     T = truss_cad(_one_member_truss())
     # core sphere R = 2.5 + 1.2 = 3.7 mm; rod ends where its end disc lies on the sphere: 2.7276 mm
-    assert S_CORE == pytest.approx(0.0027276, rel=1e-5)
+    assert S_CORE == pytest.approx(0.0027276, abs=1e-7)
     assert T["node_R"] == pytest.approx([0.0037, 0.0037])
     assert T["trim"][0] == pytest.approx([S_CORE, S_CORE], rel=1e-9)
     # socket cylinder leaves the sphere at sqrt(R^2 - (d/2 + w)^2) = 0, plug to the rod end, sleeve l_e = 15 mm past it
@@ -151,14 +151,14 @@ def test_socket_setback_clears_members_20_deg():
     rec = _vee_truss(20.0)
     rec["joint_detail"] = [_socket(0, 0, sb, sb), _socket(0, 1, sb, sb), _socket(1, 0, S_CORE), _socket(2, 1, S_CORE)]
     T = truss_cad(rec)
-    assert T["trim"] == pytest.approx([[sb, S_CORE], [sb, S_CORE]], rel=1e-9)
+    assert np.asarray(T["trim"]) == pytest.approx(np.array([[sb, S_CORE], [sb, S_CORE]]), rel=1e-9)
     s0 = [x for x in T["sleeves"] if x["node"] == 0]
     assert [x["s0"] for x in s0] == pytest.approx([0.0, 0.0], abs=1e-12)
     assert [x["s1"] for x in s0] == pytest.approx([sb + 0.015] * 2, rel=1e-9)
     assert T["clashes"] == [] and member_clashes(np.array(rec["nodes"]), np.array(rec["members"]),
-                                                 [0.0025, 0.0025], np.array(T["trim"])) == []
+                                                 rec["sections"], np.array(T["trim"])) == []
     # the same rods cut on the core (no setback) run into each other out to 14.2 mm
-    assert len(member_clashes(np.array(rec["nodes"]), np.array(rec["members"]), [0.0025, 0.0025],
+    assert len(member_clashes(np.array(rec["nodes"]), np.array(rec["members"]), rec["sections"],
                               np.full((2, 2), S_CORE))) == 1
 
 
@@ -193,13 +193,35 @@ def test_member_clash_two_rods_20_deg():
     nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(th), 0.1 * math.sin(th), 0.0]])
     members = np.array([[0, 1], [0, 2]])
     trim = np.full((2, 2), 0.0027276)
-    c = member_clashes(nodes, members, [0.0025, 0.0025], trim)
+    rods = [{"kind": "rod", "deep": 0.005, "thin": 0.005}] * 2
+    c = member_clashes(nodes, members, rods, trim)
     assert len(c) == 1 and c[0]["node"] == 0 and c[0]["angle_deg"] == pytest.approx(20.0)
     step = (0.05 - 0.0027276) / 199
     assert c[0]["s_clear"] == pytest.approx(0.014178, abs=step + 1e-4)
     # at 90 deg the trimmed rods (2.73 mm from the centre, 2.5 mm radius) stay apart
     nodes[2] = [0.0, 0.1, 0.0]
-    assert member_clashes(nodes, members, [0.0025, 0.0025], trim) == []
+    assert member_clashes(nodes, members, rods, trim) == []
+
+
+def test_member_clash_flat_strips_use_their_section():
+    """Two 15 x 3 mm strips on edge (deep side vertical), 20 deg apart in the horizontal plane.  In plane they
+    are 3 mm wide: from the node centre they overlap out to 1.5 (1 + cos 20) / sin 20 = 8.507 mm.  M4's
+    setback with 1 mm cheeks, (1.5 + 1 + 1.5 + 1) / sin 20 = 14.619 mm, clears them, although the bounding
+    cylinders (7.5 mm radius) would still overlap there."""
+    from kestrel.m4_structure.truss import pair_setback
+
+    th = math.radians(20.0)
+    nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(th), 0.1 * math.sin(th), 0.0]])
+    members = np.array([[0, 1], [0, 2]])
+    strips = [{"kind": "strip", "deep": 0.015, "thin": 0.003}] * 2
+    c = member_clashes(nodes, members, strips, np.zeros((2, 2)))
+    assert len(c) == 1 and c[0]["s_clear"] == pytest.approx(0.008507, abs=0.05 / 199 + 1e-4)
+    sb = pair_setback(0.0025, 0.0025, math.cos(th))
+    assert sb == pytest.approx(0.014619, rel=1e-4)
+    trim = np.array([[sb, 0.0], [sb, 0.0]])
+    assert member_clashes(nodes, members, strips, trim) == []
+    rods = [{"kind": "rod", "deep": 0.015, "thin": 0.015}] * 2          # the bounding cylinders
+    assert len(member_clashes(nodes, members, rods, trim)) == 1
 
 
 def test_gusset_cheeks_match_m4_volume(ctx):
@@ -217,7 +239,7 @@ def test_gusset_cheeks_match_m4_volume(ctx):
     p = cad_params(reference_state(), ctx)
     p.truss = truss_cad(rec)
     assert p.truss["member_material"] == "truss_strip" and p.truss["node_material"] == "truss_strip"
-    assert p.truss["trim"] == pytest.approx([[0.016, 0.0], [0.016, 0.0]], rel=1e-9)
+    assert np.asarray(p.truss["trim"]) == pytest.approx(np.array([[0.016, 0.0], [0.016, 0.0]]), rel=1e-9, abs=1e-15)
     assert p.truss["clashes"] == []
     res = G.Resolution.preview()
     strip = M.Mesh.merge(G.truss_member_meshes(p, res))
@@ -313,15 +335,38 @@ def test_assembly_parts_watertight_and_positive(ctx):
     assert not any(k.startswith(("arm_tube", "arm_clamp", "arm_fairing")) for k in parts)
 
 
-def test_truss_mass_close_to_m4(ctx):
-    """CAD arm (rods ending at s_end, plugs and sleeves) vs the M4 joint model."""
+def _truss_cad_mass(ctx):
     st = reference_state()
     p = cad_params(st, ctx)
     parts = G.build_assembly(p, G.Resolution())
     det = G.mass_properties(parts, ctx.mats, ctx.mats.assignments)
-    cad = det["truss_members"]["mass_each"] + det["truss_nodes"]["mass_each"]
     assert det["truss_members"]["material"] == "cf_rod" and det["truss_nodes"]["material"] == "pa_cf"
-    assert cad == pytest.approx(st["truss"]["mass"], rel=0.05)
+    return st["truss"], p.truss, det["truss_members"]["mass_each"], det["truss_nodes"]["mass_each"]
+
+
+def test_truss_mass_close_to_m4(ctx):
+    """CAD arm (rods ending at s_end, plugs and sleeves) vs the M4 joint model.  M4 counts the union (each plug
+    outside the core sphere only, truss.socket_plug); the mesh path sums closed shells, so each plug cylinder
+    pi R^2 (s_end - s0) also counts its part inside the sphere once more.  The rods are rho A (L - s_end_a -
+    s_end_b) each (they end at the set-back rod ends)."""
+    from kestrel.m4_structure.truss import socket_plug
+
+    tr, T, m_members, m_nodes = _truss_cad_mass(ctx)
+    inside = 0.0
+    for j in tr["joint_detail"]:
+        R = tr["sections"][j["member"]]["deep"] / 2 + j["wall"]
+        s0 = math.sqrt(max(j["R_core"] ** 2 - R**2, 0.0))
+        inside += math.pi * R**2 * (j["s_end"] - s0) - socket_plug(R, j["R_core"], j["s_end"])
+    assert m_nodes == pytest.approx(tr["m_nodes"] + tr["rho_node"] * inside, rel=0.02)
+    cut = sum(s["A"] * (L - t0 - t1) for s, L, (t0, t1) in zip(tr["sections"], T["length"], T["trim"]))
+    assert m_members == pytest.approx(tr["rho_member"] * cut, rel=1e-6)
+
+
+def test_truss_member_mass_matches_m4(ctx):
+    """M4 counts each rod between its socket ends, rho A (L - s_end_a - s_end_b), as the CAD builds it.  (The
+    node total is compared on the FreeCAD union in test_freecad_build: the mesh path counts plug overlaps twice.)"""
+    tr, _, m_members, _ = _truss_cad_mass(ctx)
+    assert m_members == pytest.approx(tr["m_members"], rel=1e-6)
 
 
 def test_cfd_solids_closed(ctx):
@@ -406,6 +451,11 @@ def test_freecad_build(tmp_path):
             # pod = floor U saddles - node seats), so those two parts come out lighter in FreeCAD
             tol = 0.30 if name in BOOLEAN_PARTS else 0.02
             assert abs(d["freecad_vs_mesh"]) < tol, name
+    # FreeCAD fuses the node solids like M4's joint model counts them (union): same arm mass within M8's 5 %
+    tr_ = st["truss"]
+    det = st["cad_parts_detail"]
+    assert det["truss_nodes"]["mass_each"] == pytest.approx(tr_["m_nodes"], rel=0.05)
+    assert det["truss_members"]["mass_each"] == pytest.approx(tr_["m_members"], rel=0.02)
     fc = json.loads((paths.CAD / "kestrel_b_massprops_freecad.json").read_text())
     assert all(v["valid"] for v in fc["parts"].values())
     assert fc["parts"]["motor_pod"]["n_solids"] == 4                 # one solid per pod, no boolean slivers

@@ -16,6 +16,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from . import equations as eq
 from . import kicad_lib as kl
 from . import kicad_sch, placement, sexp
 from .boards import Board, expand_hidden
@@ -267,6 +268,10 @@ def layout_spec(b: Board, res: placement.Result, paths: dict, netlist: dict, p: 
                   "via_drill": fab["via_drill"] * 1e3, "via_pad": fab["via_pad"] * 1e3,
                   "copper_edge": p["boards"]["edge_margin"] * 1e3},
         "netclasses": classes, "nets": sorted(set(netlist.values())), "zones": zs, "zone_notes": notes,
+        # layer-change vias of the pour-only nets: the fab via (M9), sites searched within a quarter of
+        # the board side on a lattice of the fab minimum track width (the finest feature on the board)
+        "pour_links": links, "link_via": {"d": cond["via_pad"] * 1e3, "drill": cond["via_drill"] * 1e3,
+                                          "reach": res.side / 4, "step": fab["track"] * 1e3},
         "footprints": fps,
         "texts": [{"text": f"{b.name.upper()} {rev}", "layer": "F.Fab", "x": ORIGIN[0], "y": ORIGIN[1] - h + 1.2,
                    "size": 0.9}],

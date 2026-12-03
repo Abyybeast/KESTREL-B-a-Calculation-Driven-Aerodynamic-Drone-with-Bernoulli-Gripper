@@ -71,7 +71,7 @@ def build_options(ctx: Context) -> dict[str, tr.Option]:
                     key=lambda s: (s.A, -s.I_min))
     out["A"] = tr.Option(OPT_KEYS["A"], tr.Material(mp.name, mp.E, mp.rho, mp.sigma_t, mp.sigma_c or mp.sigma_t),
                          strips, tr.JointRule("gusset", tau_adh=fd.adhesive_tau_cf, rho_node=mp.rho,
-                                              embed_min=fd.embed_min),
+                                              overlap_min=fd.gusset_overlap_min),
                          t_cheek=min(mp.available_t or [1e-3]),
                          notes="strips on edge to the rotor stream; gusset cheeks from the thinnest plate")
     # B: printed in one piece, across-layer strength everywhere (members run in all directions)
