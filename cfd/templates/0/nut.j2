@@ -1,0 +1,24 @@
+{% set foam_object = "nut" %}{% set foam_class = "volScalarField" %}{% set foam_location = "0" %}{% include "_header.j2" %}
+dimensions      [0 2 -1 0 0 0 0];
+internalField   uniform 0;
+
+boundaryField
+{
+{% for b in domain_patches %}
+    {{ b.name }}
+    {
+{% if b.kind in ("inlet", "outlet", "open", "slip") %}
+        type            calculated;
+        value           uniform 0;
+{% else %}
+        type            {{ b.type }};
+{% endif %}
+    }
+{% endfor %}
+    wall
+    {
+        type            nutUSpaldingWallFunction;
+        value           uniform 0;
+    }
+    #includeEtc "caseDicts/setConstraintTypes"
+}

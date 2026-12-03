@@ -191,7 +191,12 @@ def build_parts(state: DesignState, ctx: Context) -> list[Part]:
                       inertia_ellipsoid_shell(m_can, cp["L"] / 2, cp["W"] / 2, cp["H"] / 2), src))
 
     # --- gripper (blower + duct + disc + fairing) -----------------------------
-    m_grip, src = _mass(state, "m_gripper", sm["gripper"], "gripper")
+    cad = state.get("cad_parts") or {}
+    if "gripper_structure" in cad and state.get("blower_mass") is not None:
+        # CAD solids (disc + fairing) + bought drive (blower, duct, wiring) from M5
+        m_grip, src = float(cad["gripper_structure"]["mass"]) + float(state["blower_mass"]), "m7_cad+m5_gripper"
+    else:
+        m_grip, src = _mass(state, "m_gripper", sm["gripper"])
     gd = lay["gripper_dims"]
     z_g = 0.5 * (lay["z_base_plate"] + lay["z_gripper_face"])
     r_g = float(state.get("R_g", 0.045))
@@ -249,6 +254,7 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("I_tensor_payload", I_p, "kg m^2", S)
     state.set("mass_table", table, "kg, m", S)
     state.set("cg_offset_xy", float(math.hypot(r_cg[0], r_cg[1])), "m", S)
+    state.set("z_rotor", float(lay["z_rotor"]), "m", S, "prop plane height above O (layout)")
     state.set("cg_below_rotor", float(lay["z_rotor"] - r_cg[2]), "m", S, "positive = CG below the rotor plane")
 
     if ctx.plots:

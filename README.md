@@ -43,6 +43,17 @@ Results: `outputs/design_state.json`, plots in `outputs/plots/`, the report in
 Useful options: `--until m3` (stop early), `--fast` (coarser grids), `--cfd` (also run the
 OpenFOAM cases), `--no-external` (no CalculiX/OpenFOAM/FreeCAD), `--catalog DIR`.
 
+Pack the results into a static, MATLAB-style web preview (rotatable 3-D assembly, the 6-DOF
+pick-and-place mission, requirements, cross-checks and every plot) in `outputs/preview/`:
+
+```bash
+python scripts/export_preview.py
+```
+
+```bash
+python -m http.server -d outputs/preview 8000
+```
+
 Build the solids where FreeCAD is installed:
 
 ```bash

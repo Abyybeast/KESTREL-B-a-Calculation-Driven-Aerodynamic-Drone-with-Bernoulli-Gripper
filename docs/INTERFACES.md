@@ -24,6 +24,7 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `m_auw` | kg | m1_mass | all-up mass incl. gripper, payload excluded |
 | `m_payload` | kg | m1_mass | payload mass (from requirements) |
 | `r_cg`, `r_cg_payload` | m | m1_mass | CG without / with payload, body frame [x, y, z] |
+| `z_rotor` | m | m1_mass | prop plane height above O (layout); used by M3 CFD and M7 |
 | `I_tensor`, `I_tensor_payload` | kg m² | m1_mass | 3×3 inertia about the CG |
 | `dz_cg_payload` | m | m1_mass | CG shift when the payload is gripped |
 | `mass_table` | — | m1_mass | list of {part, category, material, mass, x, y, z, count} |
@@ -66,12 +67,14 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `P_blower`, `blower_id`, `Q_blower`, `dp_blower` | W, –, m³/s, Pa | m5_gripper | |
 | `gripper_payload_capacity`, `F_required`, `F_downwash` | kg, N, N | m5_gripper | |
 | `F_peak`, `gripper_compare`, `mach_r0` | N, dict, – | m5_gripper | peak lift; Bernoulli vs vortex lift/W (PLAN 5f); inlet Mach number |
+| `m_gripper`, `blower_mass` | kg | m5_gripper | gripper total estimate; bought part only (drive + duct + wiring). After M7, M1 uses `cad_parts.gripper_structure` + `blower_mass` |
 | `pid_gains`, `margins` | dict | m6_dynamics | gains per loop; {GM_dB, PM_deg, f_c_hz} |
 | `a_z_max`, `a_xy_max` | m/s² | m6_dynamics | peak accelerations (feed back to M5) |
 | `I_motor_peak` | A | m6_dynamics | feed back to M2 (ESC, battery C) |
 | `wind_pos_error` | m | m6_dynamics | R12 |
 | `scenario_results` | list | m6_dynamics | {name, metric, value, criterion, pass} |
-| `cad_parts` | dict | m7_cad | {part: {volume, mass, cg, material, count}} |
+| `cad_parts` | dict | m7_cad | M1 groups {canopy, arm_tubes, arm_fairings, motor_pods, arm_clamps, plates, leg_fins, gripper_structure}: {volume, mass, cg, members}; per part in `cad_parts_detail` |
+| `freecad_ran`, `cad_notes`, `m_cad_structure` | –, list, kg | m7_cad | FreeCAD build status, geometry notes, mass of the CAD solids |
 | `m_cad` | kg | m7_cad | sum of CAD solids + bought parts |
 | `cad_files` | dict | m7_cad | paths of macro, STL, STEP |
 | `requirements_matrix` | list | m8_verify | R1–R12 rows {id, value, target, pass, margin, source} |

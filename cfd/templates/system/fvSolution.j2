@@ -1,0 +1,51 @@
+{% set foam_object = "fvSolution" %}{% include "_header.j2" %}
+solvers
+{
+    p
+    {
+        solver          GAMG;
+        smoother        GaussSeidel;
+        tolerance       1e-7;
+        relTol          0.05;
+    }
+
+    Phi
+    {
+        $p;
+    }
+
+    "(U|k|omega)"
+    {
+        solver          smoothSolver;
+        smoother        GaussSeidel;
+        tolerance       1e-8;
+        relTol          0.1;
+        nSweeps         1;
+    }
+}
+
+SIMPLE
+{
+    nNonOrthogonalCorrectors 0;
+    consistent      yes;
+    residualControl
+    {
+        p               {{ residual_p }};
+        U               {{ residual_U }};
+        "(k|omega)"     {{ residual_U }};
+    }
+}
+
+potentialFlow
+{
+    nNonOrthogonalCorrectors 10;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        U               0.9;
+        "(k|omega)"     0.7;
+    }
+}

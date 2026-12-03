@@ -23,6 +23,7 @@ modules: docs/INTERFACES.md.
 - python scripts/run_pipeline.py                 (full loop M1→M7 until ΔAUW < 1 %, then M8)
 - python scripts/run_pipeline.py --until m2      (stop early; --fast, --cfd, --no-external)
 - freecadcmd outputs/cad/kestrel_b.FCMacro       (solids, STEP, STL; needs FreeCAD ≥ 0.21)
+- python scripts/export_preview.py               (outputs/preview/: static viewer + data for the web preview)
 
 ## Module contract
 `kestrel.mN_*.run(state: DesignState, ctx: Context) -> dict` reads the keys it needs from

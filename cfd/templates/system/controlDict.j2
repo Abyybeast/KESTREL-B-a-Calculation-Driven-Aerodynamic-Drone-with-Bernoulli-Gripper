@@ -1,0 +1,59 @@
+{% set foam_object = "controlDict" %}{% include "_header.j2" %}
+application     simpleFoam;
+startFrom       latestTime;
+startTime       0;
+stopAt          endTime;
+endTime         {{ n_iter }};
+deltaT          1;
+writeControl    timeStep;
+writeInterval   {{ write_interval }};
+purgeWrite      {{ n_keep }};
+// ascii: kestrel/m3_aero/cfd.py integrates the wall forces from the written fields and
+// averages them over the last {{ n_keep }} writes (steady RANS of bluff parts oscillates)
+writeFormat     ascii;
+writePrecision  8;
+writeCompression off;
+timeFormat      general;
+timePrecision   6;
+runTimeModifiable true;
+
+// Function objects are optional: some packaged builds (e.g. Debian v1912) abort
+// in functionObjectList (OSHA1stream), so forces are integrated in Python by
+// default and these are only written when function_objects is enabled.
+functions
+{
+{% if function_objects and coeffs %}
+    forceCoeffs
+    {
+        type            forceCoeffs;
+        libs            ("libforces.so");
+        writeControl    timeStep;
+        writeInterval   1;
+        log             false;
+        patches         ({{ body_patches | join(" ") }});
+        rho             rhoInf;
+        rhoInf          {{ rho }};
+        CofR            ({{ cofr[0] }} {{ cofr[1] }} {{ cofr[2] }});
+        liftDir         ({{ lift_dir[0] }} {{ lift_dir[1] }} {{ lift_dir[2] }});
+        dragDir         ({{ drag_dir[0] }} {{ drag_dir[1] }} {{ drag_dir[2] }});
+        pitchAxis       ({{ pitch_axis[0] }} {{ pitch_axis[1] }} {{ pitch_axis[2] }});
+        magUInf         {{ U_ref }};
+        lRef            {{ l_ref }};
+        Aref            {{ A_ref }};
+    }
+{% endif %}
+{% for g in (force_groups if function_objects else []) %}
+    forces_{{ g.name }}
+    {
+        type            forces;
+        libs            ("libforces.so");
+        writeControl    timeStep;
+        writeInterval   1;
+        log             false;
+        patches         ({{ g.patches | join(" ") }});
+        rho             rhoInf;
+        rhoInf          {{ rho }};
+        CofR            ({{ cofr[0] }} {{ cofr[1] }} {{ cofr[2] }});
+    }
+{% endfor %}
+}

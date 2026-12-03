@@ -1,0 +1,42 @@
+{% set foam_object = "blockMeshDict" %}{% include "_header.j2" %}
+// Background box; the body STLs are cut out by snappyHexMesh.
+convertToMeters 1;
+
+vertices
+(
+    ({{ lo[0] }} {{ lo[1] }} {{ lo[2] }})
+    ({{ hi[0] }} {{ lo[1] }} {{ lo[2] }})
+    ({{ hi[0] }} {{ hi[1] }} {{ lo[2] }})
+    ({{ lo[0] }} {{ hi[1] }} {{ lo[2] }})
+    ({{ lo[0] }} {{ lo[1] }} {{ hi[2] }})
+    ({{ hi[0] }} {{ lo[1] }} {{ hi[2] }})
+    ({{ hi[0] }} {{ hi[1] }} {{ hi[2] }})
+    ({{ lo[0] }} {{ hi[1] }} {{ hi[2] }})
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) ({{ cells[0] }} {{ cells[1] }} {{ cells[2] }}) simpleGrading (1 1 1)
+);
+
+edges
+(
+);
+
+boundary
+(
+{% for b in domain_patches %}
+    {{ b.name }}
+    {
+        type {{ b.type }};
+        faces
+        (
+{% for f in b.faces %}            {{ f }}
+{% endfor %}        );
+    }
+{% endfor %}
+);
+
+mergePatchPairs
+(
+);

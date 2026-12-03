@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KESTREL-B design preview</title>
+<style>
+/* VOICE: engineering result viewer: clinical, exact, quiet.
+   IDEA: a MATLAB desktop. Figure windows with a title bar and axes toolbar, white boxed axes, rotate3d with Az/El readout.
+   PICTURE: Figure 1, the computed airframe in rotatable 3-D, which also flies the 6-DOF pick-and-place mission.
+   COLOUR and TYPE: figure grey, white axes, MATLAB blue #0072BD, green/red only for pass/fail; Helvetica/Arial as in MATLAB figures.
+   LAYOUT: finding + key figures; Figure 1 with legend/inspector; requirements; checks; figure gallery; command window. */
+:root{color-scheme:light dark;--bg:light-dark(#F0F0F0,#1b1b1b);--ink:light-dark(#141414,#e9e9e9);--mute:light-dark(#585858,#a9a9a9);
+--panel:light-dark(#ffffff,#252525);--chrome:light-dark(#e1e1e1,#303030);--line:light-dark(#c6c6c6,#454545);
+--axes:light-dark(#ffffff,#1f1f1f);--grid:light-dark(#e3e3e3,#3a3a3a);--box:light-dark(#262626,#bdbdbd);
+--blue:light-dark(#0072BD,#4DBEEE);--ok:light-dark(#3b7a16,#8fd05a);--bad:light-dark(#A2142F,#ff7a8e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Helvetica,Arial,"Liberation Sans",sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.4vw,48px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance;font-weight:700}
+h2{font-size:24px;line-height:1.15;margin:0 0 12px}
+.lead{font-size:17px;max-width:70ch;margin:0;color:var(--ink)}.lead b{color:var(--blue)}
+.kf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:18px}
+.kf div{background:var(--panel);padding:12px 14px}.kf small{display:block;color:var(--mute);font-size:13px}.kf b{font-size:24px;white-space:nowrap}.kf i{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
+.win{background:var(--chrome);border:1px solid var(--line);box-shadow:0 2px 10px #0002}
+.tbar{display:flex;align-items:center;gap:10px;padding:6px 10px;font-size:13px;border-bottom:1px solid var(--line)}
+.tbar .dot{width:12px;height:12px;border-radius:2px;background:var(--blue)}.tbar b{font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;align-items:center;border-bottom:1px solid var(--line)}
+button,select{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:3px;min-height:36px;padding:4px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sep{width:1px;height:24px;background:var(--line)}
+.fbody{display:grid;grid-template-columns:minmax(0,1fr) 280px}
+.fig{position:relative;min-height:clamp(340px,58vh,620px);background:var(--axes);touch-action:pan-y;cursor:grab}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{position:absolute;inset:0;pointer-events:none;font-size:12px;color:var(--ink)}#ov span{position:absolute;white-space:nowrap;transform:translate(-50%,-50%)}
+#ov .al{font-size:13px;font-weight:600}
+.stat{position:absolute;left:8px;bottom:6px;font-size:12px;color:var(--mute);background:var(--axes);padding:0 4px}
+.side{border-left:1px solid var(--line);background:var(--panel);padding:10px 12px;font-size:14px;overflow:auto;max-height:clamp(340px,58vh,620px)}
+.side h3{font-size:14px;margin:4px 0 8px}.lg label{display:flex;gap:8px;align-items:center;min-height:30px;cursor:pointer}
+.sw{width:14px;height:14px;border:1px solid #0006;flex:none}.lg small{color:var(--mute);margin-left:auto}
+.insp{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;font-size:13px}.insp dt{color:var(--mute)}.insp dd{margin:0 0 6px}
+.play{display:none;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);flex-wrap:wrap}.mission .play{display:flex}
+.play input[type=range]{flex:1 1 220px;accent-color:var(--blue);min-height:36px}.play output{font-size:14px;white-space:nowrap}
+.trace{display:none;height:200px;position:relative;background:var(--axes);border-top:1px solid var(--line)}.mission .trace{display:block}
+.trace canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+table{border-collapse:collapse;width:100%;background:var(--panel);font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}th{background:var(--chrome);font-weight:600}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{font-weight:700;white-space:nowrap}.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.na{color:var(--mute)}
+.bar{height:8px;background:var(--grid);min-width:70px}.bar i{display:block;height:100%;background:var(--ok)}.bar i.bad{background:var(--bad)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.scroll{overflow-x:auto}.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gal figure{flex:none;width:min(520px,86vw);margin:0;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line)}
+.gal img{width:100%;display:block;background:#fff;cursor:zoom-in}.gal figcaption{font-size:13px;padding:6px 10px;color:var(--mute)}
+dialog{max-width:min(1100px,96vw);padding:0;border:1px solid var(--line);background:var(--panel);color:var(--ink)}dialog img{width:100%;display:block;background:#fff}
+dialog form{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font-size:14px}
+pre{overflow-x:auto;background:var(--axes);border:1px solid var(--line);padding:12px;font:14px/1.5 Menlo,Consolas,monospace;margin:0}
+.note{font-size:13px;color:var(--mute)}a{color:var(--blue)}
+@media(max-width:900px){.fbody{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line);max-height:none}.grid2{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>KESTREL-B: the calculated airframe</h1>
+<p class="lead" id="finding">Loading the design state…</p>
+<div class="kf" id="kf"></div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="win" id="win">
+ <div class="tbar"><span class="dot"></span><b id="ftitle">Figure 1: KESTREL-B assembly</b><span class="note" style="margin-left:auto" id="fnote">drag to rotate · shift-drag to pan · scroll inside to zoom</span></div>
+ <div class="tools" role="toolbar" aria-label="Figure tools">
+  <button id="mAsm" aria-pressed="true">Assembly</button><button id="mMis" aria-pressed="false">Mission (6-DOF)</button><span class="sep"></span>
+  <button data-v="-37.5,30">view(3)</button><button data-v="50,22">Iso front</button><button data-v="0,90">Top</button><button data-v="90,0">Front</button><button data-v="180,0">Side</button><span class="sep"></span>
+  <button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="reset">Reset</button>
+ </div>
+ <div class="fbody">
+  <div><div class="fig" id="fig"><canvas id="cv"></canvas><div id="ov"></div><div class="stat" id="stat">Rotate</div></div>
+   <div class="play"><button id="pp" aria-label="Play">▶ Play</button><input type="range" id="ts" min="0" max="1" step="0.05" value="0" aria-label="Mission time"><output id="tout">t = 0.00 s</output>
+    <select id="spd" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" id="fol"> follow</label></div>
+   <div class="trace"><canvas id="tc"></canvas></div></div>
+  <aside class="side"><h3>Legend</h3><div class="lg" id="lg"></div>
+   <dl class="insp" id="insp"><dt>Property inspector</dt><dd>Click a part in the figure.</dd></dl></aside>
+ </div>
+</div>
+<p class="note" id="srcnote"></p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 id="rqh">Requirements R1–R12</h2>
+<div class="scroll"><table class="stack" id="rq"><thead><tr><th>ID</th><th>Requirement</th><th>Value</th><th>Target</th><th>Status</th><th>Margin</th><th>Computed by</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+<div><h2>Cross-method checks</h2><div class="scroll"><table class="stack" id="cc"><thead><tr><th>Check</th><th>Method A</th><th>Method B</th><th>Error</th><th>Tolerance</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="ccnote"></p></div>
+<div><h2>Design summary</h2><table class="stack" id="ds"><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody></tbody></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Figures from the pipeline</h2>
+<div class="tabs" id="gt" role="tablist"></div>
+<div class="gal" id="gal" tabindex="0" aria-label="Module figures"></div>
+<div style="display:flex;gap:8px;margin-top:6px"><button id="gp">◀ Previous</button><button id="gn">Next ▶</button></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Command Window</h2>
+<pre id="cmd">&gt;&gt; pip install -e ".[dev,aero]"
+&gt;&gt; pytest
+&gt;&gt; python scripts/run_pipeline.py          % M1→M7 until ΔAUW &lt; 1 %, then M8 report
+&gt;&gt; python scripts/export_preview.py        % rebuild this page's data
+&gt;&gt; freecadcmd outputs/cad/kestrel_b.FCMacro  % solids, STEP, STL</pre>
+<p><button id="copy">Copy commands</button> <span class="note" id="copied"></span></p>
+<p class="note">Code and results: <a href="https://github.com/Abyybeast/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/tree/claude/eloquent-thompson-m3na3o">GitHub, branch claude/eloquent-thompson-m3na3o</a>. Values on this page come from <code>outputs/design_state.json</code>; nothing is typed in by hand.</p>
+</div></section>
+<dialog id="dlg"><form method="dialog"><span id="dcap"></span><button>Close</button></form><img id="dimg" alt=""></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(v,d=2)=>v==null||!isFinite(+v)?'—':(+v).toFixed(d);
+let S,MESH,MIS;const V=k=>S.values[k]?.value;
+const MOD={m1_mass:'M1 Mass',m2_propulsion:'M2 Propulsion',m3_aero:'M3 Aero',m4_structure:'M4 Structure',m5_gripper:'M5 Gripper',m6_dynamics:'M6 Dynamics',m7_cad:'M7 CAD',m8_verify:'M8 Verify'};
+const NAME={canopy:'Canopy',arm_tube:'Arm tubes',arm_fairing:'Arm fairings',motor_pod:'Motor pods',arm_clamp:'Arm clamps',base_plate:'Base plate',top_plate:'Top plate',leg_fin:'Leg fins',gripper_fairing:'Gripper fairing',gripper_disc:'Gripper disc',motor:'Motors',prop_disk:'Prop disks',battery:'Battery',blower:'Blower / impeller',payload:'Payload'};
+const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
+
+function text(){
+ const n=S.requirements.filter(r=>r.pass).length,N=S.requirements.length,it=S.meta.iterations,conv=S.meta.converged;
+ const bad=S.requirements.filter(r=>!r.pass).map(r=>r.id);
+ $('#finding').innerHTML=`The design loop ${conv?'converged':'<b>did not converge</b>'} in <b>${esc(it)} iterations</b> at <b>${f(V('m_auw'),3)} kg</b> all-up mass, and <b>${n} of ${N}</b> requirements are met${bad.length?' (open: '+esc(bad.join(', '))+')':''}. Every number below comes from the pipeline: real catalog parts, BEMT, a canopy optimiser, beam and laminate theory, a radial-flow gripper model and a 6-DOF simulation.`;
+ const K=[['All-up mass',f(V('m_auw'),3)+' kg','R1 ≤ 2.0 kg'],['Hover endurance',f(V('t_hover')/60,1)+' min','gripper on '+f(V('t_hover_gripper')/60,1)+' min'],['Thrust / weight',f(V('tw_ratio'),2),'hover throttle '+f(V('throttle_hover'),2)],
+  ['Gripper capacity',f(V('gripper_payload_capacity')*1000,0)+' g',esc(V('gripper_type'))+', need 100 g'],['Min-power speed',f(V('V_min_power'),2)+' m/s','R7: 10 ± 2 m/s'],['Arm f1 / f_rotor',f(V('f1_ratio'),2),'R9 ≥ 1.3']];
+ $('#kf').innerHTML=K.map(k=>`<div><small>${k[0]}</small><b>${k[1]}</b><br><i>${k[2]}</i></div>`).join('');
+ $('#rqh').textContent=`Requirements R1–R12: ${n} of ${N} met`;
+ $('#rq tbody').innerHTML=S.requirements.map(r=>{const m=r.margin==null?0:Math.max(0,Math.min(1,r.margin));
+  return `<tr><td><b>${esc(r.id)}</b></td><td>${esc(r.text)}</td><td class="n">${r.value==null?'not computed':esc(r.value_str+' '+(r.unit||''))}</td><td class="n">${esc(r.target)}</td><td class="st ${r.pass?'ok':'bad'}">${r.pass?'PASS':'FAIL'}</td><td><div class="bar" title="normalised margin ${f(r.margin,2)}"><i class="${r.pass?'':'bad'}" style="width:${r.pass?m*100:100}%"></i></div></td><td>${esc(r.source)}</td></tr>`}).join('');
+ $('#cc tbody').innerHTML=S.cross_checks.map(c=>{const rel=(c.kind||'rel')==='rel';const e=c.error==null?'—':(rel?(c.error*100).toFixed(1)+' %':f(c.error,3));const t=rel?(c.tolerance*100).toFixed(0)+' %':f(c.tolerance,3);
+  const cls=c.status==='pass'?'ok':c.status==='fail'?'bad':'na';
+  return `<tr><td>${esc(c.check)}${c.note?`<br><span class="note">${esc(c.note)}</span>`:''}</td><td class="n">${esc(c.a)} = ${c.value_a==null?'—':esc((+c.value_a).toPrecision(4))}</td><td class="n">${esc(c.b)} = ${c.value_b==null?'—':esc((+c.value_b).toPrecision(4))}</td><td class="n">${e}</td><td class="n">${t}</td><td class="st ${cls}">${esc(c.status)}</td></tr>`}).join('');
+ const cp=V('canopy_params')||{},gc=V('gripper_compare')||{},mg=V('margins')||{},rl=mg.roll||Object.values(mg)[0]||{};
+ const D=[['Prop / motor / battery',`${V('prop_id')} / ${V('motor_id')} / ${V('battery_id')}`],['ESC',V('esc_id')],['Wheelbase',f(V('L_wheelbase')*1000,0)+' mm'],
+  ['Hover',`${f(V('rpm_hover'),0)} rpm, ${f(V('P_hover'),0)} W, FM ${f(V('FM_bemt'),3)}`],['Canopy L × W × H',`${f(cp.L*1000,0)} × ${f(cp.W*1000,0)} × ${f(cp.H*1000,0)} mm, C_D ${f(V('CD_body'),3)}`],
+  ['Arm fairings',V('arm_fairing')?'NACA fairing':'none: the round tube wins the drag + mass trade'],['Cruise pitch / drag',`${f(V('theta_cruise')*57.2958,1)}°, ${f(V('D_total_cruise'),2)} N at 10 m/s`],
+  ['Arm tube',`${V('tube_id')}, ${f(V('tube_do')*1000,1)} mm OD, free length ${f(V('L_arm')*1000,0)} mm`],['Arm tip deflection / f1',`${f(V('delta_tip')*1000,3)} mm / ${f(V('f1_arm'),0)} Hz`],
+  ['Min. safety factor',`${f(V('SF_min'),2)} (${S.values.SF_min?.note||''})`],['Gripper',`${V('gripper_type')}, R_g ${f(V('R_g')*1000,1)} mm, peak ${f(V('F_peak'),2)} N vs ${f(V('F_required'),2)} N required`],
+  ['Lift per watt','Bernoulli '+f(gc.bernoulli?.lift_per_watt,3)+' N/W, vortex '+f(gc.vortex?.lift_per_watt,3)+' N/W'],
+  ['Roll loop margins',`GM ${f(rl.GM_dB,1)} dB, PM ${f(rl.PM_deg,0)}°, f_c ${f(rl.f_c_hz,1)} Hz`],['Peak accelerations (M6 → M5)',`a_z ${f(V('a_z_max'),2)}, a_xy ${f(V('a_xy_max'),2)} m/s²`],
+  ['CAD mass vs budget',V('m_cad')?`${f(V('m_cad'),3)} kg vs ${f(V('m_auw'),3)} kg`:'—']];
+ $('#ds tbody').innerHTML=D.map(d=>`<tr><td>${esc(d[0])}</td><td>${esc(d[1])}</td></tr>`).join('');
+ const fx=[S.fea?.ran?'CalculiX FEA ran':'FEA not run'+(S.fea?.reason?': '+S.fea.reason:''),S.cfd?.ran?'OpenFOAM CFD ran':'CFD not run'+(S.cfd?.reason?': '+S.cfd.reason:'')];
+ $('#ccnote').textContent=fx.join(' · ')+'. Where two methods disagree beyond tolerance the model is reported, not tuned.';
+ gallery();
+}
+
+function gallery(){
+ const by={};for(const g of S.figures)(by[g.module]=by[g.module]||[]).push(g);
+ const mods=Object.keys(by);let cur=mods[0];
+ const show=m=>{cur=m;for(const b of $('#gt').children)b.setAttribute('aria-pressed',b.dataset.m===m);
+  $('#gal').innerHTML=by[m].map(g=>{const cap=g.name.replace(/_/g,' ');return `<figure><img loading="lazy" src="${esc(g.file)}" alt="${esc(cap)}" data-c="${esc(MOD[m]+': '+cap)}"><figcaption>${esc(cap)}</figcaption></figure>`}).join('');$('#gal').scrollLeft=0};
+ $('#gt').innerHTML=mods.map(m=>`<button role="tab" data-m="${esc(m)}" aria-pressed="false">${esc(MOD[m]||m)} (${by[m].length})</button>`).join('');
+ $('#gt').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.m)};
+ const step=d=>{const g=$('#gal'),w=g.firstElementChild?.offsetWidth||400;g.scrollBy({left:d*(w+14),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+ $('#gp').onclick=()=>step(-1);$('#gn').onclick=()=>step(1);
+ $('#gal').onkeydown=e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)};
+ $('#gal').onclick=e=>{const i=e.target.closest('img');if(!i)return;$('#dimg').src=i.src;$('#dimg').alt=i.alt;$('#dcap').textContent=i.dataset.c;try{$('#dlg').showModal()}catch(_){}};
+ if(cur)show(cur);
+}
+
+/* ---------------- Figure 1: MATLAB-style 3-D axes ---------------- */
+function nice(lo,hi,n=5){const r=hi-lo||1,raw=r/n,p=10**Math.floor(Math.log10(raw)),s=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=raw);const a=Math.floor(lo/s)*s,b=Math.ceil(hi/s)*s,t=[];for(let v=a;v<=b+s/2;v+=s)t.push(+v.toFixed(10));return{lo:a,hi:b,t}}
+function fig(){
+ const host=$('#fig'),cv=$('#cv'),ov=$('#ov');
+ let gl=null;try{gl=window.THREE&&new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(_){gl=null}
+ if(!gl||!MESH){const im=S.figures.find(g=>g.module==='m7_cad');host.innerHTML=im?`<img src="${esc(im.file)}" alt="Three-view of the assembly" style="width:100%;display:block;background:#fff">`:'<p style="padding:20px">3-D view needs WebGL.</p>';$('.side').style.display='none';return}
+ gl.setPixelRatio(Math.min(devicePixelRatio||1,2));
+ const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,-1e6,1e6);cam.up.set(0,0,1);
+ scene.add(new T.AmbientLight(0xffffff,.52));const head=new T.DirectionalLight(0xffffff,.62);scene.add(head,head.target);
+ const asm=new T.Group(),mis=new T.Group(),drone=new T.Group(),axg=new T.Group();scene.add(asm,mis,axg);mis.add(drone);drone.scale.setScalar(.001);
+ const byName={};const pk=[];
+ for(const p of MESH.parts){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(p.vertices.flat()),3));g.setIndex(p.faces.flat());g.computeVertexNormals();
+  const a=p.name==='prop_disk'?.25:p.name==='canopy'?.88:1;const mt=new T.MeshLambertMaterial({color:p.color,side:T.DoubleSide,transparent:a<1,opacity:a,depthWrite:a>.5});
+  const m=new T.Mesh(g,mt);m.userData=p;asm.add(m);pk.push(m);const l=[m];if(p.name!=='payload'){const d=new T.Mesh(g,mt);d.userData=p;drone.add(d);l.push(d)}byName[p.name]=l}
+ const bb=new T.Box3().setFromObject(asm);
+ $('#lg').innerHTML=MESH.parts.map(p=>`<label><input type="checkbox" checked data-p="${esc(p.name)}"><span class="sw" style="background:${esc(p.color)}"></span>${esc(NAME[p.name]||p.name)}<small>${p.count>1?'×'+esc(p.count):''}</small></label>`).join('');
+ $('#lg').onchange=e=>{const n=e.target.dataset.p;for(const m of byName[n]||[])m.visible=e.target.checked;if(n==='payload'&&pay)pay.visible=e.target.checked;dirty()};
+ // mission scene
+ let pay=null,traj=null,tr=null,payOff=0;
+ if(MIS){const t=MIS.t,n=t.length;tr={t,n,T:t[n-1]};const pts=[];for(let i=0;i<n;i++)pts.push(new T.Vector3(MIS.x[i],MIS.y[i],MIS.z[i]));
+  traj=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0x0072BD}));mis.add(traj);
+  for(const [x,y,r,top] of S.pedestals||[]){const g=new T.CylinderGeometry(r,r,top,40);g.rotateX(Math.PI/2);const b=new T.Mesh(g,new T.MeshLambertMaterial({color:0x9a9a9a}));b.position.set(x,y,top/2);mis.add(b)}
+  const th=S.payload.thickness,pr=S.payload.diameter/2;payOff=-th/2;   // M6 payload_z is the payload's top face
+  const pg=new T.CylinderGeometry(pr,pr,th,48);pg.rotateX(Math.PI/2);pay=new T.Mesh(pg,new T.MeshLambertMaterial({color:0x77AC30}));mis.add(pay);
+  $('#ts').max=tr.T.toFixed(2)}
+ const B={asm:{lo:[bb.min.x,bb.min.y,bb.min.z],hi:[bb.max.x,bb.max.y,bb.max.z],u:'mm'}};
+ if(tr){const mm=k=>[Math.min(...MIS[k]),Math.max(...MIS[k])];const X=mm('x'),Y=mm('y'),Z=mm('z');B.mis={lo:[X[0]-.6,Math.min(Y[0],-.8)-.2,0],hi:[X[1]+.6,Math.max(Y[1],.8)+.2,Z[1]+.5],u:'m'}}
+ let mode='asm',az=50,el=22,zoom=1,pan=new T.Vector3(),ax=null,tnow=0,play=false,last=0,need=true;
+ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+ const col=v=>{const c=document.createElement('canvas').getContext('2d');c.fillStyle=css(v)||'#fff';return new T.Color(c.fillStyle)};
+ function axes(){const b=B[mode],X=nice(b.lo[0],b.hi[0]),Y=nice(b.lo[1],b.hi[1]),Z=nice(b.lo[2],b.hi[2],4);ax={X,Y,Z,u:b.u}}
+ function dir(){const a=az*Math.PI/180,e=Math.max(-89.6,Math.min(89.6,el))*Math.PI/180;return new T.Vector3(Math.sin(a)*Math.cos(e),-Math.cos(a)*Math.cos(e),Math.sin(e))}
+ function grid(){axg.clear();const{X,Y,Z}=ax,d=dir(),g=[],k=[];
+  const zf=el>=0?Z.lo:Z.hi,yw=d.y<0?Y.hi:Y.lo,xw=d.x<0?X.hi:X.lo,L=(a,b,arr)=>arr.push(...a,...b);
+  for(const x of X.t){L([x,Y.lo,zf],[x,Y.hi,zf],g);L([x,yw,Z.lo],[x,yw,Z.hi],g)}for(const y of Y.t){L([X.lo,y,zf],[X.hi,y,zf],g);L([xw,y,Z.lo],[xw,y,Z.hi],g)}
+  for(const z of Z.t){L([X.lo,yw,z],[X.hi,yw,z],g);L([xw,Y.lo,z],[xw,Y.hi,z],g)}
+  const c=[[X.lo,Y.lo],[X.hi,Y.lo],[X.hi,Y.hi],[X.lo,Y.hi]];for(let i=0;i<4;i++)L([...c[i],zf],[...c[(i+1)%4],zf],k);
+  L([X.lo,yw,Z.lo],[X.lo,yw,Z.hi],k);L([X.hi,yw,Z.lo],[X.hi,yw,Z.hi],k);L([X.lo,yw,el>=0?Z.hi:Z.lo],[X.hi,yw,el>=0?Z.hi:Z.lo],k);
+  L([xw,Y.lo,Z.lo],[xw,Y.lo,Z.hi],k);L([xw,Y.hi,Z.lo],[xw,Y.hi,Z.hi],k);L([xw,Y.lo,el>=0?Z.hi:Z.lo],[xw,Y.hi,el>=0?Z.hi:Z.lo],k);
+  const seg=(a,c)=>{const G=new T.BufferGeometry();G.setAttribute('position',new T.Float32BufferAttribute(a,3));axg.add(new T.LineSegments(G,new T.LineBasicMaterial({color:c})))};
+  seg(g,col('--grid'));seg(k,col('--box'));ax.zf=zf;ax.yw=yw;ax.xw=xw}
+ function place(){const{X,Y,Z}=ax,w=host.clientWidth,h=host.clientHeight,P=(x,y,z)=>{const v=new T.Vector3(x,y,z).project(cam);return[(v.x+1)/2*w,(1-v.y)/2*h]};
+  const yn=ax.yw===Y.hi?Y.lo:Y.hi,xn=ax.xw===X.hi?X.lo:X.hi,oy=(yn-ax.yw)*.09,ox=(xn-ax.xw)*.09,s=[],small=w<520;
+  const lab=(p,t,c='')=>s.push(`<span class="${c}" style="left:${p[0].toFixed(1)}px;top:${p[1].toFixed(1)}px">${t}</span>`);
+  const fmt=v=>Math.abs(v)<1e-9?'0':+v.toPrecision(4);
+  if(!(el>80))X.t.forEach((x,i)=>{if(!small||i%2==0)lab(P(x,yn+oy,ax.zf),fmt(x))});if(!(el>80&&Math.abs(Math.sin(az*Math.PI/180))<.2))Y.t.forEach((y,i)=>{if(!small||i%2==0)lab(P(xn+ox,y,ax.zf),fmt(y))});
+  const c1=P(xn,ax.yw,0),c2=P(ax.xw,yn,0),zl=c1[0]<c2[0]?[xn,ax.yw]:[ax.xw,yn];
+  if(Math.abs(el)<80){Z.t.forEach(z=>{const p=P(zl[0],zl[1],z);lab([p[0]-22,p[1]],fmt(z))});const p=P(zl[0],zl[1],(Z.lo+Z.hi)/2);lab([p[0]-54,p[1]],`z [${ax.u}]`,'al')}
+  lab(P((X.lo+X.hi)/2,yn+oy*2.6,ax.zf),`x [${ax.u}]`,'al');lab(P(xn+ox*2.6,(Y.lo+Y.hi)/2,ax.zf),`y [${ax.u}]`,'al');ov.innerHTML=s.join('');
+  $('#stat').textContent=`Rotate   Az: ${(+az).toFixed(1)}  El: ${(+el).toFixed(1)}`+(mode==='mis'?`   t = ${tnow.toFixed(2)} s`:'')}
+ function view(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;gl.setSize(w,h,false);const{X,Y,Z}=ax;
+  let c=new T.Vector3((X.lo+X.hi)/2,(Y.lo+Y.hi)/2,(Z.lo+Z.hi)/2),r=Math.hypot(X.hi-X.lo,Y.hi-Y.lo,Z.hi-Z.lo)/2*1.12;
+  if(mode==='mis'&&$('#fol').checked){c=drone.position.clone();r=.55}
+  c.add(pan);const hh=r/zoom,a=w/h;cam.left=-hh*Math.max(a,1);cam.right=hh*Math.max(a,1);cam.top=hh/Math.min(a,1);cam.bottom=-hh/Math.min(a,1);
+  const d=dir();cam.position.copy(c).addScaledVector(d,r*6);cam.up.set(0,0,1);cam.lookAt(c);cam.updateProjectionMatrix();head.position.copy(cam.position);head.target.position.copy(c);
+  scene.background=col('--axes');grid();gl.render(scene,cam);place()}
+ const dirty=()=>{need=true};
+ function pose(t){if(!tr)return;const{n}=tr,u=Math.max(0,Math.min(tr.T,t))/tr.T*(n-1),i=Math.min(n-2,Math.floor(u)),w=u-i,I=k=>MIS[k][i]*(1-w)+MIS[k][i+1]*w;
+  drone.position.set(I('x'),I('y'),I('z'));drone.rotation.set(I('roll'),I('pitch'),I('yaw'),'ZYX');pay.position.set(I('payload_x'),I('payload_y'),I('payload_z')+payOff);
+  tnow=t;$('#ts').value=t.toFixed(2);const ev=(S.mission.events||[]).filter(e=>e[0]<=t+1e-6).pop();$('#tout').textContent=`t = ${t.toFixed(2)} s${ev?' · '+ev[1]:''}`;traces()}
+ function loop(ts){if(play){const dt=Math.min(.1,(ts-(last||ts))/1000)*(+$('#spd').value);tnow+=dt;if(tnow>=tr.T){tnow=tr.T;setPlay(false)}pose(tnow);need=true}last=ts;if(need){need=false;view()}requestAnimationFrame(loop)}
+ function setPlay(p){play=p;last=0;$('#pp').textContent=p?'❚❚ Pause':'▶ Play';$('#pp').setAttribute('aria-label',p?'Pause':'Play')}
+ function setMode(m){mode=m;$('#mAsm').setAttribute('aria-pressed',m==='asm');$('#mMis').setAttribute('aria-pressed',m==='mis');asm.visible=m==='asm';mis.visible=m==='mis';
+  $('#win').classList.toggle('mission',m==='mis');$('#ftitle').textContent=m==='asm'?'Figure 1: KESTREL-B assembly':'Figure 1: pick-and-place mission, 6-DOF simulation (M6)';
+  pan.set(0,0,0);zoom=1;axes();if(m==='mis'){az=-37.5;el=30;pose(tnow)}else{az=50;el=22;setPlay(false)}need=true;requestAnimationFrame(traces)}
+ $('#mAsm').onclick=()=>setMode('asm');$('#mMis').onclick=()=>{if(tr)setMode('mis')};if(!tr)$('#mMis').disabled=true;
+ for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>{[az,el]=b.dataset.v.split(',').map(Number);dirty()};
+ $('#zin').onclick=()=>{zoom*=1.25;dirty()};$('#zout').onclick=()=>{zoom/=1.25;dirty()};$('#reset').onclick=()=>{zoom=1;pan.set(0,0,0);az=mode==='asm'?50:-37.5;el=mode==='asm'?22:30;dirty()};
+ $('#pp').onclick=()=>{if(tnow>=tr.T)tnow=0;setPlay(!play)};$('#ts').oninput=e=>{setPlay(false);pose(+e.target.value);dirty()};$('#fol').onchange=dirty;
+ // pointer: rotate3d / pan / pick
+ let drag=null,active=false;const ray=new T.Raycaster();
+ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,pan:e.shiftKey||e.button===2};active=true;host.style.cursor='grabbing';try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+  if(drag.pan){const s=(cam.right-cam.left)/host.clientWidth,r=new T.Vector3().setFromMatrixColumn(cam.matrix,0),u=new T.Vector3().setFromMatrixColumn(cam.matrix,1);pan.addScaledVector(r,-dx*s).addScaledVector(u,dy*s)}
+  else{az=((az-dx*.45+540)%360)-180;el=Math.max(-90,Math.min(90,el+dy*.45))}dirty()});
+ const up=e=>{if(drag&&Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)<4&&mode==='asm')pick(e);drag=null;host.style.cursor=''};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{drag=null});
+ cv.addEventListener('contextmenu',e=>e.preventDefault());host.addEventListener('pointerleave',()=>{active=false});
+ cv.addEventListener('wheel',e=>{if(!active)return;e.preventDefault();zoom*=Math.exp(-e.deltaY*.0015);zoom=Math.max(.2,Math.min(40,zoom));dirty()},{passive:false});
+ let sel=null;function pick(e){const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
+  const hit=ray.intersectObjects(pk.filter(m=>m.visible),false).find(h=>h.object.material.opacity>.5)||ray.intersectObjects(pk.filter(m=>m.visible),false)[0];
+  if(sel)sel.material.emissive?.setHex(0);sel=hit?hit.object:null;if(!sel){$('#insp').innerHTML='<dt>Property inspector</dt><dd>Click a part in the figure.</dd>';dirty();return}
+  sel.material.emissive?.setHex(0x333333);const p=sel.userData,q=hit.point;
+  $('#insp').innerHTML=`<dt>Part</dt><dd><b>${esc(NAME[p.name]||p.name)}</b>${p.count>1?' ×'+esc(p.count):''}</dd><dt>Material</dt><dd>${esc(p.material)}</dd><dt>Picked point (body frame)</dt><dd>x ${q.x.toFixed(1)}, y ${q.y.toFixed(1)}, z ${q.z.toFixed(1)} mm</dd><dt>Geometry</dt><dd>${esc(p.structural?'computed solid (M3/M4/M5 → M7)':'catalog reference body')}</dd>`;dirty()}
+ // mission traces: two MATLAB-style subplots
+ function traces(){const c=$('#tc');if(!tr||mode!=='mis'||!c.clientWidth)return;const W=c.clientWidth,H=c.clientHeight,dp=Math.min(devicePixelRatio||1,2);c.width=W*dp;c.height=H*dp;const g=c.getContext('2d');g.setTransform(dp,0,0,dp,0,0);
+  g.fillStyle=css('--axes');g.fillRect(0,0,W,H);const ink=css('--ink'),gr=css('--grid'),bx=css('--box');g.font='11px Helvetica,Arial,sans-serif';
+  const L=52,R=12,rows=[['z','z_sp','Altitude [m]'],['power_total',null,'Power [W]']],h=(H-34)/2;
+  rows.forEach(([k,k2,lab],j)=>{const top=8+j*(h+6),ys=MIS[k].concat(k2?MIS[k2]:[]),Y=nice(Math.min(...ys),Math.max(...ys),3),X=nice(0,tr.T,6);
+   const px=t=>L+(t-X.lo)/(X.hi-X.lo)*(W-L-R),py=v=>top+h-(v-Y.lo)/(Y.hi-Y.lo)*h;
+   g.fillStyle='rgba(119,172,48,.14)';let s0=null;MIS.gripper_on.forEach((v,i)=>{if(v&&s0==null)s0=i;if((!v||i===tr.n-1)&&s0!=null){g.fillRect(px(tr.t[s0]),top,px(tr.t[i])-px(tr.t[s0]),h);s0=null}});
+   g.strokeStyle=gr;g.lineWidth=1;g.beginPath();for(const t of X.t){g.moveTo(px(t),top);g.lineTo(px(t),top+h)}for(const v of Y.t){g.moveTo(L,py(v));g.lineTo(W-R,py(v))}g.stroke();
+   const line=(arr,c,d)=>{g.strokeStyle=c;g.setLineDash(d||[]);g.lineWidth=1.4;g.beginPath();arr.forEach((v,i)=>{const x=px(tr.t[i]),y=py(v);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.setLineDash([])};
+   if(k2)line(MIS[k2],'#D95319',[5,3]);line(MIS[k],'#0072BD');g.strokeStyle=bx;g.strokeRect(L,top,W-L-R,h);g.fillStyle=ink;g.textAlign='right';g.textBaseline='middle';
+   for(const v of Y.t)g.fillText(+v.toPrecision(3),L-4,py(v));g.save();g.translate(11,top+h/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText(lab,0,0);g.restore();
+   if(j===1){g.textAlign='center';g.textBaseline='top';for(const t of X.t)g.fillText(t,px(t),top+h+3)}
+   g.strokeStyle='#A2142F';g.lineWidth=1.2;g.beginPath();g.moveTo(px(tnow),top);g.lineTo(px(tnow),top+h);g.stroke()});
+  g.fillStyle=css('--mute');g.textAlign='right';g.textBaseline='bottom';g.fillText('Time [s] · shaded: gripper on · dashed: altitude set-point',W-R,H-1)}
+ $('#tc').addEventListener('pointerdown',e=>{if(!tr)return;const r=e.target.getBoundingClientRect(),t=(e.clientX-r.left-52)/(r.width-64)*nice(0,tr.T,6).hi;setPlay(false);pose(Math.max(0,Math.min(tr.T,t)));dirty()});
+ const ro=new ResizeObserver(()=>{dirty();traces()});ro.observe(host);ro.observe($('#tc'));
+ const mo=new MutationObserver(()=>{dirty();traces()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{dirty();traces()});
+ axes();if(tr)pose(0);requestAnimationFrame(loop);
+ $('#srcnote').textContent=`Geometry: ${MESH.parts.length} part groups from M7 (${MESH.units}, ${MESH.frame}). Mission: ${tr?tr.T.toFixed(1)+' s flown by the M6 6-DOF model with the designed controller, payload on pedestals':'no M6 log'}.`;
+}
+
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#cmd').textContent.replace(/^>> /gm,'').replace(/\s+%.*$/gm,''));$('#copied').textContent='Copied.'}catch(_){$('#copied').textContent='Copy is blocked here; select the text instead.'}};
+Promise.all([get('data/summary.json'),get('data/mesh.json').catch(()=>null),get('data/mission.json').catch(()=>null)]).then(([s,m,mi])=>{S=s;MESH=m;MIS=mi;text();fig()}).catch(e=>{$('#finding').textContent='Could not load the design data: '+e.message})
+}
+</script>
+</body>
+</html>

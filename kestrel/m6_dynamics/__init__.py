@@ -132,7 +132,7 @@ def run(state, ctx) -> dict:
     st.set("flight_logs", logs, "path", SRC)
     st.set("m6_plots", figs, "path", SRC)
     st.set("m6_missing_inputs", veh.missing, "-", SRC)
-    st.set("mission_summary", _clean({k: v for k, v in info["mission"].items() if k not in ("pedestals",)}), "-", SRC)
+    st.set("mission_summary", _clean(info["mission"]), "-", SRC, note="pedestals: [x, y, radius, top z] in m")
     n_pass = sum(r["pass"] for r in rows)
     summary = {"scenarios_passed": f"{n_pass}/{len(rows)}", "GM_dB": margins_out["GM_dB"], "PM_deg": margins_out["PM_deg"],
                "wind_pos_error": info["wind"]["e_max"], "a_z_max": a_z, "a_xy_max": a_xy, "I_motor_peak": I_peak,

@@ -1,0 +1,9 @@
+{% set foam_object = "decomposeParDict" %}{% include "_header.j2" %}
+// "simple" needs no third-party library (scotch/metis may be stubs in packaged builds).
+numberOfSubdomains {{ n_procs }};
+method          simple;
+coeffs
+{
+    n           ({{ n_procs }} 1 1);
+    delta       0.001;
+}

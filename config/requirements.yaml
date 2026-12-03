@@ -155,6 +155,7 @@ design_inputs:
     vortex_motor_eff: 0.70
     vortex_motor_mass: 0.025    # [kg] small outrunner + ESC
     vortex_gap_scale: 0.05      # lift halves at h = scale x R (leakage), assumption
+    misc_mass: 0.010            # [kg] duct, wiring and fasteners not modelled as CAD solids
     selection: lift_per_watt   # PLAN 5f: keep the better lift/W; or force 'bernoulli' / 'vortex'
   # First-iteration estimates only.  Each one is replaced as soon as the module
   # that computes it has run (M2 catalog, M3/M4/M5 geometry, M7 CAD solids).

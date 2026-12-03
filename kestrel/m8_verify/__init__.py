@@ -92,6 +92,10 @@ def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
     if cfd.get("ran") and cfd.get("D_cfd"):
         out.append(_check(f"Body drag at {cfd.get('V', di.cruise_speed):g} m/s: build-up vs CFD (OpenFOAM)", "CFD",
                           cfd.get("D_cfd"), "build-up", cfd.get("D_model"), di.cfd_tolerance, note=cfd.get("note", "")))
+        if cfd.get("arm_download_cfd") is not None:
+            out.append(_check("Arm download in the rotor slipstream: strip model vs CFD case 2", "CFD",
+                              cfd.get("arm_download_cfd"), "strip model", cfd.get("arm_download_model"),
+                              di.cfd_tolerance, note="2-D section, steady RANS averaged; " + cfd.get("note", "")))
     else:
         out.append(_check("Body drag: build-up vs CFD (OpenFOAM)", "CFD", None, "build-up", state.get("D_total_cruise"),
                           di.cfd_tolerance, note=cfd.get("reason", "CFD not run (pipeline option --cfd)")))

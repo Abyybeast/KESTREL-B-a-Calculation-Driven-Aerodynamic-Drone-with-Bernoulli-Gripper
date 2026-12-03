@@ -65,6 +65,40 @@ def run_module(key: str, state: DesignState, ctx: Context, log: list) -> dict:
     return r
 
 
+def run_cfd(state: DesignState, ctx: Context) -> dict:
+    """Run CFD cases 1 (body drag at cruise) and 2 (arm section in the slipstream) on the final design.
+
+    Writes ``cfd_report`` with the case-1 drag next to the M3 build-up (rotors excluded on both
+    sides) and the case-2 download on one arm next to the M3 fairing-trade estimate.
+    """
+    from kestrel.m3_aero import cfd
+
+    rep: dict = {"ran": False, "V": ctx.di.cruise_speed}
+    ok, why = cfd.openfoam_available()
+    if not ok:
+        rep["reason"] = f"OpenFOAM not available: {why}"
+        state.set("cfd_report", rep, "-", "m3_aero")
+        return rep
+    br = dict(state.get("drag_breakdown_cruise") or {})
+    br.pop("rotor_H", None)
+    res = {}
+    for case in (1, 2):
+        d = cfd.write_case(state, ctx, case=case, level="coarse")
+        res[case] = cfd.run_case(d, ctx)
+    r1, r2 = res[1], res[2]
+    rep.update({"ran": bool(r1.get("ran")), "case1": r1, "case2": r2, "level": "coarse",
+                "D_model": sum(br.values()) if br else None,
+                "D_cfd": float(-r1["force"][0]) if r1.get("ran") else None,
+                "reason": r1.get("reason", "")})
+    if r2.get("ran") and r2.get("force_arm") is not None:
+        rep["arm_download_cfd"] = float(r2["force_arm"])
+        rep["arm_download_model"] = float(state["thrust_loss_arm"]) * float(state["T_hover"])
+    rep["note"] = ("coarse mesh only; mesh independence (< 3 %) not verified" +
+                   ("" if r1.get("converged") else "; case 1 residuals did not reach the target"))
+    state.set("cfd_report", rep, "-", "m3_aero", "OpenFOAM simpleFoam k-omega SST, rotors not modelled in case 1")
+    return {k: rep.get(k) for k in ("ran", "D_cfd", "D_model", "arm_download_cfd", "arm_download_model", "reason")}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--until", choices=ORDER, default="m8", help="last module to run")
@@ -120,6 +154,12 @@ def main(argv: list[str] | None = None) -> int:
     state.meta["converged"] = converged if last >= ORDER.index("m3") else None
     state.meta["iterations"] = state.iteration
     state.meta["timing"] = timing
+    if a.cfd and ctx.run_external and last >= ORDER.index("m7"):
+        ctx.log("\n=== CFD (OpenFOAM) ===")
+        t0 = time.time()
+        rep = run_cfd(state, ctx)
+        timing.append({"iteration": state.iteration, "module": "cfd", "seconds": time.time() - t0})
+        ctx.log(f"  cfd ({time.time() - t0:5.0f} s): {_short(rep)}")
     if last >= ORDER.index("m8"):
         ctx.log("\n=== verification ===")
         run_module("m8", state, ctx, timing)

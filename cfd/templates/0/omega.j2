@@ -1,0 +1,32 @@
+{% set foam_object = "omega" %}{% set foam_class = "volScalarField" %}{% set foam_location = "0" %}{% include "_header.j2" %}
+omegaInf        {{ omega_inf }};
+
+dimensions      [0 0 -1 0 0 0 0];
+internalField   uniform $omegaInf;
+
+boundaryField
+{
+{% for b in domain_patches %}
+    {{ b.name }}
+    {
+{% if b.kind == "inlet" %}
+        type            fixedValue;
+        value           uniform $omegaInf;
+{% elif b.kind in ("outlet", "open") %}
+        type            inletOutlet;
+        inletValue      uniform $omegaInf;
+        value           uniform $omegaInf;
+{% elif b.kind == "slip" %}
+        type            zeroGradient;
+{% else %}
+        type            {{ b.type }};
+{% endif %}
+    }
+{% endfor %}
+    wall
+    {
+        type            omegaWallFunction;
+        value           uniform $omegaInf;
+    }
+    #includeEtc "caseDicts/setConstraintTypes"
+}

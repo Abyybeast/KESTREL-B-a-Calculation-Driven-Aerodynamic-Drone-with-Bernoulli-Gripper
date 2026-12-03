@@ -224,20 +224,6 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("m_arm_tubes", n * float(pick["mu"]) * lay["r_motor"], "kg", S)
     state.set("m_plates", 2 * _plate_area(cp, lay) * plate_t * mat_p.rho, "kg", S, "base plate + battery tray")
 
-    # ---------------- 4f FEA cross-check -------------------------------------------
-    fea = {"ran": False, "reason": "fea.py not available"}
-    try:
-        from . import fea as fea_mod
-
-        if ctx.run_external and hasattr(fea_mod, "run_arm_fea"):
-            fea = fea_mod.run_arm_fea(state, ctx)
-    except Exception as exc:  # pragma: no cover
-        fea = {"ran": False, "reason": f"{type(exc).__name__}: {exc}"}
-    if fea.get("ran"):
-        fea["delta_ratio"] = fea["delta_tip"] / delta
-        if fea.get("f1"):
-            fea["f1_ratio"] = fea["f1"] / f1
-    state.set("fea_report", fea, "-", S)
 
     sf_min_item = min(sf_items, key=sf_items.get)
     s = state.set
@@ -255,6 +241,21 @@ def run(state: DesignState, ctx: Context) -> dict:
     s("SF_drop_frame", min(sf_drop_arm, sf_drop_plate), "-", S, "arm/plate under the load the legs let through")
     s("drop_ok", drop_ok, "-", S)
     s("tube_sweep", sweep.to_dict(orient="records"), "-", S)
+
+    # ---------------- 4f FEA cross-check (after L_arm & co. are written) -----------
+    fea = {"ran": False, "reason": "fea.py not available"}
+    try:
+        from . import fea as fea_mod
+
+        if ctx.run_external and hasattr(fea_mod, "run_arm_fea"):
+            fea = fea_mod.run_arm_fea(state, ctx)
+    except Exception as exc:  # pragma: no cover
+        fea = {"ran": False, "reason": f"{type(exc).__name__}: {exc}"}
+    if fea.get("ran"):
+        fea["delta_ratio"] = fea["delta_tip"] / delta
+        if fea.get("f1"):
+            fea["f1_ratio"] = fea["f1"] / f1
+    state.set("fea_report", fea, "-", S)
 
     if ctx.plots:
         _plots(state, ctx, sweep, pick, m_tip, sf_items)

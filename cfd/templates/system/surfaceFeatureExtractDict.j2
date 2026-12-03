@@ -1,0 +1,14 @@
+{% set foam_object = "surfaceFeatureExtractDict" %}{% include "_header.j2" %}
+{% for s in surfaces %}
+{{ s.file }}
+{
+    extractionMethod    extractFromSurface;
+    includedAngle       {{ feature_angle }};
+    subsetFeatures
+    {
+        nonManifoldEdges    no;
+        openEdges           yes;
+    }
+    writeObj            no;
+}
+{% endfor %}

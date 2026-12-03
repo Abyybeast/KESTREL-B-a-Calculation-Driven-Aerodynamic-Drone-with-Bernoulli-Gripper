@@ -1,0 +1,121 @@
+{% set foam_object = "snappyHexMeshDict" %}{% include "_header.j2" %}
+castellatedMesh true;
+snap            true;
+addLayers       {{ "true" if layers > 0 else "false" }};
+
+geometry
+{
+{% for s in surfaces %}
+    {{ s.file }}
+    {
+        type triSurfaceMesh;
+        name {{ s.name }};
+    }
+{% endfor %}
+{% for r in regions %}
+    {{ r.name }}
+    {
+{% if r.kind == "box" %}
+        type searchableBox;
+        min ({{ r.min[0] }} {{ r.min[1] }} {{ r.min[2] }});
+        max ({{ r.max[0] }} {{ r.max[1] }} {{ r.max[2] }});
+{% else %}
+        type searchableCylinder;
+        point1 ({{ r.p1[0] }} {{ r.p1[1] }} {{ r.p1[2] }});
+        point2 ({{ r.p2[0] }} {{ r.p2[1] }} {{ r.p2[2] }});
+        radius {{ r.radius }};
+{% endif %}
+    }
+{% endfor %}
+}
+
+castellatedMeshControls
+{
+    maxLocalCells       {{ max_local_cells }};
+    maxGlobalCells      {{ max_global_cells }};
+    minRefinementCells  10;
+    maxLoadUnbalance    0.10;
+    nCellsBetweenLevels 3;
+
+    features
+    (
+{% for s in surfaces %}        { file "{{ s.emesh }}"; level {{ s.level[0] }}; }
+{% endfor %}    );
+
+    refinementSurfaces
+    {
+{% for s in surfaces %}
+        {{ s.name }}
+        {
+            level ({{ s.level[0] }} {{ s.level[1] }});
+            patchInfo
+            {
+                type wall;
+                inGroups (body);
+            }
+        }
+{% endfor %}
+    }
+
+    resolveFeatureAngle 30;
+
+    refinementRegions
+    {
+{% for r in regions %}
+        {{ r.name }}
+        {
+            mode inside;
+            levels ((1E15 {{ r.level }}));
+        }
+{% endfor %}
+    }
+
+    locationInMesh ({{ location[0] }} {{ location[1] }} {{ location[2] }});
+    allowFreeStandingZoneFaces true;
+}
+
+snapControls
+{
+    nSmoothPatch            3;
+    tolerance               2.0;
+    nSolveIter              50;
+    nRelaxIter              5;
+    nFeatureSnapIter        10;
+    implicitFeatureSnap     false;
+    explicitFeatureSnap     true;
+    multiRegionFeatureSnap  false;
+}
+
+addLayersControls
+{
+    relativeSizes       true;
+    layers
+    {
+        "({{ surfaces | map(attribute='name') | join('|') }})"
+        {
+            nSurfaceLayers {{ layers }};
+        }
+    }
+    expansionRatio      1.2;
+    finalLayerThickness 0.5;
+    minThickness        0.1;
+    nGrow               0;
+    featureAngle        60;
+    slipFeatureAngle    30;
+    nRelaxIter          3;
+    nSmoothSurfaceNormals 1;
+    nSmoothNormals      3;
+    nSmoothThickness    10;
+    maxFaceThicknessRatio 0.5;
+    maxThicknessToMedialRatio 0.3;
+    minMedialAxisAngle  90;
+    nBufferCellsNoExtrude 0;
+    nLayerIter          50;
+}
+
+meshQualityControls
+{
+    #include "meshQualityDict"
+}
+
+mergeTolerance 1e-6;

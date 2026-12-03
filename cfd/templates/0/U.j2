@@ -1,0 +1,34 @@
+{% set foam_object = "U" %}{% set foam_class = "volVectorField" %}{% set foam_location = "0" %}{% include "_header.j2" %}
+Uinf            ({{ U_inf[0] }} {{ U_inf[1] }} {{ U_inf[2] }});
+
+dimensions      [0 1 -1 0 0 0 0];
+internalField   uniform $Uinf;
+
+boundaryField
+{
+{% for b in domain_patches %}
+    {{ b.name }}
+    {
+{% if b.kind == "inlet" %}
+        type            fixedValue;
+        value           uniform $Uinf;
+{% elif b.kind == "outlet" %}
+        type            inletOutlet;
+        inletValue      uniform (0 0 0);
+        value           uniform $Uinf;
+{% elif b.kind == "open" %}
+        type            pressureInletOutletVelocity;
+        value           uniform (0 0 0);
+{% elif b.kind == "slip" %}
+        type            slip;
+{% else %}
+        type            {{ b.type }};
+{% endif %}
+    }
+{% endfor %}
+    wall
+    {
+        type            noSlip;
+    }
+    #includeEtc "caseDicts/setConstraintTypes"
+}

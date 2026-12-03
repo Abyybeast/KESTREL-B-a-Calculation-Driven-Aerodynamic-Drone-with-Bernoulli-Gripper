@@ -57,7 +57,7 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "induced_velocity_profile": ({"r": list(np.linspace(0.02, 0.165, 12)), "v_i": list(4.5 * np.sin(np.linspace(0.3, 2.9, 12)) + 1.0)}, "m, m/s"),
     # M3
     "canopy_params": ({"L": 0.26, "W": 0.12, "H": 0.085, "x_max_frac": 0.40, "n_nose": 2.0, "n_tail": 1.6,
-                        "t_shell": 1.2e-3, "z_center": 0.020, "incidence_deg": -6.0}, "m"),
+                        "t_shell": 1.2e-3, "z_center": 0.020, "incidence_deg": 6.0}, "m"),
     "arm_chord": (0.050, "m"),
     "arm_tc": (0.38, "-"),
     "arm_fairing": (True, "-"),
