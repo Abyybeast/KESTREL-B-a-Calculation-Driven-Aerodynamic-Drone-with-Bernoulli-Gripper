@@ -12,7 +12,7 @@ FoamFile
     object      omega;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-omegaInf        8.85675;
+omegaInf        8.85608;
 
 dimensions      [0 0 -1 0 0 0 0];
 internalField   uniform $omegaInf;

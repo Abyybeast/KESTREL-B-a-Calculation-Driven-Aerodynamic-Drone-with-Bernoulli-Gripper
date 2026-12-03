@@ -2,7 +2,8 @@
 """KESTREL-B design pipeline (PLAN §3).
 
     M1 mass -> M2 propulsion -> M3 aero, M4 structure, M5 gripper -> M6 dynamics -> M7 CAD -> M1 mass
-    repeat until |delta AUW| / AUW < convergence_tol (1 %) or max_iterations, then M8 verification + report.
+    repeat until |delta AUW| / AUW < convergence_tol (1 %) or max_iterations, then M9 electronics
+    (board values, outlines, checks; KiCad files via scripts/build_pcb.py) and M8 verification + report.
 
 Feedback paths: M3 canopy -> M2 wheelbase; M5 blower power -> M2 endurance; M6 a_z,max / a_xy,max -> M5;
 M6 peak motor current -> M2 ESC; M7 CAD masses -> M1.
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
 import sys
 import time
 from pathlib import Path
@@ -38,6 +40,7 @@ MODULES = {
     "m5": "kestrel.m5_gripper",
     "m6": "kestrel.m6_dynamics",
     "m7": "kestrel.m7_cad",
+    "m9": "kestrel.m9_electronics",
     "m8": "kestrel.m8_verify",
 }
 ORDER = list(MODULES)
@@ -69,7 +72,8 @@ def run_cfd(state: DesignState, ctx: Context) -> dict:
     """Run CFD cases 1 (body drag at cruise) and 2 (arm section in the slipstream) on the final design.
 
     Writes ``cfd_report`` with the case-1 drag next to the M3 build-up (rotors excluded on both
-    sides) and the case-2 download on one arm next to the M3 fairing-trade estimate.
+    sides) and the case-2 drag area per length of the governing truss member in the slipstream next to
+    the M3 cross-flow model (and the arm download scaled by the same ratio).
     """
     from kestrel.m3_aero import cfd
 
@@ -81,20 +85,24 @@ def run_cfd(state: DesignState, ctx: Context) -> dict:
         return rep
     br = dict(state.get("drag_breakdown_cruise") or {})
     br.pop("rotor_H", None)
-    res = {}
+    res, dirs = {}, {}
     for case in (1, 2):
-        d = cfd.write_case(state, ctx, case=case, level="coarse")
-        res[case] = cfd.run_case(d, ctx)
+        dirs[case] = cfd.write_case(state, ctx, case=case, level="coarse")
+        res[case] = cfd.run_case(dirs[case], ctx)
     r1, r2 = res[1], res[2]
     rep.update({"ran": bool(r1.get("ran")), "case1": r1, "case2": r2, "level": "coarse",
                 "D_model": sum(br.values()) if br else None,
                 "D_cfd": float(-r1["force"][0]) if r1.get("ran") else None,
                 "reason": r1.get("reason", "")})
-    if r2.get("ran") and r2.get("force_arm") is not None:
-        rep["arm_download_cfd"] = float(r2["force_arm"])
-        rep["arm_download_model"] = float(state["thrust_loss_arm"]) * float(state["T_hover"])
+    if r2.get("ran") and r2.get("cdl_cfd") is not None:
+        info2 = json.loads((Path(dirs[2]) / "case.json").read_text())
+        rep.update({"case2_member": info2.get("member"), "cdl_cfd": float(r2["cdl_cfd"]),
+                    "cdl_model": float(info2["cdl_model"]), "member_download_cfd": float(r2["force_member"]),
+                    "member_download_model": float(info2["D_member_model"]),
+                    "arm_download_cfd": float(r2["force_arm"]), "arm_download_model": float(info2["D_arm_model"])})
     state.set("cfd_report", rep, "-", "m3_aero", "OpenFOAM simpleFoam k-omega SST, rotors not modelled in case 1")
-    return {k: rep.get(k) for k in ("ran", "D_cfd", "D_model", "arm_download_cfd", "arm_download_model", "reason")}
+    return {k: rep.get(k) for k in ("ran", "D_cfd", "D_model", "cdl_cfd", "cdl_model", "arm_download_cfd",
+                                    "arm_download_model", "reason")}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -108,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--catalog", type=Path, default=None, help="catalog directory (default config/catalog)")
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--verify-only", action="store_true",
-                    help="re-run M8 only on the saved outputs/design_state.json (the design is not changed)")
+                    help="re-run M9 (electronics) and M8 on the saved outputs/design_state.json (frame not changed)")
     a = ap.parse_args(argv)
 
     paths.ensure_dirs()
@@ -123,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
             ctx.log("no design_state.json: run the pipeline first")
             return 1
         timing = list(state.meta.get("timing", []))
+        run_module("m9", state, ctx, timing)
         run_module("m8", state, ctx, timing)
         state.meta["timing"] = timing
         state.save(paths.DESIGN_STATE)
@@ -170,6 +179,9 @@ def main(argv: list[str] | None = None) -> int:
         rep = run_cfd(state, ctx)
         timing.append({"iteration": state.iteration, "module": "cfd", "seconds": time.time() - t0})
         ctx.log(f"  cfd ({time.time() - t0:5.0f} s): {_short(rep)}")
+    if last >= ORDER.index("m9"):
+        ctx.log("\n=== electronics ===")
+        run_module("m9", state, ctx, timing)
     if last >= ORDER.index("m8"):
         ctx.log("\n=== verification ===")
         run_module("m8", state, ctx, timing)

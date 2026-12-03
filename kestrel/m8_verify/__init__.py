@@ -74,8 +74,8 @@ def _check(name, a_label, a, b_label, b, tol, kind="rel", note="") -> dict:
 
 
 # CAD part group -> mass estimate written by the sizing module before any CAD exists
-SIZING_MASS = {"canopy": "m_canopy", "arm_tubes": "m_arm_tubes", "arm_fairings": "m_arm_fairings", "plates": "m_plates",
-               "leg_fins": "m_leg_fins", "arm_clamps": "m_arm_clamps", "motor_pods": "m_motor_pods"}
+SIZING_MASS = {"canopy": "m_canopy", "canopy_ribs": "m_canopy_ribs", "arm_trusses": "m_arm_trusses",
+               "hub_webs": "m_hub_webs", "plates": "m_plates", "leg_fins": "m_leg_fins", "motor_pods": "m_motor_pods"}
 
 
 def cad_mass_pairs(state: DesignState) -> dict[str, tuple[float, float]]:
@@ -125,24 +125,40 @@ def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
                       "BEMT", state.get("P_shaft_bemt"), di.bemt_tolerance, note="Phase 2 gate"))
     fea = state.get("fea_report") or {}
     if fea.get("ran"):
-        out.append(_check("Arm tip deflection: beam vs FEA (CalculiX)", "FEA", fea.get("delta_tip"), "beam",
-                          state.get("delta_tip"), di.fea_tolerance))
-        if fea.get("f1"):
-            out.append(_check("Arm first mode: Rayleigh vs FEA (CalculiX)", "FEA", fea.get("f1"), "Rayleigh",
-                              state.get("f1_arm"), di.fea_tolerance))
+        pin, frame = fea.get("truss") or {}, fea.get("frame") or {}
+        # same model, other solver: pin-jointed truss elements must reproduce the direct stiffness method
+        out.append(_check("Arm tip deflection: direct stiffness vs CalculiX truss elements (pin joints)", "FEA",
+                          pin.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_solver_tolerance,
+                          note="verifies the M4 solver chain; T3D2, same nodes, sections and loads"))
+        out.append(_check("Arm first mode: direct stiffness vs CalculiX truss elements (pin joints)", "FEA",
+                          pin.get("f1"), "DSM", state.get("f1_arm"), di.fea_solver_tolerance,
+                          note="lumped node and tip masses in both"))
+        # other physics: bonded joints are closer to rigid; the sizing assumes pins (conservative for stiffness)
+        out.append(_check("Arm tip deflection: pin-jointed design vs rigid-jointed frame (CalculiX B32R)", "FEA frame",
+                          frame.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_tolerance,
+                          note="joint rigidity effect; the frame is expected to be stiffer"))
+        out.append(_check("Arm first mode: pin-jointed design vs rigid-jointed frame (CalculiX B32R)", "FEA frame",
+                          frame.get("f1"), "DSM", state.get("f1_arm"), di.fea_tolerance,
+                          note="joint rigidity effect; the frame is expected to be stiffer"))
     else:
-        out.append(_check("Arm tip deflection: beam vs FEA (CalculiX)", "FEA", None, "beam", state.get("delta_tip"),
-                          di.fea_tolerance, note=fea.get("reason", "FEA not run")))
+        out.append(_check("Arm tip deflection: direct stiffness vs FEA (CalculiX)", "FEA", None, "DSM",
+                          state.get("delta_tip"), di.fea_tolerance, note=fea.get("reason", "FEA not run")))
     cfd = state.get("cfd_report") or {}
     if cfd.get("ran") and cfd.get("D_cfd"):
         out.append(_check(f"Body drag at {cfd.get('V', di.cruise_speed):g} m/s: build-up vs CFD (OpenFOAM)", "CFD",
                           cfd.get("D_cfd"), "build-up", cfd.get("D_model"), di.cfd_tolerance,
                           note="rotors not modelled; " + _cfd_note(cfd.get("case1") or {}, cfd.get("level", "coarse"))))
-        if cfd.get("arm_download_cfd") is not None:
-            out.append(_check("Arm download in the rotor slipstream: strip model vs CFD case 2", "CFD",
-                              cfd.get("arm_download_cfd"), "strip model", cfd.get("arm_download_model"),
-                              di.cfd_tolerance, note="2-D section, steady RANS averaged over the last writes; "
-                              + _cfd_note(cfd.get("case2") or {}, cfd.get("level", "coarse"))))
+        if cfd.get("cdl_cfd") is not None:
+            note2 = (f"member {cfd.get('case2_member')} in the slipstream, 2-D slab at its effective normal speed; "
+                     "steady RANS averaged over the last writes; "
+                     + _cfd_note(cfd.get("case2") or {}, cfd.get("level", "coarse")))
+            out.append(_check("Truss member drag area per length in the rotor slipstream: cross-flow model vs CFD "
+                              "case 2", "CFD", cfd.get("cdl_cfd"), "cross-flow model", cfd.get("cdl_model"),
+                              di.cfd_tolerance, note=note2))
+            out.append(_check("Arm download in hover: member model vs CFD case 2 (scaled by the member ratio)", "CFD",
+                              cfd.get("arm_download_cfd"), "member model", cfd.get("arm_download_model"),
+                              di.cfd_tolerance, note="the CFD/model ratio of the governing member applied to the "
+                              "whole arm"))
     else:
         out.append(_check("Body drag: build-up vs CFD (OpenFOAM)", "CFD", None, "build-up", state.get("D_total_cruise"),
                           di.cfd_tolerance, note=cfd.get("reason", "CFD not run (pipeline option --cfd)")))
@@ -177,7 +193,9 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("cross_checks", cc, "-", S)
     state.set("sensitivity", sens, "-", S)
     state.set("requirements_passed", n_pass, "-", S, f"{n_pass} of {len(mat)}")
-    state.set("design_closed", n_pass == len(mat) and all(c["status"] != "fail" for c in cc), "-", S)
+    ec = state.get("electronics_checks") or []
+    state.set("design_closed", n_pass == len(mat) and all(c["status"] != "fail" for c in cc)
+              and all(c["pass"] for c in ec), "-", S, "requirements, cross-checks and M9 electrical checks")
     if ctx.plots:
         _plots(state, ctx, mat, sens)
     files = report.write(state, ctx)

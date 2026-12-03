@@ -44,6 +44,11 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "motor_mass": (0.085, "kg"),
     "motor_bolt_circle": (0.019, "m"),
     "battery_v_nom": (14.4, "V"),
+    "battery_cells": ([4, 2], "-"),
+    "esc_id": ("ta_esc40", "-"),            # row of tests/data/catalog_min/avionics.csv
+    "I_motor_max": (12.0, "A"),
+    "I_batt_max": (50.0, "A"),
+    "P_hover_gripper": (175.0, "W"),
     "battery_capacity": (8.4, "Ah"),
     "battery_r_pack": (0.025, "ohm"),
     "battery_dims": ([0.145, 0.045, 0.045], "m"),
@@ -58,9 +63,10 @@ REFERENCE_VALUES: dict[str, tuple] = {
     # M3
     "canopy_params": ({"L": 0.26, "W": 0.12, "H": 0.085, "x_max_frac": 0.40, "n_nose": 2.0, "n_tail": 1.6,
                         "t_shell": 1.2e-3, "z_center": 0.020, "incidence_deg": 6.0}, "m"),
-    "arm_chord": (0.050, "m"),
-    "arm_tc": (0.38, "-"),
-    "arm_fairing": (True, "-"),
+    "r_canopy_arm": (0.060, "m"),
+    "marginal_power": ({"dPh_dm": 100.0, "dPc_dm": 70.0, "dPc_dD": 12.0, "V_cruise": 10.0}, "W/kg, W/N"),
+    "arm_download": (0.12, "N"),
+    "thrust_loss_arm": (0.028, "-"),
     "CdA_x": (0.0060, "m^2"),
     "CdA_y": (0.0085, "m^2"),
     "CdA_z": (0.0300, "m^2"),
@@ -69,15 +75,18 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "V_best_range": (13.0, "m/s"),
     "theta_cruise": (0.10, "rad"),
     # M4
-    "tube_id": ("ref_cf_18x16", "-"),
-    "tube_do": (0.018, "m"),
-    "tube_wall": (0.001, "m"),
-    "L_arm": (0.20, "m"),
-    "r_clamp": (0.060, "m"),
-    "plate_t": (0.002, "m"),
+    "truss_option": ("C", "-"),
+    "L_arm": (0.229, "m"),
+    "r_arm_root": (0.031, "m"),
+    "plate_t": (0.001, "m"),
+    # box side: b_root 45 mm + 2 x 4 mm nodes = 53 mm (> 35.9 mm boards + 2 x 2 mm + 1 mm web);
+    # root nodes at 26.5 + 0.5 + 4 = 31 mm
+    "hub_params": ({"side": 0.053, "h_box": 0.051, "h_web": 0.050, "t_web": 0.001, "t_lug": 0.003,
+                     "m_webs": 0.017, "r_root": 0.031, "board_bay": 0.0399, "root_gap": 0.0}, "m"),
+    "rib_params": ({"spacing": 0.087, "n_ribs": 2, "depth": 0.004, "t_rib": 0.0016}, "m"),
     "leg_params": ({"chord": 0.045, "tc": 0.15, "height": 0.110, "notch_depth": 0.004, "z_bottom": -0.125,
-                     "xy": [[0.07, 0.07], [-0.07, 0.07], [-0.07, -0.07], [0.07, -0.07]]}, "m"),
-    "clamp_params": ({"bolt_d": 0.003, "wall": 0.003, "length": 0.030, "preload": 1500.0}, "m, N"),
+                     "xy": [[0.07, 0.07], [-0.07, 0.07], [-0.07, -0.07], [0.07, -0.07]], "station": 1,
+                     "z_top": -0.039, "r": 0.10}, "m"),
     "delta_tip": (0.0008, "m"),
     "SF_min": (2.4, "-"),
     "f1_arm": (180.0, "Hz"),
@@ -109,8 +118,28 @@ REFERENCE_VALUES: dict[str, tuple] = {
 }
 
 
+def reference_truss() -> dict:
+    """A sized rod truss (option C type) for the fixture: L = 0.229 m, 4 bays, 40 -> 24 mm deep, root at 31 mm.
+    Built and sized here so every field of the M4 record is present and consistent."""
+    from kestrel.m1_mass.layout import plate_outline
+    from kestrel.m4_structure import truss as tr  # lazy: the M4 package imports kestrel.core
+
+    T = tr.tri_chord(0.229, 4, 0.040, 0.024, 0.045, 0.019)
+    mat = tr.Material("reference CF rod", 28e9, 1500.0, 400e6, 240e6)
+    opt = tr.Option("C: reference rods", mat, [tr.rod(d) for d in (0.0015, 0.002, 0.003, 0.004, 0.005, 0.006)],
+                    tr.JointRule("socket", tau_adh=5e6, sigma_node=37.5e6, rho_node=1180.0, wall_min=0.0012))
+    cases = [tr.LoadCase("thrust +Q", tr.thrust_loads(T, 32.0, 0.51)), tr.LoadCase("R8", tr.thrust_loads(T, 32.0, 0.0))]
+    d = tr.size(T, opt, cases, "R8", T.tip[:2], 0.12, 0.002, 160.0, None, 2.0)
+    rec = tr.to_record(d, opt)
+    rec.update({"key": "C", "r_root": 0.031, "hub_side": 0.053, "node_r": 0.004, "download": 0.12,
+                "download_members": [0.12 / len(T.members)] * len(T.members), "leg_station": 1,
+                "plate": plate_outline(0.053, 0.001, 0.031, 0.006)})
+    return rec
+
+
 def reference_state() -> DesignState:
     st = DesignState(iteration=0)
     for k, (v, u) in REFERENCE_VALUES.items():
         st.set(k, v, u, "reference_fixture")
+    st.set("truss", reference_truss(), "m, N, kg", "reference_fixture")
     return st

@@ -1,0 +1,56 @@
+{
+  "critique": [],
+  "critique_summary": {
+    "error": 0,
+    "info": 0,
+    "warning": 0
+  },
+  "parity": {
+    "blocks": {
+      "added": [],
+      "changed": [],
+      "compared": true,
+      "removed": []
+    },
+    "content_check": "acceptance",
+    "counts": {
+      "reopened": {
+        "Model": 71
+      },
+      "source": {
+        "Model": 71
+      }
+    },
+    "differences": [],
+    "handles_stable": true,
+    "move_tol": 5.284077592163083,
+    "ok": true,
+    "scope": "export consistency: the delivered DXF read back and compared with a second, private export of the same document over every space and block definition. It detects a difference between the two exports or a change to the file after the export; it cannot detect content the export itself loses, which both sides lose alike - the requirements measured on the delivered file (content_check) are what detect that",
+    "summary": {
+      "added": 0,
+      "changed": 0,
+      "new_entities": 71,
+      "old_entities": 71,
+      "removed": 0,
+      "unchanged": 71
+    },
+    "tolerance": 1e-06
+  },
+  "score": {
+    "errors": 0,
+    "grade": "A",
+    "info": 0,
+    "invalidity_ratio": 0.0,
+    "score": 100.0,
+    "warnings": 0
+  },
+  "validator": {
+    "findings": [],
+    "ok": true,
+    "summary": {
+      "error": 0,
+      "info": 0,
+      "warning": 0
+    }
+  }
+}

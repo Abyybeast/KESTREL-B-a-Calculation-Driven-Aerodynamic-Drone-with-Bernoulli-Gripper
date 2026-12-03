@@ -51,13 +51,13 @@ geometry
     {
         type searchableBox;
         min (-0.332957 -0.334021 -0.194515);
-        max (0.333743 0.334021 0.207536);
+        max (0.333743 0.334021 0.207503);
     }
     wake
     {
         type searchableBox;
         min (-1.04275 -0.334021 -0.194515);
-        max (0.208485 0.334021 0.207536);
+        max (0.208485 0.334021 0.207503);
     }
 }
 
@@ -153,7 +153,7 @@ castellatedMeshControls
         }
     }
 
-    locationInMesh (0.781166 0.296443 0.227799);
+    locationInMesh (0.781166 0.296443 0.227783);
     allowFreeStandingZoneFaces true;
 }
 

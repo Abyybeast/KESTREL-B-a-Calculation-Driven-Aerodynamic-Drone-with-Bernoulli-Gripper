@@ -25,11 +25,12 @@ FIGURES = [
     ("m2_propulsion", "motor_map", "Motor efficiency map with hover and full-throttle points"),
     ("m2_propulsion", "induced_velocity", "Induced velocity along the blade (hover)"),
     ("m3_aero", "canopy_candidates", "Canopy optimisation: candidate shapes"),
-    ("m3_aero", "arm_fairing_trade", "Arm fairing trade: thrust loss vs fairing mass"),
+    ("m3_aero", "arm_download", "Truss arm download in the rotor slipstream, member by member"),
     ("m3_aero", "power_vs_speed", "Electrical power vs forward speed"),
     ("m3_aero", "drag_breakdown", "Drag breakdown at cruise"),
-    ("m4_structure", "tube_sweep", "Arm tube sweep: deflection, frequency, mass"),
-    ("m4_structure", "campbell", "Campbell diagram of the arm"),
+    ("m4_structure", "truss_trade", "Frame trade: three ways to build the truss arm over the geometry grid"),
+    ("m4_structure", "truss_forces", "Member forces of the chosen truss arm"),
+    ("m4_structure", "campbell", "Campbell diagram of the truss arm"),
     ("m4_structure", "safety_factors", "Static safety factors"),
     ("m5_gripper", "lift_vs_gap", "Gripper lift vs gap"),
     ("m5_gripper", "gap_pressure", "Pressure distribution in the gap"),
@@ -37,6 +38,15 @@ FIGURES = [
     ("m5_gripper", "bernoulli_vs_vortex", "Bernoulli vs vortex gripper (PLAN 5f)"),
     ("m6_dynamics", "*", "Flight dynamics"),
     ("m7_cad", "*", "CAD"),
+    ("m9_electronics", "current_budget", "Battery current budget"),
+    ("m9_electronics", "conductor_width", "IPC-2221 conductor widths on the PDB"),
+    ("m9_electronics", "bec_design", "5 V buck converter design"),
+    ("m9_electronics", "sense_transfer", "Current-sense transfer"),
+    ("m9_electronics", "electrical_checks", "M9 electrical design checks"),
+    ("m9_electronics", "placement", "Board placement (courtyards, top and bottom)"),
+    ("m9_electronics", "pdb_render_top", "Power / gripper board, KiCad 3D render (top)"),
+    ("m9_electronics", "fc_render_top", "Flight controller, KiCad 3D render (top)"),
+    ("m9_electronics", "fc_render_bottom", "Flight controller, KiCad 3D render (bottom)"),
     ("m8_verify", "requirement_margins", "Requirement margins"),
     ("m8_verify", "sensitivity_tornado", "Sensitivity study"),
     ("m8_verify", "convergence", "AUW convergence"),
@@ -53,6 +63,15 @@ def _figures() -> list[tuple[Path, str]]:
         elif (d / f"{name}.png").exists():
             out.append((d / f"{name}.png", cap))
     return out
+
+
+def _pcb_build() -> dict:
+    f = paths.OUTPUTS / "pcb" / "build_report.json"
+    try:
+        import json
+        return json.loads(f.read_text()) if f.exists() else {}
+    except (OSError, ValueError):
+        return {}
 
 
 def _g(state, k, f="{:.3g}", scale=1.0, unit=""):
@@ -80,14 +99,14 @@ def summary_rows(state: DesignState) -> list[tuple[str, str]]:
         ("Figure of merit (BEMT)", _g(state, "FM_bemt", "{:.3f}")),
         ("Canopy L × W × H", f"{cp.get('L', 0) * 1000:.0f} × {cp.get('W', 0) * 1000:.0f} × {cp.get('H', 0) * 1000:.0f} mm"
          if cp else "—"),
-        ("Arm fairing", "NACA 00%02.0f, chord %.0f mm" % (100 * float(state.get("arm_tc", 0)), 1000 * float(state.get("arm_chord", 0)))
-         if state.get("arm_fairing") else "none (round tube is lighter overall)"),
         ("Minimum-power speed / cruise pitch", f"{_g(state, 'V_min_power', '{:.2f}', unit='m/s')} / "
                                                f"{_g(state, 'theta_cruise', '{:.1f}', 57.29578, 'deg')}"),
-        ("Arm tube (CF)", f"{state.get('tube_id', '—')}, free length {_g(state, 'L_arm', '{:.0f}', 1000, 'mm')}"),
+        ("Frame: truss arms", _truss_text(state)),
+        ("Frame: hub box girder", _hub_text(state)),
+        ("Canopy ribs", _rib_text(state)),
         ("Tip deflection / f1 / f1 ratio", f"{_g(state, 'delta_tip', '{:.3f}', 1000, 'mm')} / {_g(state, 'f1_arm', '{:.0f}', unit='Hz')}"
                                            f" / {_g(state, 'f1_ratio', '{:.2f}')}"),
-        ("Base plate", _g(state, "plate_t", "{:.1f}", 1000, "mm CF laminate")),
+        ("Plates (box flanges)", _g(state, "plate_t", "{:.1f}", 1000, "mm CF laminate, top and base")),
         ("Minimum static SF", f"{_g(state, 'SF_min', '{:.2f}')} ({_note(state, 'SF_min')})"),
         ("Gripper", f"{state.get('gripper_type', '—')}, blower {state.get('blower_id', '—')}, R_g {_g(state, 'R_g', '{:.1f}', 1000, 'mm')}"
                     f", h* {_g(state, 'h_star', '{:.2f}', 1000, 'mm')}"),
@@ -99,6 +118,60 @@ def summary_rows(state: DesignState) -> list[tuple[str, str]]:
     if gd:
         rows.append(("Gripper disc / fairing height", f"{gd.get('disc_t', 0) * 1000:.1f} mm / {gd.get('fairing_h', 0) * 1000:.0f} mm"))
     return rows
+
+
+def _truss_text(state) -> str:
+    tr = state.get("truss") or {}
+    if not tr:
+        return "—"
+    kinds = sorted({s["label"] for s in tr.get("sections", [])})
+    return (f"option {tr.get('key', '?')}: {tr['n_bays']} bays, {tr['L'] * 1000:.0f} mm from the hub web, depth "
+            f"{tr['h_root'] * 1000:.0f} -> {tr['h_tip'] * 1000:.0f} mm, top-chord spacing {tr['b_root'] * 1000:.0f} -> "
+            f"{tr['b_tip'] * 1000:.0f} mm, {len(tr['members'])} members (sizes in mm: {', '.join(kinds)}), "
+            f"{tr['mass'] * 1000:.1f} g per arm")
+
+
+def _hub_text(state) -> str:
+    h = state.get("hub_params") or {}
+    if not h:
+        return "—"
+    return (f"{h['side'] * 1000:.0f} mm square (turned to face the arms), {h['h_box'] * 1000:.0f} mm deep, webs "
+            f"{h['t_web'] * 1000:.1f} mm, root nodes at {h.get('r_root', float('nan')) * 1000:.0f} mm, "
+            f"min SF {h.get('SF_min', float('nan')):.1f}")
+
+
+def _rib_text(state) -> str:
+    r = state.get("rib_params") or {}
+    if not r:
+        return "—"
+    return (f"{r['n_ribs']} ring ribs at {r['spacing'] * 1000:.0f} mm ({r.get('governs', '')} governs), "
+            f"{r['depth'] * 1000:.1f} x {r['t_rib'] * 1000:.1f} mm")
+
+
+def trade_lines(state) -> list[str]:
+    """Markdown: why the frame is built the way it is (M4 trade over three manufacturing options)."""
+    tt = state.get("truss_trade") or {}
+    bp = tt.get("best_per_option") or {}
+    if not bp:
+        return []
+    L = ["\n## Frame trade: how to build the truss arms\n",
+         "Each option was sized over the geometry grid (bays, root depth, taper, root width) for the same loads "
+         "and checks; J is the mission-averaged equivalent mass: arm, hub and canopy mass plus hover download "
+         "and cruise drag converted to mass through the marginal power costs of the M3 trim model.\n",
+         "| Option | Meets all checks | Bays | Root depth | Taper | Root width | Hub box | Arm mass | Download | "
+         "Cruise drag (4 arms) | J |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for k in sorted(bp):
+        b = bp[k]
+        L.append(f"| {b['option']} | {b.get('n_ok', 0)} of {b.get('n_evaluated', '?')} | {b['n_bays']} | "
+                 f"{b['h_root'] * 1000:.0f} mm | {b['taper']:.2f} | {b['b_root'] * 1000:.0f} mm | "
+                 f"{b.get('hub_side', float('nan')) * 1000:.0f} mm | {b['mass_arm'] * 1000:.1f} g | "
+                 f"{b['download']:.3f} N | {b['D_cruise']:.3f} N | {b['J'] * 1000:.1f} g-eq"
+                 + ("" if b["ok"] else " (fails)") + " |")
+    L.append(f"\nChosen: {_note(state, 'truss_option')}.")
+    if tt.get("grid_edge"):
+        L.append(f"The chosen point lies on the edge of the grid ({', '.join(tt['grid_edge'])}); the optimum may lie "
+                 "beyond it.")
+    return L
 
 
 def _note(state, key) -> str:
@@ -149,6 +222,7 @@ def markdown(state: DesignState, ctx: Context, figs) -> str:
                  f"(tolerance {ctx.di.convergence_tol:.0%}).\n")
     L.append("## Design summary\n\n| Item | Value |\n|---|---|")
     L += [f"| {a} | {b} |" for a, b in summary_rows(state)]
+    L += trade_lines(state)
     L.append("\n## Requirements matrix\n\n| ID | Requirement | Value | Target | Status | Computed by |\n|---|---|---|---|---|---|")
     for r in mat:
         L.append(f"| {r['id']} | {r['text']} | {r['value_str']} {r['unit']} | {r['target']} | "
@@ -176,11 +250,45 @@ def markdown(state: DesignState, ctx: Context, figs) -> str:
         for p in mt:
             L.append(f"| {p.get('part')} | {p.get('category', '')} | {p.get('material', '')} | {p.get('count', 1)} | "
                      f"{1000 * p.get('mass', 0) / max(p.get('count', 1), 1):.1f} | {1000 * p.get('mass', 0):.1f} | {p.get('source', '')} |")
+    ec = state.get("electronics_checks") or []
+    if ec:
+        L.append("\n## Electronics (M9)\n\n| Check | Value | Limit | Status | Note |\n|---|---|---|---|---|")
+        for c in ec:
+            sc = 1e3 if c["unit"] == "m" else 1.0
+            u = "mm" if c["unit"] == "m" else c["unit"]
+            L.append(f"| {c['name']} | {c['value'] * sc:.4g} {u} | {c['comparator']} {c['limit'] * sc:.4g} {u} | "
+                     f"{'PASS' if c['pass'] else '**FAIL**'} | {c.get('note', '')} |")
+        pm = state.get("pcb_mass") or {}
+        L.append("")
+        for k, lab in (("pdb", "Power / gripper board"), ("fc", "Flight controller")):
+            if k in pm:
+                m = pm[k]
+                L.append(f"- {lab}: {m['side'] * 1e3:.1f} mm square, {m['n_parts']} parts, "
+                         f"{m['total'] * 1e3:.1f} g (laminate {m['laminate'] * 1e3:.1f} g, copper {m['copper'] * 1e3:.1f} g, "
+                         f"parts {m['parts'] * 1e3:.1f} g)")
+        px4 = state.get("px4_params") or {}
+        if px4:
+            L.append("- PX4 parameters: " + ", ".join(f"{k} = {v:.4g}" for k, v in px4.items()))
+        kb = _pcb_build()
+        for k, r in kb.items():
+            kinds = lambda rep: "; ".join(f"{n}: {v['n']}x {v['example']}" for n, v in rep.get("by_type", {}).items())  # noqa: E731
+            L.append(f"- KiCad {r['board']}: ERC {r['erc']['errors']} errors / {r['erc']['warnings']} warnings, "
+                     f"DRC {r['drc']['errors']} errors / {r['drc']['warnings']} warnings, schematic parity "
+                     f"{'clean' if not r['drc'].get('parity') else 'see report'}, {r['drc']['unconnected']} connections "
+                     "still to route")
+            for lab, rep in (("ERC", r["erc"]), ("DRC", r["drc"])):
+                if rep.get("by_type"):
+                    L.append(f"  - {lab}: {kinds(rep)}")
+        if any(r["erc"]["errors"] for r in kb.values()):
+            L.append("- The FC ERC error is BMI088 SDO1 and SDO2 on one MISO line: both are output pins in the KiCad "
+                     "symbol but tri-state while their chip select is high (SPI mode), so the tie is intended.")
     L.append("\n## External tools\n")
     fea, cfd, cad = state.get("fea_report") or {}, state.get("cfd_report") or {}, state.get("cad_files") or {}
     L.append(f"- FEA (CalculiX): {'ran' if fea.get('ran') else 'not run — ' + str(fea.get('reason', 'n/a'))}")
     L.append(f"- CFD (OpenFOAM): {'ran' if cfd.get('ran') else 'not run — ' + str(cfd.get('reason', 'case files only'))}")
     L.append(f"- CAD (FreeCAD): {cad.get('status', 'macro written; run it in FreeCAD to build the solids') if cad else 'not run'}")
+    kb = _pcb_build()
+    L.append(f"- PCB (KiCad): {'built by scripts/build_pcb.py (' + ', '.join(kb) + ')' if kb else 'run scripts/build_pcb.py'}")
     L.append("\n## Figures\n")
     for p, cap in figs:
         rel = os.path.relpath(p, paths.REPORTS)

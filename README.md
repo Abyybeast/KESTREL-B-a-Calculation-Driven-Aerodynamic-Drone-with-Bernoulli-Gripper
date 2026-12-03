@@ -9,8 +9,9 @@ The plan is in [docs/PLAN.md](docs/PLAN.md); the data contract between modules i
 
 ## How it works
 
-Eight modules read and write one file, `outputs/design_state.json` (every value with its unit,
-source module and iteration). The chain repeats until the all-up mass changes by less than 1 %.
+Nine modules read and write one file, `outputs/design_state.json` (every value with its unit,
+source module and iteration). M1–M7 repeat until the all-up mass changes by less than 1 %; then M9
+sizes the electronics and M8 verifies the whole design.
 
 | Module | Computes | Main methods |
 |---|---|---|
@@ -21,6 +22,7 @@ source module and iteration). The chain repeats until the all-up mass changes by
 | `m5_gripper` | disc, inlet, gap, blower | radial-flow Bernoulli model (closed form), fan/system operating point, stability branch, vortex-gripper alternative |
 | `m6_dynamics` | controller, scenarios | 6-DOF with rotor lag, Dryden turbulence, payload contact; loop shaping, 9 mission scenarios |
 | `m7_cad` | FreeCAD macro, preview mesh | Jinja2 macro with a Params spreadsheet, STEP/STL export, CAD masses back to M1 |
+| `m9_electronics` | power/gripper board (PDB), PX4 flight controller | IPC-2221 conductors, shunt + INA240 sensing, LMR33630 buck (L, C_in, C_out), P-MOSFET gripper switch, fuse, LDO thermal, crystal and I2C sizing, footprint placement for the board outlines; KiCad 9 schematic + PCB through `scripts/build_pcb.py` |
 | `m8_verify` | requirements, report | R1–R12 matrix, cross-method checks, ±10 % sensitivity, Markdown/HTML/PDF report |
 
 ## Quick start
@@ -42,7 +44,7 @@ Results: `outputs/design_state.json`, plots in `outputs/plots/`, the report in
 
 Useful options: `--until m3` (stop early), `--fast` (coarser grids), `--cfd` (also run the
 OpenFOAM cases), `--no-external` (no CalculiX/OpenFOAM/FreeCAD), `--catalog DIR`, `--verify-only`
-(re-run M8 on the saved design state).
+(re-run M9 and M8 on the saved design state).
 
 Pack the results into a static, MATLAB-style web preview (rotatable 3-D assembly, the 6-DOF
 pick-and-place mission, requirements, cross-checks and every plot) in `outputs/preview/`:
@@ -55,11 +57,33 @@ python scripts/export_preview.py
 python -m http.server -d outputs/preview 8000
 ```
 
+Build the KiCad 9 projects of both boards (schematic, placed PCB with pours, ERC/DRC, PDF/SVG,
+3-D renders and a STEP model per board) in `outputs/pcb/`; needs KiCad 9 (`kicad-cli` and a Python
+with `pcbnew`). With Java 25 and the Freerouting 2.x jar (kept outside git: `FREEROUTING_JAR`, else
+`~/.cache/kestrel/freerouting/freerouting.jar`) it also routes the copper headless with the M9 net
+classes, imports the session, refills the zones and runs the DRC again (`--no-route` skips this).
+Gerber, drill, placement and BOM files go to `outputs/pcb/<board>/gerbers/` only for a board with
+every connection routed and no DRC errors, and neither board is there yet: on the power board the
+battery nets (GND, VBAT, VBAT_IN) are wider than their pads, so they are left to copper pours, which
+do not yet reach every pad (VBAT_IN has none); on the flight controller one signal does not fit and
+the GND pour islands on the outer layers have no stitching vias. `outputs/pcb/build_report.json`
+lists what is open.
+
+```bash
+python scripts/build_pcb.py
+```
+
 Build the solids where FreeCAD is installed:
 
 ```bash
 freecadcmd outputs/cad/kestrel_b.FCMacro
 ```
+
+The macro also imports the two KiCad board STEP models and stacks them between the frame plates on
+M3 spacers (`pcb_stack` in the design state). 2-D manufacturing drawings (DXF, PDF, PNG) are in
+`outputs/drawings/`, drawn with AutoCAD MCP from the FreeCAD and KiCad geometry; each folder holds a
+`manifest.json` and an `acceptance.md` with every dimension measured on the delivered DXF against the
+value in the design files (see `outputs/drawings/README.md`).
 
 ## Catalog
 

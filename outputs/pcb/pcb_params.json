@@ -1,0 +1,368 @@
+{
+ "power": {
+  "V_max": 16.8,
+  "V_min": 13.2,
+  "n_cells": 4,
+  "I_batt": 58.811733448626555,
+  "I_esc": 13.285635102076409,
+  "I_grip": 2.5610834408727277,
+  "I_hover": 12.46120737741717,
+  "bec": {
+   "part": {
+    "id": "lmr33630adda",
+    "mpn": "LMR33630ADDAR",
+    "manufacturer": "Texas Instruments",
+    "kicad_symbol": "Regulator_Switching:LMR33630ADDA",
+    "kicad_footprint": "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias",
+    "source_url": "http://www.ti.com/lit/ds/symlink/lmr33630.pdf",
+    "data_status": "kicad_lib"
+   },
+   "i_load": 1.2,
+   "i_design": 1.7999999999999998,
+   "L_min": 9.755291005291007e-06,
+   "L": 1e-05,
+   "inductor": {
+    "id": "xal5050_103",
+    "mpn": "XAL5050-103MEB",
+    "manufacturer": "Coilcraft",
+    "kicad_symbol": "Device:L",
+    "kicad_footprint": "Inductor_SMD:L_Coilcraft_XAL5050-XXX",
+    "source_url": "https://www.coilcraft.com/en-us/products/power/shielded-inductors/molded-inductor/xal/xal5050/",
+    "data_status": "unverified"
+   },
+   "ripple": 0.8779761904761905,
+   "i_peak": 3.4389880952380953,
+   "isat": 4.0,
+   "C_out_ripple": 1.3718377976190475e-05,
+   "C_out_step": 2.864788975654116e-05,
+   "n_cout": 3,
+   "C_out_unit": 2.2e-05,
+   "duty_vmin": 0.3787878787878788,
+   "I_cin_rms": 0.8731533051044793,
+   "n_cin": 1,
+   "C_in_unit": 1e-05,
+   "R_fb_top": 40199.99999999999,
+   "R_fb_bottom": 10000.0,
+   "V_out": 5.02,
+   "R_en_top": 91000.0,
+   "R_en_bottom": 10000.0,
+   "V_start": 12.12,
+   "I_in_vmin": 0.7747933884297521,
+   "f_sw": 400000.0,
+   "I_rated": 3.0,
+   "k_ind": 0.3,
+   "dc_bias": 0.5
+  },
+  "sense": {
+   "battery": {
+    "R": 0.0005,
+    "G": 50.0,
+    "id": "shunt_0m5",
+    "V_per_A": 0.025,
+    "A_per_V": 40.0,
+    "I_fs": 112.19999999999999,
+    "P_design": 1.7294099956161497,
+    "amp": {
+     "id": "ina240a2pw",
+     "mpn": "INA240A2PWR",
+     "manufacturer": "Texas Instruments",
+     "kicad_symbol": "Amplifier_Current:INA240A2PW",
+     "kicad_footprint": "Package_SO:TSSOP-8_4.4x3mm_P0.65mm",
+     "source_url": "http://www.ti.com/lit/ds/symlink/ina240.pdf",
+     "data_status": "unverified"
+    },
+    "shunt": {
+     "id": "shunt_0m5",
+     "mpn": "CSS2H-2512R-L500F",
+     "manufacturer": "Bourns",
+     "kicad_symbol": "Device:R",
+     "kicad_footprint": "Resistor_SMD:R_2512_6332Metric",
+     "source_url": "https://www.bourns.com/docs/product-datasheets/css2h-2512.pdf",
+     "data_status": "unverified"
+    },
+    "I_design": 58.811733448626555,
+    "P_hover": 0.07764084465149805
+   },
+   "gripper": {
+    "R": 0.005,
+    "G": 200.0,
+    "id": "shunt_5m",
+    "V_per_A": 1.0,
+    "A_per_V": 1.0,
+    "I_fs": 2.8049999999999997,
+    "P_design": 0.03279574195556245,
+    "amp": {
+     "id": "ina240a4pw",
+     "mpn": "INA240A4PWR",
+     "manufacturer": "Texas Instruments",
+     "kicad_symbol": "Amplifier_Current:INA240A4PW",
+     "kicad_footprint": "Package_SO:TSSOP-8_4.4x3mm_P0.65mm",
+     "source_url": "http://www.ti.com/lit/ds/symlink/ina240.pdf",
+     "data_status": "unverified"
+    },
+    "shunt": {
+     "id": "shunt_5m",
+     "mpn": "WSL1206R0050FEA",
+     "manufacturer": "Vishay",
+     "kicad_symbol": "Device:R",
+     "kicad_footprint": "Resistor_SMD:R_1206_3216Metric",
+     "source_url": "https://www.vishay.com/docs/30100/wsl.pdf",
+     "data_status": "unverified"
+    },
+    "I_design": 2.5610834408727277,
+    "P_hover": 0.03279574195556245
+   },
+   "vbat": {
+    "R_top": 56000.0,
+    "R_bottom": 10000.0,
+    "ratio": 6.6,
+    "V_adc_at_vmax": 2.545454545454546
+   },
+   "filter": {
+    "R": 1000.0,
+    "C": 1e-07,
+    "f_c": 1591.5494309189537
+   },
+   "px4": {
+    "BAT1_V_DIV": 6.6,
+    "BAT1_A_PER_V": 40.0,
+    "BAT1_N_CELLS": 4
+   }
+  },
+  "gripper": {
+   "pfet": {
+    "id": "fds9435a",
+    "mpn": "FDS9435A",
+    "manufacturer": "onsemi",
+    "kicad_symbol": "Transistor_FET:FDS9435A",
+    "kicad_footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+    "source_url": "https://www.onsemi.com/pub/Collateral/FDS9435A-D.PDF",
+    "data_status": "kicad_lib"
+   },
+   "R_on_hot": 0.07500000000000001,
+   "P": 0.49193612933343683,
+   "Tj": 74.59680646667184,
+   "gate": {
+    "R_s": 22000.0,
+    "R_gs": 100000.0,
+    "vgs_at_vmin": 10.819672131147541,
+    "vgs_at_vmax": 13.77049180327869,
+    "ok": true
+   },
+   "nfet": {
+    "id": "n2n7002",
+    "mpn": "2N7002",
+    "manufacturer": "onsemi",
+    "kicad_symbol": "Transistor_FET:2N7002",
+    "kicad_footprint": "Package_TO_SOT_SMD:SOT-23",
+    "source_url": "https://www.onsemi.com/pub/Collateral/NDS7002A-D.PDF",
+    "data_status": "kicad_lib"
+   },
+   "fuse_rating": 4.0,
+   "fuse": {
+    "id": "fuse_0466_4a",
+    "mpn": "0466004.NR",
+    "manufacturer": "Littelfuse",
+    "kicad_symbol": "Device:Fuse",
+    "kicad_footprint": "Fuse:Fuse_1206_3216Metric",
+    "source_url": "https://www.littelfuse.com/products/fuses/surface-mount-fuses/thin-film-chip-fuses/466.aspx",
+    "data_status": "unverified"
+   },
+   "I_max": 2.5610834408727277
+  },
+  "conductors": {
+   "t_cu_pdb": 6.958e-05,
+   "t_cu_fc": 3.479e-05,
+   "dT": 20.0,
+   "oz_pdb": 2.0,
+   "oz_fc": 1.0,
+   "w_trunk": 0.027365914585502277,
+   "w_esc": 0.003516113209185453,
+   "w_grip": 0.00036300538505966266,
+   "w_bec_in": 6.977871512862965e-05,
+   "w_5v_pdb": 0.0002231875688083275,
+   "w_5v_fc": 0.000446375137616655,
+   "w_3v3_fc": 3.77040434818764e-05,
+   "w_signal": 0.000127
+  },
+  "tvs": {
+   "id": "smaj20a",
+   "mpn": "SMAJ20A",
+   "manufacturer": "Littelfuse",
+   "kicad_symbol": "Diode:SMAJ20A",
+   "kicad_footprint": "Diode_SMD:D_SMA",
+   "source_url": "https://www.littelfuse.com/media?resourcetype=datasheets&itemid=75e32973-b177-4ee3-a0ff-cedaf1abdb93&filename=smaj-datasheet",
+   "data_status": "kicad_lib"
+  }
+ },
+ "fc": {
+  "ldo": {
+   "id": "tlv75533pdrv",
+   "P": 0.38999999999999996,
+   "Tj": 85.1,
+   "i_max": 0.5,
+   "part": {
+    "id": "tlv75533pdrv",
+    "mpn": "TLV75533PDRVR",
+    "manufacturer": "Texas Instruments",
+    "kicad_symbol": "Regulator_Linear:TLV75533PDRV",
+    "kicad_footprint": "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+    "source_url": "http://www.ti.com/lit/ds/symlink/tlv755p.pdf",
+    "data_status": "kicad_lib"
+   },
+   "V_in": 4.6,
+   "options": [
+    {
+     "id": "tlv75533pdrv",
+     "P": 0.38999999999999996,
+     "Tj": 85.1,
+     "i_max": 0.5
+    },
+    {
+     "id": "tlv75533pdbv",
+     "P": 0.38999999999999996,
+     "Tj": 135.8,
+     "i_max": 0.5
+    }
+   ]
+  },
+  "or_diode": {
+   "part": {
+    "id": "pmeg2010aet",
+    "mpn": "PMEG2010AET",
+    "manufacturer": "Nexperia",
+    "kicad_symbol": "Diode:PMEG2010AET",
+    "kicad_footprint": "Package_TO_SOT_SMD:SOT-23",
+    "source_url": "https://assets.nexperia.com/documents/data-sheet/PMEG2010AEH_PMEG2010AET.pdf",
+    "data_status": "kicad_lib"
+   },
+   "I": 0.35
+  },
+  "mcu": {
+   "id": "stm32h743vit6",
+   "mpn": "STM32H743VIT6",
+   "manufacturer": "STMicroelectronics",
+   "kicad_symbol": "MCU_ST_STM32H7:STM32H743VITx",
+   "kicad_footprint": "Package_QFP:LQFP-100_14x14mm_P0.5mm",
+   "source_url": "https://www.st.com/resource/en/datasheet/stm32h743vi.pdf",
+   "data_status": "kicad_lib"
+  },
+  "imu": {
+   "id": "bmi088",
+   "mpn": "BMI088",
+   "manufacturer": "Bosch Sensortec",
+   "kicad_symbol": "Sensor_Motion:BMI088",
+   "kicad_footprint": "Package_LGA:Bosch_LGA-16_4.5x3mm_P0.5mm_LayoutBorder7x1y_ClockwisePinNumbering",
+   "source_url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi088-ds001.pdf",
+   "data_status": "kicad_lib"
+  },
+  "baro": {
+   "id": "ms5611",
+   "mpn": "MS5611-01BA03",
+   "manufacturer": "TE Connectivity",
+   "kicad_symbol": "Sensor_Pressure:MS5611-01BA",
+   "kicad_footprint": "Package_LGA:LGA-8_3x5mm_P1.25mm",
+   "source_url": "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocNm=MS5611-01BA03&DocType=Data+Sheet&DocLang=English",
+   "data_status": "kicad_lib"
+  },
+  "esd": {
+   "id": "usblc6_2sc6",
+   "mpn": "USBLC6-2SC6",
+   "manufacturer": "STMicroelectronics",
+   "kicad_symbol": "Power_Protection:USBLC6-2SC6",
+   "kicad_footprint": "Package_TO_SOT_SMD:SOT-23-6",
+   "source_url": "https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
+   "data_status": "kicad_lib"
+  },
+  "usb": {
+   "id": "usb_c_gct",
+   "mpn": "USB4105-GF-A",
+   "manufacturer": "GCT",
+   "kicad_symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+   "kicad_footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+   "source_url": "https://gct.co/connector/usb4105",
+   "data_status": "kicad_lib"
+  },
+  "sd": {
+   "id": "microsd_molex",
+   "mpn": "104031-0811",
+   "manufacturer": "Molex",
+   "kicad_symbol": "Connector:Micro_SD_Card",
+   "kicad_footprint": "Connector_Card:microSD_HC_Molex_104031-0811",
+   "source_url": "https://www.molex.com/en-us/products/part-detail/1040310811",
+   "data_status": "kicad_lib"
+  },
+  "crystal": {
+   "id": "crystal_8m",
+   "mpn": "ABM8-8.000MHZ-10-D1G-T",
+   "manufacturer": "Abracon",
+   "kicad_symbol": "Device:Crystal_GND24",
+   "kicad_footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+   "source_url": "https://abracon.com/Resonators/abm8.pdf",
+   "data_status": "unverified"
+  },
+  "ferrite": {
+   "id": "ferrite_blm18",
+   "mpn": "BLM18PG221SN1D",
+   "manufacturer": "Murata",
+   "kicad_symbol": "Device:FerriteBead_Small",
+   "kicad_footprint": "Inductor_SMD:L_0603_1608Metric",
+   "source_url": "https://www.murata.com/en-global/products/productdetail?partno=BLM18PG221SN1%23",
+   "data_status": "unverified"
+  },
+  "button": {
+   "id": "button_b3u",
+   "mpn": "B3U-1000P",
+   "manufacturer": "Omron",
+   "kicad_symbol": "Switch:SW_Push",
+   "kicad_footprint": "Button_Switch_SMD:SW_SPST_B3U-1000P",
+   "source_url": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3u.pdf",
+   "data_status": "unverified"
+  },
+  "C_xtal": 1.5e-11,
+  "R_i2c": 2200.0,
+  "R_cc": 5100.0,
+  "R_led": {
+   "red": 680.0,
+   "green": 620.0,
+   "blue": 270.0
+  },
+  "vbus_div": {
+   "R_top": 7500.0,
+   "R_bottom": 10000.0
+  },
+  "hse": 8000000.0,
+  "crystal_cl": 1e-11,
+  "c_stray": 3e-12,
+  "i2c_t_rise": 3e-07,
+  "i2c_c_bus": 1.5e-10,
+  "load_3v3": 0.3,
+  "v_fs": 2.8049999999999997
+ },
+ "boards": {
+  "stack_side_min": 0.0359,
+  "stack_bay_side": 0.03988229338054426,
+  "r_tube_in": 0.021941146690272133,
+  "stack_pattern": 0.0305,
+  "hole_d": 0.0032,
+  "hole_keepout": 0.0006,
+  "edge_margin": 0.0005,
+  "rotation_deg": 45.0,
+  "fab": {
+   "track": 0.000127,
+   "clearance": 0.000127,
+   "via_drill": 0.0003,
+   "via_pad": 0.0006,
+   "thickness": 0.0016
+  },
+  "placement_density": 0.45,
+  "courtyard_gap": 0.0003,
+  "pdb_side": 0.0359,
+  "pdb_side_estimate": 0.0359,
+  "pdb_unplaced": [],
+  "fc_side": 0.0359,
+  "fc_side_estimate": 0.04011121206512381,
+  "fc_unplaced": [],
+  "yaw_deg": 225.0
+ }
+}

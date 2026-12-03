@@ -115,17 +115,29 @@ class Canopy:
 
 
 def box_fits(c: Canopy, box: dict, clearance: float) -> float:
-    """Min over the box length of 1 - ((w/2)/a)^2 - ((h/2)/b)^2 (>= 0 means it fits)."""
+    """Min of 1 - ((|y| + clr)/a)^2 - ((|z| + clr)/b)^2 over the corners of the contents (>= 0: it fits).
+
+    Without "parts", the contents are one rectangular box L x W x H centred on the canopy.  With "parts",
+    each part is a prism in plan |x| <= hx, |y| <= hy, |x| + |y| <= hd (hd = inf for a plain box, a diamond
+    or an octagon otherwise), between z_lo and z_hi measured from box["z_center"]; its half-width at
+    axial offset u is min(hy, hd - |u|)."""
     xm = c.x_max_frac * c.L
-    s = np.linspace(xm - box["L"] / 2, xm + box["L"] / 2, 25)
-    if s[0] < 0 or s[-1] > c.L:
-        return -1.0
-    f = c.f(s)
-    a = 0.5 * c.W * f - c.t_shell
-    b = 0.5 * c.H * f - c.t_shell
-    wa = (0.5 * box["W"] + clearance) / np.maximum(a, 1e-6)
-    hb = (0.5 * box["H"] + clearance) / np.maximum(b, 1e-6)
-    return float(np.min(1 - wa**2 - hb**2))
+    parts = box.get("parts") or [{"hx": box["L"] / 2, "hy": box["W"] / 2, "hd": math.inf,
+                                   "z_lo": -box["H"] / 2, "z_hi": box["H"] / 2}]
+    worst = math.inf
+    for pt in parts:
+        u = np.linspace(-pt["hx"], pt["hx"], 25)
+        s = xm - u
+        if s.min() < 0 or s.max() > c.L:
+            return -1.0
+        f = c.f(s)
+        a = np.maximum(0.5 * c.W * f - c.t_shell, 1e-6)
+        b = np.maximum(0.5 * c.H * f - c.t_shell, 1e-6)
+        hw = np.minimum(pt["hy"], pt["hd"] - np.abs(u))
+        zz = max(abs(pt["z_lo"]), abs(pt["z_hi"]))
+        v = 1 - ((hw + clearance) / a) ** 2 - ((zz + clearance) / b) ** 2
+        worst = min(worst, float(np.min(v)))
+    return worst
 
 
 def disk_clearance(c: Canopy, L_wb: float, R: float, gap: float) -> float:

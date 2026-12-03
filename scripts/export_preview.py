@@ -5,7 +5,7 @@
     data/summary.json   requirements, checks, key values, mass budget, scenarios
     data/mesh.json      CAD preview mesh (mm, x forward, y left, z up)
     data/mission.json   pick-and-place mission log from M6, resampled to 20 Hz
-    img/*.png           module plots
+    img/*.png           module plots and the 2-D drawing sheets (outputs/drawings/*/preview.png)
 
 Run after scripts/run_pipeline.py.  Open index.html through any static web server.
 """
@@ -32,8 +32,8 @@ from kestrel.core.state import DesignState  # noqa: E402
 KEYS = ["m_auw", "m_payload", "prop_id", "motor_id", "battery_id", "esc_id", "blower_id", "prop_D", "prop_pitch",
         "L_wheelbase", "rpm_hover", "rpm_max", "throttle_hover", "P_hover", "P_hover_gripper", "t_hover",
         "t_hover_gripper", "tw_ratio", "FM_bemt", "T_hover", "T_max", "V_min_power", "V_best_range", "theta_cruise",
-        "P_cruise", "D_total_cruise", "CD_body", "canopy_params", "arm_fairing", "tube_id", "tube_do", "tube_wall",
-        "L_arm", "delta_tip", "f1_arm", "f1_ratio", "f_rotor_max", "plate_t", "SF_min", "F_impact", "drop_ok",
+        "P_cruise", "D_total_cruise", "CD_body", "canopy_params", "truss_option", "hub_params", "rib_params",
+        "m_arm_trusses", "arm_download", "r_arm_root", "L_arm", "delta_tip", "f1_arm", "f1_ratio", "f_rotor_max", "plate_t", "SF_min", "F_impact", "drop_ok",
         "gripper_type", "R_g", "r_0", "h_star", "F_peak", "F_required", "gripper_payload_capacity", "P_blower",
         "m_gripper", "gripper_compare", "a_z_max", "a_xy_max", "I_motor_peak", "wind_pos_error", "margins",
         "m_cad", "m_cad_structure", "freecad_ran", "requirements_passed", "design_closed", "polar_source", "battery_v_nom", "battery_capacity"]
@@ -84,7 +84,23 @@ def summary(st: DesignState) -> dict:
         "cfd": st.get("cfd_report") or {},
         "cad": {k: v for k, v in (st.get("cad_files") or {}).items()} if isinstance(st.get("cad_files"), dict) else {},
         "sensitivity_rows": (st.get("sensitivity") or {}).get("rows", []),
+        "electronics": electronics(st),
     })
+
+
+def electronics(st: DesignState) -> dict:
+    """M9 checks, board masses and the KiCad build status (outputs/pcb/build_report.json)."""
+    rep = paths.OUTPUTS / "pcb" / "build_report.json"
+    kicad = {}
+    if rep.exists():
+        for k, r in json.loads(rep.read_text()).items():
+            kicad[k] = {"board": r["board"], "side_mm": r["side_mm"], "nets": r["nets"], "parts": r.get("parts"),
+                        "erc": {x: r["erc"][x] for x in ("errors", "warnings", "by_type")},
+                        "drc": {x: r["drc"][x] for x in ("errors", "warnings", "unconnected", "by_type")}}
+    mass = {k: {x: v[x] for x in ("side", "n_parts", "total", "laminate", "copper", "parts")}
+            for k, v in (st.get("pcb_mass") or {}).items()}
+    return {"checks": st.get("electronics_checks") or [], "boards": mass,
+            "px4": st.get("px4_params") or {}, "kicad": kicad}
 
 
 def mesh(src: Path) -> dict:
@@ -114,6 +130,26 @@ def mission(src: Path, hz: float = 20.0) -> dict:
     return out
 
 
+def drawings(img: Path) -> list:
+    """Sheet previews of the delivered 2-D drawings (outputs/drawings/<part>/), captioned with the result
+    of the requirement check measured on the delivered DXF (acceptance.json)."""
+    figs = []
+    root = paths.OUTPUTS / "drawings"
+    for png in sorted(root.glob("*/preview.png")) if root.is_dir() else []:
+        part = png.parent.name
+        cap = part.replace("_", " ")
+        acc = png.parent / "acceptance.json"
+        if acc.exists():
+            a = json.loads(acc.read_text())
+            n = a.get("counts", {})
+            cap += (f" ({a.get('status', '?')}: {n.get('pass', 0)} of {n.get('required', 0)} dimensions "
+                    f"measured on the DXF)")
+        name = f"drawings__{part}.png"
+        shutil.copy(png, img / name)
+        figs.append({"module": "drawings", "name": part, "caption": cap, "file": f"img/{name}"})
+    return figs
+
+
 def main() -> int:
     req = load_requirements()
     st = DesignState.load(paths.DESIGN_STATE)
@@ -138,6 +174,7 @@ def main() -> int:
             name = f"{mod.name}__{png.stem}.png"
             shutil.copy(png, out / "img" / name)
             figs.append({"module": mod.name, "name": png.stem, "file": f"img/{name}"})
+    figs += drawings(out / "img")
     s["figures"] = figs
     pl = req.design_inputs.payload
     s["payload"] = {"diameter": pl.diameter, "thickness": pl.thickness, "mass": pl.mass,

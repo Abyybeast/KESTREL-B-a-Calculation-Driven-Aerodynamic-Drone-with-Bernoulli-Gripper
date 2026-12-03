@@ -1,0 +1,14 @@
+# Pultruded carbon-fibre rods (truss members, manufacturing option C).
+# Diameter and price from the supplier listing; the listing gives tensile strength 400-500 MPa,
+# modulus 28-40 GPa and Tg 80 C for the range, but no mass per metre: the mass is computed from the
+# density in materials.yaml (cf_rod).  Prices are GBP per metre, excluding VAT, as listed.
+id,supplier,d_m,mass_per_m_kg,price_gbp_per_m,source_url,data_status,notes
+ec_rod_1,Easy Composites,0.0010,,2.20,https://www.easycomposites.co.uk/1mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density
+ec_rod_1_2,Easy Composites,0.0012,,2.20,https://www.easycomposites.co.uk/1-2mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density
+ec_rod_1_5,Easy Composites,0.0015,,2.45,https://www.easycomposites.co.uk/1-5mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density
+ec_rod_2,Easy Composites,0.0020,,2.65,https://www.easycomposites.co.uk/2mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density
+ec_rod_2_5,Easy Composites,0.0025,,3.15,https://www.easycomposites.co.uk/2-5mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density
+ec_rod_3,Easy Composites,0.0030,,4.00,https://www.easycomposites.co.uk/3mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density
+ec_rod_4,Easy Composites,0.0040,,5.35,https://www.easycomposites.co.uk/4mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density
+ec_rod_5,Easy Composites,0.0050,,9.10,https://www.easycomposites.co.uk/5mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density
+ec_rod_6,Easy Composites,0.0060,,10.70,https://www.easycomposites.co.uk/6mm-carbon-fibre-rod,listing,pultruded; mass from cf_rod density

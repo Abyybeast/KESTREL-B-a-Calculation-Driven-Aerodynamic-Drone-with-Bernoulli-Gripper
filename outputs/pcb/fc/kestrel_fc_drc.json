@@ -1,0 +1,216 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-03T08:18:02+0000",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.9",
+    "schematic_parity": [],
+    "source": "kestrel_fc.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone [/GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "dc644a23-3378-4dc0-b7b2-0d5d46ce8283"
+                },
+                {
+                    "description": "Zone [/GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "0fc80184-43f7-4532-8848-10160a43039a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone [/GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "dc644a23-3378-4dc0-b7b2-0d5d46ce8283"
+                },
+                {
+                    "description": "Zone [/GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "dc644a23-3378-4dc0-b7b2-0d5d46ce8283"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone [/GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "dc644a23-3378-4dc0-b7b2-0d5d46ce8283"
+                },
+                {
+                    "description": "Zone [/GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "0fc80184-43f7-4532-8848-10160a43039a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone [/GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "0fc80184-43f7-4532-8848-10160a43039a"
+                },
+                {
+                    "description": "Zone [/GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "0fc80184-43f7-4532-8848-10160a43039a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone [/GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "0fc80184-43f7-4532-8848-10160a43039a"
+                },
+                {
+                    "description": "Zone [/GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "0fc80184-43f7-4532-8848-10160a43039a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone [/GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "0fc80184-43f7-4532-8848-10160a43039a"
+                },
+                {
+                    "description": "Zone [/GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "dc644a23-3378-4dc0-b7b2-0d5d46ce8283"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Zone [/GND] on F.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "dc644a23-3378-4dc0-b7b2-0d5d46ce8283"
+                },
+                {
+                    "description": "Zone [/GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 82.05,
+                        "y": 82.05
+                    },
+                    "uuid": "0fc80184-43f7-4532-8848-10160a43039a"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 2 [/IMU_CS_GYRO] of U1 on F.Cu",
+                    "pos": {
+                        "x": 93.375,
+                        "y": 94.55
+                    },
+                    "uuid": "4fb7e737-3284-4ce3-8d13-44d95e0279e4"
+                },
+                {
+                    "description": "Pad 5 [/IMU_CS_GYRO] of U2 on B.Cu",
+                    "pos": {
+                        "x": 100.55,
+                        "y": 101.3125
+                    },
+                    "uuid": "0c5f1239-8afe-4c0b-830e-b381668db3a6"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'.",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 87.05,
+                        "y": 100.05
+                    },
+                    "uuid": "fa0ca2e7-5c51-4cb9-bcf7-67091588960f"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        }
+    ]
+}

@@ -12,7 +12,7 @@ FoamFile
     object      k;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-kInf            0.00129345;
+kInf            0.00129335;
 
 dimensions      [0 2 -2 0 0 0 0];
 internalField   uniform $kInf;

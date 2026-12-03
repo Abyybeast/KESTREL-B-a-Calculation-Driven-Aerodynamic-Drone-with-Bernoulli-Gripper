@@ -1,0 +1,758 @@
+{
+  "accepted": true,
+  "artifact": {
+    "dxf_version": "AC1024",
+    "path": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/drawings/pcb_outline/drawing.dxf",
+    "read": "ezdxf.readfile",
+    "sha256": "501cf25d879022c1c35cd754abcfbe708b30c7257770f6b0ca506d05f43c6166",
+    "size_bytes": 46208
+  },
+  "blocking": [],
+  "comparison": [
+    {
+      "after": {
+        "status": "pass",
+        "value": 3.2
+      },
+      "before": {
+        "status": "pass",
+        "value": 3.2
+      },
+      "changed": false,
+      "id": "D1"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 2.6999999999999957
+      },
+      "before": {
+        "status": "pass",
+        "value": 2.6999999999999957
+      },
+      "changed": false,
+      "id": "E1"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 4.0
+      },
+      "before": {
+        "status": "pass",
+        "value": 4.0
+      },
+      "changed": false,
+      "id": "N1"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 30.5
+      },
+      "before": {
+        "status": "pass",
+        "value": 30.5
+      },
+      "changed": false,
+      "id": "P1"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 30.500000000000014
+      },
+      "before": {
+        "status": "pass",
+        "value": 30.500000000000014
+      },
+      "changed": false,
+      "id": "P2"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 1.5999999999999943
+      },
+      "before": {
+        "status": "pass",
+        "value": 1.5999999999999943
+      },
+      "changed": false,
+      "id": "T1"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 35.900000000000006
+      },
+      "before": {
+        "status": "pass",
+        "value": 35.900000000000006
+      },
+      "changed": false,
+      "id": "W1"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 35.9
+      },
+      "before": {
+        "status": "pass",
+        "value": 35.9
+      },
+      "changed": false,
+      "id": "W2"
+    }
+  ],
+  "counts": {
+    "ambiguous": 0,
+    "fail": 0,
+    "pass": 8,
+    "required": 8,
+    "unknown": 0,
+    "unsupported": 0
+  },
+  "coverage": {
+    "measured": 8,
+    "ratio": 1.0,
+    "required": 8
+  },
+  "document": {
+    "backend": "file",
+    "document_id": null,
+    "name": "drawing.dxf",
+    "path": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/drawings/pcb_outline/drawing.dxf",
+    "revision": null
+  },
+  "evidence": {
+    "document_id": "88b30da786864f2f8c0aa98c27785fbe",
+    "measured_at": "2026-12-03T05:54:24.638378+00:00",
+    "revision": 99,
+    "source": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/drawings/pcb_outline/drawing.dxf"
+  },
+  "findings": [],
+  "legacy": null,
+  "provenance": {
+    "artifact_entities": 71,
+    "handles_stable": true,
+    "matched": 71,
+    "share": 1.0,
+    "source_entities": 71,
+    "source_matches": true,
+    "threshold": 0.5
+  },
+  "rebinding": {
+    "handles_stable": true,
+    "rows": [
+      {
+        "id": "D1",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "E1",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle",
+        "status": "bound"
+      },
+      {
+        "id": "N1",
+        "method": "fresh",
+        "reason": "counted afresh on the saved file (4): geometric predicate: 4 counted; the source document counted 4",
+        "status": "bound"
+      },
+      {
+        "id": "P1",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "P2",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "T1",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle",
+        "status": "bound"
+      },
+      {
+        "id": "W1",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle",
+        "status": "bound"
+      },
+      {
+        "id": "W2",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle",
+        "status": "bound"
+      }
+    ]
+  },
+  "requirements_digest": "sha256:644860fe45c482ef8275688e5244e91758451aba49b84305db9e147d5f17bc01",
+  "rows": [
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 0.0,
+      "features": [
+        {
+          "block_path": [],
+          "feature": "m3_0_0",
+          "handles": [
+            "44"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "44"
+      ],
+      "id": "D1",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 2.97e-07,
+          "unit_source": "declared"
+        },
+        "method": "circle_diameter",
+        "residual": 0.0,
+        "unit": "mm",
+        "value": 3.2
+      },
+      "provenance": "explicit",
+      "quantity": "diameter",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/pcb/pcb_params.json",
+        "label": "boards.hole_d = 0.0032 m (M3 clearance)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 3.2,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": -4.440892098500626e-15,
+      "features": [
+        {
+          "block_path": [],
+          "feature": "m3_0_0",
+          "handles": [
+            "44"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "43"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "43",
+        "44"
+      ],
+      "id": "E1",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 2.97e-07,
+          "unit_source": "declared"
+        },
+        "method": "point_line",
+        "residual": -4.440892098500626e-15,
+        "unit": "mm",
+        "value": 2.6999999999999957
+      },
+      "provenance": "derived",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle",
+      "source": {
+        "document": "outputs/pcb/pcb_params.json",
+        "label": "(side - stack_pattern) / 2 = (35.9 - 30.5) / 2"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 2.7,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [
+          {
+            "block_path": [],
+            "feature": "m3_0_0",
+            "handles": [
+              "44"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": "m3_1_0",
+            "handles": [
+              "47"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": "m3_0_1",
+            "handles": [
+              "4A"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": "m3_1_1",
+            "handles": [
+              "4D"
+            ],
+            "space": "Model"
+          }
+        ],
+        "reason": "counted afresh on the saved file (4): geometric predicate: 4 counted; the source document counted 4",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 0.0,
+      "features": [
+        {
+          "block_path": [],
+          "feature": "m3_0_0",
+          "handles": [
+            "44"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": "m3_1_0",
+          "handles": [
+            "47"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": "m3_0_1",
+          "handles": [
+            "4A"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": "m3_1_1",
+          "handles": [
+            "4D"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "44",
+        "47",
+        "4A",
+        "4D"
+      ],
+      "id": "N1",
+      "kind": null,
+      "measured": {
+        "detail": {},
+        "method": "count",
+        "residual": 0.0,
+        "unit": "count",
+        "value": 4.0
+      },
+      "provenance": "explicit",
+      "quantity": "count",
+      "reason": "counted afresh on the saved file (4): geometric predicate: 4 counted; the source document counted 4",
+      "source": {
+        "document": "kestrel/m9_electronics/boards.py",
+        "label": "4 stack holes (MountingHole_3.2mm_M3)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "exact": 4
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 0.0,
+      "features": [
+        {
+          "block_path": [],
+          "feature": "m3_0_0",
+          "handles": [
+            "44"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": "m3_1_0",
+          "handles": [
+            "47"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "44",
+        "47"
+      ],
+      "id": "P1",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 2.97e-07,
+          "unit_source": "declared"
+        },
+        "method": "point_point",
+        "residual": 0.0,
+        "unit": "mm",
+        "value": 30.5
+      },
+      "provenance": "explicit",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/pcb/pcb_params.json",
+        "label": "boards.stack_pattern = 0.0305 m"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 30.5,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 1.4210854715202004e-14,
+      "features": [
+        {
+          "block_path": [],
+          "feature": "m3_0_0",
+          "handles": [
+            "44"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": "m3_0_1",
+          "handles": [
+            "4A"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "44",
+        "4A"
+      ],
+      "id": "P2",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 2.97e-07,
+          "unit_source": "declared"
+        },
+        "method": "point_point",
+        "residual": 1.4210854715202004e-14,
+        "unit": "mm",
+        "value": 30.500000000000014
+      },
+      "provenance": "explicit",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/pcb/pcb_params.json",
+        "label": "boards.stack_pattern = 0.0305 m"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 30.5,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": -5.773159728050814e-15,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "50"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "52"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "50",
+        "52"
+      ],
+      "id": "T1",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 2.97e-07,
+          "unit_source": "declared"
+        },
+        "method": "line_line",
+        "residual": -5.773159728050814e-15,
+        "unit": "mm",
+        "value": 1.5999999999999943
+      },
+      "provenance": "explicit",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle",
+      "source": {
+        "document": "outputs/pcb/pcb_params.json",
+        "label": "boards.fab.thickness = 1.6e-3 m"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 1.6,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 7.105427357601002e-15,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "3F"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "42"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "3F",
+        "42"
+      ],
+      "id": "W1",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 2.97e-07,
+          "unit_source": "declared"
+        },
+        "method": "line_line",
+        "residual": 7.105427357601002e-15,
+        "unit": "mm",
+        "value": 35.900000000000006
+      },
+      "provenance": "explicit",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle",
+      "source": {
+        "document": "outputs/pcb/pcb_params.json",
+        "label": "boards.pdb_side = boards.fc_side = 0.0359 m (M9 placement)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 35.9,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 0.0,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "41"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "43"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "41",
+        "43"
+      ],
+      "id": "W2",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 2.97e-07,
+          "unit_source": "declared"
+        },
+        "method": "line_line",
+        "residual": 0.0,
+        "unit": "mm",
+        "value": 35.9
+      },
+      "provenance": "explicit",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle",
+      "source": {
+        "document": "outputs/pcb/pcb_params.json",
+        "label": "boards.pdb_side = boards.fc_side = 0.0359 m (square board)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 35.9,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    }
+  ],
+  "schema_version": 1,
+  "source_document": {
+    "backend": "ezdxf",
+    "document_id": "88b30da786864f2f8c0aa98c27785fbe",
+    "name": "untitled-3",
+    "path": null,
+    "revision": 99
+  },
+  "stale": false,
+  "stale_reason": null,
+  "status": "pass",
+  "units": {
+    "declared": "mm",
+    "inferred": "mm",
+    "requirements": "mm"
+  }
+}

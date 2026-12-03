@@ -1,6 +1,7 @@
 """Module 3 — aerodynamics (PLAN §6).
 
-3a arm fairing vs round tube in the downwash, 3b canopy shape optimisation,
+3a truss arm in the downwash and in forward flight, member by member (``truss_aero.py``; the truss
+itself is sized in M4 — iteration 1 uses an 18 mm round member), 3b canopy shape optimisation,
 3c drag build-up and forward-flight power with the rotor H-force from blade
 element theory in edgewise flow, 3d cruise tilt and canopy incidence, 3e CFD
 case generation (``cfd.py``, run separately because it is expensive).
@@ -21,6 +22,7 @@ from kestrel.m2_propulsion.motor import Motor
 
 from . import canopy as cn
 from . import fairing as fr
+from . import truss_aero as ta
 
 SOURCE = "m3_aero"
 
@@ -37,22 +39,13 @@ def drag_items(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dict, V
     """Drag [N] of every part at speed V, flow along +x (canopy aligned with the flow)."""
     rho, mu, nu = ctx.env.rho, ctx.env.mu, ctx.env.nu
     q = 0.5 * rho * V**2
-    d = lay["d_tube"]
-    faired = bool(state.get("arm_fairing", False))
-    chord = float(state.get("arm_chord", d))
-    L_arm = lay["L_arm"]
     items = {}
     items["canopy"] = canopy.drag(V, rho, mu) * (1 + IF["canopy"])
-    # arms at +-45 deg: cross-flow principle, normal component sin(45)
-    s45 = math.sin(math.pi / 4)
-    if faired:
-        cd_a, width = fr.CD_FAIRING_CROSSFLOW, chord
-    else:
-        cd_a, width = fr.CD_TUBE, d
-    items["arms"] = 4 * q * cd_a * width * L_arm * s45**3 * (1 + IF["arms"])
+    # truss arms at +-45 deg to the flow: member-by-member cross-flow drag (truss_aero)
+    items["arms"] = 4 * q * arm_drag_area(state, ctx, lay, math.pi / 4, max(V, 1.0)) * (1 + IF["arms"])
     mo_d = float(state.get("motor_outer_d", ctx.di.seed_dims["motor_outer_d"]))
     mo_h = float(state.get("motor_height", ctx.di.seed_dims["motor_height"]))
-    items["motor_pods"] = 4 * q * CD_POD * mo_d * (mo_h + ctx.di.seed_dims["pod_base_t"] + d) * (1 + IF["pods"])
+    items["motor_pods"] = 4 * q * CD_POD * mo_d * (mo_h + ctx.di.seed_dims["pod_base_t"] + 2 * lay["c_node"]) * (1 + IF["pods"])
     legp = state.get("leg_params")
     if legp:
         t_leg = legp["chord"] * legp["tc"]
@@ -78,11 +71,70 @@ def drag_areas(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dict) -
     # side: canopy as an elongated body in cross flow, arms symmetric (X layout)
     side_area = math.pi * canopy.L * canopy.H / 4
     cda_y = cda_x - canopy.drag(V, ctx.env.rho, ctx.env.mu) / q + CD_SIDE_BODY * side_area
-    # vertical: plan areas of canopy, arms, gripper
-    plan = math.pi * canopy.L * canopy.W / 4 + 4 * lay["L_arm"] * float(state.get("arm_chord", lay["d_tube"]) if state.get("arm_fairing") else lay["d_tube"])
-    plan += math.pi * float(state.get("R_g", 0.045)) ** 2
-    cda_z = CD_TOP * plan
+    # vertical: plan areas of canopy and gripper, truss arms member by member in vertical flow
+    plan = math.pi * canopy.L * canopy.W / 4 + math.pi * float(state.get("R_g", 0.045)) ** 2
+    cda_z = CD_TOP * plan + 4 * arm_drag_area(state, ctx, lay, None, V)
     return cda_x, cda_y, cda_z
+
+
+def _truss_geometry(state: DesignState):
+    """Nodes, members and sections of the M4 truss (arm frame), or None before M4 has run."""
+    tr_ = state.get("truss")
+    if not tr_:
+        return None
+    from kestrel.m4_structure.truss import Section
+
+    secs = [Section(s["kind"], s["A"], s["I_min"], s["deep"], s["thin"], s["label"]) for s in tr_["sections"]]
+    return np.asarray(tr_["nodes"], float), np.asarray(tr_["members"], int), secs
+
+
+def arm_drag_area(state: DesignState, ctx: Context, lay: dict, psi: float | None, V: float) -> float:
+    """Drag area [m^2] of one arm: horizontal flow at psi to the arm axis, or vertical flow (psi None).
+    Members inside the canopy (radius r_canopy_arm along the arm) are shielded.
+    Iteration 1 (no truss yet): a round member of the seed diameter from the canopy wall to the motor."""
+    geo = _truss_geometry(state)
+    rho, nu = ctx.env.rho, ctx.env.nu
+    r_wall = float(state.get("r_canopy_arm") or lay["r_root"])
+    if geo is None:
+        d = ctx.di.seed_dims["arm_seed_d"]
+        s3 = 1.0 if psi is None else abs(math.sin(psi)) ** 3
+        return fr.CD_TUBE * d * max(lay["r_motor"] - max(r_wall, lay["r_root"]), 0.0) * s3
+    nodes, mem, secs = geo
+    x_min = r_wall - float(state["truss"]["r_root"])
+    if psi is None:
+        return ta.drag_area(nodes, mem, secs, np.array([0.0, 0.0, -1.0]), rho, nu, V, x_min)
+    return ta.forward_drag_area(nodes, mem, secs, psi, rho, nu, V, x_min)
+
+
+def canopy_wall_radius(canopy: cn.Canopy, z0: float = 0.0, angle: float = math.pi / 4) -> float:
+    """Distance from the hub centre to the canopy wall along a plan direction at height z0 (the top-chord
+    plane): the last point of the ray inside the outline (elliptic sections, half-width hw(x), half-height)."""
+    c, s = math.cos(angle), math.sin(angle)
+    r = np.linspace(0.0, canopy.L, 800)
+    xs, ys = r * c, r * s
+    hw = canopy.half_width_at_x(xs)
+    b = np.maximum(0.5 * canopy.H * canopy.f(canopy.x_center + canopy.x_max_frac * canopy.L - xs), 1e-9)
+    yz = hw * np.sqrt(np.clip(1.0 - ((z0 - canopy.z_center) / b) ** 2, 0.0, 1.0))
+    inside = np.abs(ys) <= yz
+    return float(r[inside][-1]) if np.any(inside) else 0.0
+
+
+def arm_download(state: DesignState, ctx: Context, lay: dict) -> tuple[float, np.ndarray | None, str]:
+    """Download [N] of one arm in its rotor's slipstream, per member when the truss exists."""
+    prof = state["induced_velocity_profile"]
+    r_vi, v_i = np.asarray(prof["r"]), np.asarray(prof["v_i"])
+    R = float(state["prop_D"]) / 2
+    geo = _truss_geometry(state)
+    if geo is None:
+        d = ctx.di.seed_dims["arm_seed_d"]
+        r_pod = 0.5 * float(state["motor_outer_d"]) + 0.003
+        D = fr.thrust_loss(r_vi, v_i, max(r_pod, float(r_vi[0])), min(R, lay["L_arm"]), lay["z_rotor"], ctx.env.rho,
+                           fr.CD_TUBE, d)
+        return D, None, f"seed: {d * 1000:.0f} mm round member (no truss yet)"
+    nodes, mem, secs = geo
+    L = float(state["truss"]["L"])
+    D, per = ta.download(nodes, mem, secs, (L, 0.0), lay["z_rotor"], R, r_vi, v_i, ctx.env.rho, ctx.env.nu)
+    return D, per, f"truss option {state['truss']['key']}, {len(mem)} members"
 
 
 def forward_flight(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dict, speeds: np.ndarray, payload: bool = False,
@@ -173,40 +225,19 @@ def run(state: DesignState, ctx: Context) -> dict:
         lay = layout(state, ctx)
     state.set("L_wheelbase_canopy", L_wb, "m", S, "minimum wheelbase for canopy-disk clearance")
 
-    # clamp radius: canopy outline along the arm direction (45 deg), at z = 0
-    xs = np.linspace(0, best.L / 2 + 0.05, 400)
-    hw = best.half_width_at_x(xs)
-    # ellipse section at z = 0 relative to z_center: y_half = hw * sqrt(1 - (z0/b)^2)
-    b = np.maximum(0.5 * best.H * best.f(best.x_center + best.x_max_frac * best.L - xs), 1e-6)
-    yz = hw * np.sqrt(np.clip(1 - (best.z_center / b) ** 2, 0, 1))
-    inside = yz >= xs  # points on the 45 deg line inside the outline
-    r_clamp = float(xs[inside][-1] * math.sqrt(2)) if np.any(inside) else 0.03
-    state.set("r_clamp", r_clamp, "m", S, "canopy wall along the arm direction")
-    lay = layout(state, ctx)
+    # canopy wall along the arm directions at the top-chord plane: truss members inboard of it are shielded
+    # from the forward-flight stream (the truss root itself sits at the hub box, M4).  Front and rear arms
+    # differ (nose and tail shapes); the shorter one is used for all four (more exposed length).
+    r_wall = min(canopy_wall_radius(best, 0.0, math.pi / 4), canopy_wall_radius(best, 0.0, 3 * math.pi / 4))
+    state.set("r_canopy_arm", r_wall, "m", S, "canopy wall along the arm directions at z = 0 (min of front, rear)")
 
-    # ---- 3a arm fairing ------------------------------------------------------
-    prof = state["induced_velocity_profile"]
-    r_vi, v_i = np.asarray(prof["r"]), np.asarray(prof["v_i"])
-    R = float(state["prop_D"]) / 2
-    z_arm = lay["z_rotor"]
-    r_pod = 0.5 * float(state["motor_outer_d"]) + 0.003
-    L_cover = max(min(R, lay["L_arm"]) - r_pod, 0.0)
-    rho_f = ctx.mats.materials[ctx.mats.assignments["arm_fairing"]].rho
-    opts = fr.evaluate(r_vi, v_i, R, z_arm, float(state["T_hover"]), lay["d_tube"], L_cover, di.printed_wall_min,
-                       rho_f, env.rho, env.nu, env.g, di.n_rotors, max(r_pod, float(r_vi[0])))
-    tube = opts[0]
-    best_f = min(opts[1:], key=lambda o: o.objective)
-    use_fairing = best_f.objective < tube.objective
-    chosen = best_f if use_fairing else tube
-    state.set("arm_fairing", bool(use_fairing), "-", S,
-              f"tube {tube.objective * 1000:.1f} g-eq vs best fairing {best_f.objective * 1000:.1f} g-eq (n (dT/g + m))")
-    state.set("arm_chord", chosen.chord, "m", S)
-    state.set("arm_tc", chosen.tc, "-", S)
-    state.set("thrust_loss_arm", chosen.loss_frac, "-", S, "per arm, fraction of hover thrust")
-    state.set("thrust_loss_tube", tube.loss_frac, "-", S)
-    state.set("thrust_loss_fairing", best_f.loss_frac, "-", S)
-    state.set("m_arm_fairings", di.n_rotors * chosen.mass, "kg", S)
-    state.set("fairing_options", [o.__dict__ for o in opts], "-", S)
+    # ---- 3a truss arm in the rotor slipstream --------------------------------
+    D_arm, D_members, arm_note = arm_download(state, ctx, lay)
+    loss = D_arm / float(state["T_hover"])
+    state.set("arm_download", D_arm, "N", S, arm_note)
+    state.set("thrust_loss_arm", loss, "-", S, "per arm, fraction of hover thrust")
+    if D_members is not None:
+        state.set("arm_download_members", D_members.tolist(), "N", S, "per member, order of truss.members")
 
     # ---- canopy outputs -----------------------------------------------------
     rho_c = ctx.mats.materials[ctx.mats.assignments["canopy"]].rho
@@ -242,6 +273,18 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("V_best_range", float(ff["V"][i_br]), "m/s", S)
     state.set("P_cruise", float(np.interp(Vc, ff["V"], ff["P_elec"])), "W", S)
     state.set("k_H", H_c / Vc if Vc > 0 else 0.0, "N s/m", S, "per rotor, H ~ k_H V")
+    # marginal power costs (finite differences of the same trim model), used by M4 to weigh download and
+    # forward-flight drag against mass: dP_hover/dm, dP_cruise/dm, dP_cruise/dD_body
+    P_h0 = float(ff["P_elec"][0])
+    P_c0 = float(np.interp(Vc, ff["V"], ff["P_elec"]))
+    D_c0 = float(np.interp(Vc, ff["V"], ff["D_body"]))
+    fm = forward_flight(state, ctx, best, lay, np.array([0.0, Vc]), mass_scale=1.02)
+    fd_ = forward_flight(state, ctx, best, lay, np.array([Vc]), cd_scale=1.10)
+    m_fly = float(state["m_auw"])
+    state.set("marginal_power", {"dPh_dm": (float(fm["P_elec"][0]) - P_h0) / (0.02 * m_fly),
+                                 "dPc_dm": (float(fm["P_elec"][1]) - P_c0) / (0.02 * m_fly),
+                                 "dPc_dD": (float(fd_["P_elec"][0]) - P_c0) / (0.10 * max(D_c0, 1e-6)),
+                                 "V_cruise": Vc}, "W/kg, W/N", S, "finite differences of the BE trim model")
     cda = drag_areas(state, ctx, best, lay)
     state.set("CdA_x", cda[0], "m^2", S)
     state.set("CdA_y", cda[1], "m^2", S)
@@ -260,14 +303,14 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("cfd_cases", cfd_written, "-", S)
 
     if ctx.plots:
-        _plots(state, ctx, best, cands, opts, ff, items, lay)
+        _plots(state, ctx, best, cands, ff, items, lay)
     return {"canopy": {k: round(v, 4) if isinstance(v, float) else v for k, v in best.params().items()},
-            "CD_body": state["CD_body"], "m_canopy": state["m_canopy"], "arm_fairing": use_fairing,
-            "thrust_loss_arm": chosen.loss_frac, "V_min_power": V_mp, "theta_cruise_deg": math.degrees(th_c),
+            "CD_body": state["CD_body"], "m_canopy": state["m_canopy"], "arm_download_N": D_arm,
+            "thrust_loss_arm": loss, "V_min_power": V_mp, "theta_cruise_deg": math.degrees(th_c),
             "D_total_cruise": D_total_c, "L_wheelbase": L_wb}
 
 
-def _plots(state, ctx, best, cands, opts, ff, items, lay):
+def _plots(state, ctx, best, cands, ff, items, lay):
     S = SOURCE
     # canopy candidates: side and top view
     fig, (a1, a2) = plotting.figure(2, 1, size=(6.6, 5.6))
@@ -300,17 +343,29 @@ def _plots(state, ctx, best, cands, opts, ff, items, lay):
     a2.set_title("Top view with prop disks")
     plotting.save(fig, "canopy_candidates", S)
 
-    # arm options
-    fig, ax = plotting.figure(size=(6.4, 3.8))
-    fo = [o for o in opts if o.kind == "fairing"]
-    ax.plot([o.tc for o in fo], [o.objective * 1000 for o in fo], "o-", label="NACA 00xx fairing: n (dT/g + m)")
-    ax.plot([o.tc for o in fo], [4 * o.dT / ctx.env.g * 1000 for o in fo], "s--", label="fairing: thrust loss only")
-    ax.axhline(opts[0].objective * 1000, color=plotting.color(1), lw=1.5, label="round tube: n dT/g")
-    ax.set_xlabel("Thickness ratio t/c [-]")
-    ax.set_ylabel("Equivalent mass, 4 arms [g]")
-    ax.set_title("Arm fairing trade: downwash blockage vs fairing mass")
-    ax.legend(fontsize=8)
-    plotting.save(fig, "arm_fairing_trade", S)
+    # truss download along the arm, per member group
+    tr_ = state.get("truss")
+    per = state.get("arm_download_members")
+    if tr_ and per:
+        nodes = np.asarray(tr_["nodes"])
+        mem = np.asarray(tr_["members"])
+        xm = 0.5 * (nodes[mem[:, 0], 0] + nodes[mem[:, 1], 0]) * 1000
+        fig, ax = plotting.figure(size=(6.8, 3.8))
+        groups = sorted(set(tr_["group"]))
+        width = (xm.max() - xm.min()) / max(4 * len(groups), 1) if len(xm) > 1 else 2.0
+        for i, gname in enumerate(groups):
+            sel = [j for j, g_ in enumerate(tr_["group"]) if g_ == gname]
+            ax.bar(xm[sel] + (i - len(groups) / 2) * width, np.asarray(per)[sel] * 1000, width=width,
+                   color=plotting.color(i), label=f"{gname.replace('_', ' ')}: {sum(per[j] for j in sel) * 1000:.0f} mN")
+        R = float(state["prop_D"]) / 2
+        L = tr_["L"] * 1000
+        ax.axvspan(L - R * 1000, L, color="#BBBBBB", alpha=0.3, label="under the disk")
+        ax.set_xlabel("Member midpoint along the arm [mm]")
+        ax.set_ylabel("Download [mN]")
+        ax.set_title(f"Truss download in the slipstream: {state['arm_download']:.3f} N per arm "
+                     f"({state['thrust_loss_arm'] * 100:.2f} % of hover thrust)")
+        ax.legend(fontsize=7)
+        plotting.save(fig, "arm_download", S)
 
     # power vs speed
     fig, (a1, a2) = plotting.figure(1, 2, size=(9.6, 3.8))

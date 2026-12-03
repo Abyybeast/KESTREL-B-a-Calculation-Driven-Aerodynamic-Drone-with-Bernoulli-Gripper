@@ -119,10 +119,10 @@ design_inputs:
   gripper_safety_factor: 2.0    # SF_g
   downwash_limit_ratio: 0.20    # F_downwash / F_lift limit
   drop_height: 1.0              # [m] R11
-  fairing_bonded: false         # fairing adds mass only, no stiffness
   printed_knockdown: 0.5        # across-layer strength factor
   arm_thrust_loss_target: 0.03  # per arm
-  fea_tolerance: 0.15           # beam vs FEA
+  fea_tolerance: 0.15           # pin-jointed sizing model vs the rigid-jointed frame (CalculiX beams)
+  fea_solver_tolerance: 1.0e-3  # same pin-jointed model, two solvers (CalculiX T3D2 vs the M4 DSM)
   cfd_tolerance: 0.25           # drag build-up vs CFD
   bemt_tolerance: 0.15          # momentum vs BEMT on hover power
   cad_mass_tolerance: 0.05      # CAD structure mass vs the sizing-module estimates (total)
@@ -139,6 +139,35 @@ design_inputs:
   leg_load_angle_deg: 15.0      # landing force inclination from vertical (bending on the leg)
   leg_break_ratio: 2.2          # breakaway notch: leg breaks at 2.2 x limit landing load
   bpf_clearance: 0.10           # blade-pass frequency must stay 10 % away from f1 in the hover band
+  frame:                        # truss arms + box-girder hub (PLAN §7, truss frame)
+    n_bays: [2, 3, 4, 5, 6]     # grid of the arm trade (coarse grid of every second value, then the
+                                # neighbours of each option's best on the full grid)
+    h_root: [0.020, 0.025, 0.030, 0.040, 0.050, 0.060, 0.075]   # [m] truss depth at the hub, top to bottom
+                                # chord; a deep hub box needs a fat canopy (no canopy closes within the
+                                # tail limit around boxes much deeper than 50 mm), so the grid reaches down
+    taper: [0.25, 0.4, 0.55, 0.7, 1.0]            # h_tip / h_root (1 = uniform depth, the physical end)
+    b_root: [0.030, 0.045, 0.060, 0.075, 0.090]   # [m] top-chord spacing at the hub (b_tip = motor
+                                                  # bolt circle); a wide root widens the hub box
+    K_eff: 1.0                  # effective length factor, pin-ended members
+    slenderness_c: 200.0        # KL/r limit in compression (AISC 360-22 E2 user note)
+    slenderness_t: 300.0        # L/r limit in tension (AISC 360-22 D1 user note)
+    embed_min: 3.0              # socket embedment / gusset overlap, in member depths
+    socket_wall_min: 0.0012     # [m] printed socket wall, 3 perimeters with a 0.4 mm nozzle
+    adhesive_tau_cf: 22.0e6     # [Pa] Permabond ET5428 lap shear, lower end of 22-28 MPa (on aluminium; CF gave substrate failure)
+    adhesive_tau_printed: 5.0e6 # [Pa] ASSUMPTION for epoxy on printed PA-CF (no datasheet value): coupon test
+    strip_widths: [0.003, 0.004, 0.005, 0.006, 0.008, 0.010, 0.012, 0.015]  # [m] option A
+    airfoil_tc: 0.30            # option B member section NACA 0030
+    airfoil_chords: [0.004, 0.005, 0.006, 0.007, 0.008, 0.010, 0.012, 0.014, 0.016, 0.020]  # [m]
+    printed_min_thickness: 0.0016   # [m] thinnest printed member (4 perimeters)
+    bolt_d: 0.003               # [m] M3 root-node bolts (and motor screws)
+    canopy_cp_peak: 2.0         # suction peak |Cp| on the canopy for the rib spacing
+    canopy_rib_speed: 20.0      # [m/s] top of the M3 speed sweep
+    rib_t: 0.0016               # [m] printed rib thickness
+    rib_depth_min: 0.004        # [m] smallest rib depth (bonding land)
+    cruise_fraction: 0.5        # share of flight time at cruise speed, ASSUMPTION (pick-and-place transits);
+                                # weighs forward-flight drag against hover download in the arm trade
+    pod_rim_to_wall: 2.5        # motor-pod floor rim beyond the motor radius, in printed walls (design rule)
+    pod_saddle_len_to_motor_d: 0.5  # pod saddle over each tip top node, length along the arm / motor diameter
   gripper_model:                # M5 assumptions — replace with bench data (PLAN §11)
     k_turn: 0.2                 # loss at the axial-to-radial turn, on 1/2 rho u(r0)^2
     k_duct: 1.0                 # blower outlet to disc duct, on 1/2 rho v_duct^2
@@ -162,10 +191,10 @@ design_inputs:
   # that computes it has run (M2 catalog, M3/M4/M5 geometry, M7 CAD solids).
   seed_masses:                  # [kg], totals for all copies of a part
     canopy: 0.090
-    arm_tubes: 0.120
-    arm_fairings: 0.060
+    arm_trusses: 0.120
+    hub_webs: 0.020
+    canopy_ribs: 0.010
     plates: 0.070
-    arm_clamps: 0.040
     motor_pods: 0.040
     leg_fins: 0.040
     gripper: 0.180              # blower + duct + disc + fairing
@@ -175,7 +204,10 @@ design_inputs:
     escs: 0.060
     battery: 0.550
   seed_dims:                    # [m]
-    tube_do: 0.018
+    truss_h_root: 0.040         # truss depth at the hub
+    truss_node_r: 0.004         # half-size of a root node (chord to plate)
+    truss_b_root: 0.030         # top-chord spacing at the root (first iteration only)
+    arm_seed_d: 0.018           # iteration 1: arm download as an 18 mm round member (no truss yet)
     plate_t: 0.002
     motor_height: 0.030
     motor_outer_d: 0.042
@@ -194,6 +226,82 @@ design_inputs:
     blower_l: 0.040
     gripper_duct_l: 0.010
     gripper_disc_t: 0.004
+  # M9 electronics: PCB sizing rules.  Standards and fab limits are cited; the rest are
+  # stated assumptions.  Part ratings come from config/catalog/electronics.csv.
+  electronics:
+    ipc_k_external: 0.048       # IPC-2221 conductor sizing, I = k dT^0.44 A^0.725 (A in mil^2), outer
+    ipc_k_internal: 0.024       # same, inner layers
+    dT_conductor: 20.0          # [K] allowed conductor temperature rise
+    copper_pdb_oz: 2.0          # PDB outer copper [oz/ft^2]: battery current in one outer-layer pour
+    copper_fc_oz: 1.0           # FC outer copper
+    oz_thickness: 34.79e-6      # [m] per oz/ft^2 (1.37 mil)
+    cell_v_max: 4.20            # [V] LiPo full charge
+    cell_v_min: 3.30            # [V] LiPo cut-off under load: most current per watt
+    current_design_factor: 1.0  # I_batt_max (M2) is already all motors at full throttle
+    adc_vref: 3.3               # [V] STM32H7 ADC reference = VDDA
+    adc_headroom: 0.85          # use at most 85 % of the ADC range at the design maximum
+    adc_filter_fc: 1600.0       # [Hz] anti-alias RC on V/I sense (PX4 samples the battery at ~100 Hz)
+    adc_filter_c: 100.0e-9      # [F]
+    sense_gains: [20, 50, 100, 200]                            # INA240 A1..A4 [V/V]
+    shunt_values: [0.0005, 0.001, 0.002, 0.005, 0.010, 0.020]  # [ohm] sense resistors in the catalog
+    vbat_divider_bottom: 10.0e3 # [ohm]
+    vbat_overrange: 1.25        # divider full scale / full-charge pack voltage
+    bec_v_out: 5.0              # [V] avionics bus: FC, GPS, receiver, telemetry
+    bec_v_ref: 1.0              # [V] LMR33630 FB reference (datasheet value, re-check)
+    bec_f_sw: 400.0e3           # [Hz] LMR33630A frequency option (KiCad library description)
+    bec_i_rated: 3.0            # [A] LMR33630 rated output (KiCad library description)
+    bec_fb_bottom: 10.0e3       # [ohm]
+    bec_load_factor: 1.5        # BEC design current / (avionics_power / V_out)
+    bec_k_ind: 0.3              # inductor ripple / rated converter current (TI practice 0.3-0.4)
+    bec_v_ripple: 0.020         # [V] output ripple limit
+    bec_step_dv: 0.25           # [V] allowed dip on a load step equal to the design current
+    bec_crossover_ratio: 0.1    # loop crossover / f_sw, for the output-capacitor estimate
+    bec_en_v_th: 1.2            # [V] LMR33630 EN rising threshold (datasheet value, re-check)
+    bec_en_bottom: 10.0e3       # [ohm]
+    bec_uvlo_cell: 3.0          # [V] BEC starts above 3.0 V/cell, so a flat pack is not drained further
+    bec_efficiency: 0.88        # 12-17 V to 5 V at 1-2 A (typical buck curve; assumption)
+    bec_cout_unit: 22.0e-6      # [F] 1206 25 V X5R
+    bec_cin_unit: 10.0e-6       # [F] 1210 50 V X7R
+    cin_irms_unit: 1.5          # [A] ripple rating per input MLCC (assumption, conservative for 1210)
+    or_diode_vf: 0.40           # [V] PMEG2010AET at ~0.35 A (assumption from the 1 A rating)
+    rds_temp_factor: 1.5        # RDS(on) at 100 C / 25 C, typical P-FET curve (assumption)
+    mlcc_dc_bias_derating: 0.5  # effective / nominal MLCC capacitance at the working voltage
+    fc_3v3_load: 0.30           # [A] STM32H7 at 480 MHz + microSD write + sensors + LEDs (assumption)
+    fc_5v_logic_load: 0.35      # [A] FC logic through the USB/PDB OR diodes (3.3 V load + margin)
+    t_ambient: 50.0             # [C] air inside the canopy on a hot day (assumption)
+    tj_max: 105.0               # [C] design junction limit (abs max 125-150 C)
+    mosfet_vgs_drive: 10.0      # [V] |Vgs| at which the P-FET RDS(on) is specified
+    vgs_abs_limit: 15.0         # [V] keep |Vgs| below this (datasheet +-20 V, with margin)
+    gate_pullup: 100.0e3        # [ohm] P-FET gate-source resistor
+    fuse_factor: 1.5            # fuse rating / max channel current
+    fuse_ratings: [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 6.3, 7.0, 10.0]  # [A] standard values
+    led_current: 0.002          # [A] status LEDs (high-efficiency 0603)
+    led_vf: {red: 2.0, green: 2.1, blue: 2.8}   # [V] typical forward voltage at 2 mA
+    hse_frequency: 8.0e6        # [Hz] HSE crystal, as on PX4 STM32H743 boards
+    crystal_cl: 10.0e-12        # [F] crystal load capacitance (3225 package, catalog part)
+    c_stray: 3.0e-12            # [F] board + pin stray per crystal pin (assumption)
+    i2c_rise_time: 300.0e-9     # [s] I2C fast mode (400 kHz) rise-time limit, NXP UM10204
+    i2c_bus_capacitance: 150.0e-12  # [F] board traces + GPS/compass cable (assumption)
+    i2c_sink_current: 3.0e-3    # [A] V_OL = 0.4 V at 3 mA, UM10204
+    usb_cc_rd: 5.1e3            # [ohm] USB Type-C sink pull-down Rd (USB-C spec)
+    stack_pattern: 0.0305       # [m] 30.5 x 30.5 mm M3 stack pattern (FC/PDB industry standard)
+    stack_hole_d: 0.0032        # [m] M3 clearance hole
+    hole_keepout: 0.0006        # [m] copper/courtyard keep-out ring around a stack hole
+    edge_margin: 0.0005         # [m] hole keep-out to board edge
+    bay_clearance: 0.002        # [m] board edge to the hub web face (wiring and assembly tolerance)
+    stack_clearance: 0.001      # [m] min. gap part -> next board / plate in the stack; slack is spread evenly
+    stack_spacer_d: 0.005       # [m] M3 round nylon/aluminium spacer OD (common size; assumption)
+    fab_min_track: 0.127e-3     # [m] 5 mil: standard 4-layer service
+    fab_min_clearance: 0.127e-3 # [m]
+    fab_via_drill: 0.3e-3       # [m]
+    fab_via_pad: 0.6e-3         # [m]
+    board_thickness: 1.6e-3     # [m]
+    fr4_density: 1850.0         # [kg/m^3]
+    copper_coverage: 0.6        # copper area / board area per layer (pours on the PDB, planes on the FC)
+    placement_density: 0.45     # courtyard area / usable board area (hand-placement practice)
+    component_areal_mass: 3.5   # [kg/m^2] parts per courtyard area: a 36 mm FC of 7 g (catalog matek_h7a3_slim) less its bare board
+    courtyard_gap: 0.3e-3       # [m] gap between courtyards when packing
+    pdb_aspect_max: 1.0         # square PDB: the stack bay between the arm clamps is square
   payload:
     mass: 0.100                 # [kg] R2
     diameter: 0.1016            # [m] 4-inch wafer dummy

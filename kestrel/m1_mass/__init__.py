@@ -3,8 +3,8 @@
     m_AUW = (1 + k_margin) sum m_i,      r_CG = sum m_i r_i / sum m_i
     I = sum [ I_i + m_i ((d_i . d_i) E - d_i d_i^T) ],   d_i = r_i - r_CG
 
-Structural masses come from the module that sizes the part (M3 canopy and
-fairings, M4 tubes, plates, clamps, legs, M5 gripper) or, once M7 has run,
+Structural masses come from the module that sizes the part (M3 canopy, M4 truss
+arms, hub plates and webs, canopy ribs, motor pods, legs, M5 gripper) or, once M7 has run,
 from the CAD solids.  Bought parts come from the catalog via M2.  Anything not
 yet computed uses ``seed_masses`` and is labelled as a seed in the table.
 """
@@ -116,12 +116,13 @@ def build_parts(state: DesignState, ctx: Context) -> list[Part]:
     mo_h = float(state.get("motor_height", sd["motor_height"]))
     D = float(state.get("prop_D", sd["prop_D"]))
     src_m = state.get("motor_id", "seed")
+    z_mid = 0.5 * (lay["z_top_plate"] + lay["z_base_plate"])  # inside the hub box
     for i, a in enumerate(ARM_ANGLES):
         pm = np.array(lay["motors"][i])
         parts.append(Part(f"motor_{i}", "propulsion", "bought", m_motor, pm, inertia_solid_cylinder(m_motor, mo_d / 2, mo_h), str(src_m)))
         pr = np.array(lay["rotors"][i])
         parts.append(Part(f"prop_{i}", "propulsion", "bought", m_prop, pr, inertia_disk(m_prop, D / 2 * 0.6), str(state.get("prop_id", "seed"))))
-        pe = np.array([lay["r_clamp"] * math.cos(a), lay["r_clamp"] * math.sin(a), 0.0])
+        pe = np.array([lay["r_root"] * math.cos(a), lay["r_root"] * math.sin(a), z_mid])
         parts.append(Part(f"esc_{i}", "propulsion", "bought", m_esc, pe, np.zeros((3, 3)), str(state.get("esc_id", "seed"))))
 
     # --- battery -------------------------------------------------------------
@@ -132,42 +133,45 @@ def build_parts(state: DesignState, ctx: Context) -> list[Part]:
 
     # --- avionics (FC between the plates) -----------------------------------
     m_av = float(state.get("avionics_mass", sm["avionics"]))
-    parts.append(Part("avionics", "avionics", "bought", m_av, np.array([0.0, 0.0, 0.0]),
+    parts.append(Part("avionics", "avionics", "bought", m_av, np.array([0.0, 0.0, z_mid]),
                       inertia_box(m_av, 0.06, 0.05, sd["fc_h"]), str(state.get("avionics_ids", "seed"))))
 
     # --- structure ------------------------------------------------------------
-    d_tube = lay["d_tube"]
-    wall = float(state.get("tube_wall", 0.001))
     L_arm = lay["L_arm"]
-    m_tubes, src = _mass(state, "m_arm_tubes", sm["arm_tubes"], "arm_tubes")
-    # the tube runs from the body centre region (clamped between plates) to the motor
-    tube_len = lay["r_motor"]
+    m_tr, src = _mass(state, "m_arm_trusses", sm["arm_trusses"], "arm_trusses")
+    tr_ = state.get("truss")
     for i, a in enumerate(ARM_ANGLES):
-        d = np.array([math.cos(a), math.sin(a), 0.0])
-        pos = d * tube_len / 2
-        Rm = rot_z_to(d)
-        I_loc = inertia_tube(m_tubes / n, d_tube / 2, d_tube / 2 - wall, tube_len)
-        parts.append(Part(f"arm_tube_{i}", "structure", mats["arm_tube"], m_tubes / n, pos, Rm @ I_loc @ Rm.T, src))
+        Rm = rot_z_to(np.array([math.cos(a), math.sin(a), 0.0]))
+        if tr_:
+            # lumped at the nodes: joint mass + half of each member, in the arm frame shifted to the root
+            nodes = np.asarray(tr_["nodes"], float) + np.array([lay["r_root"], 0.0, 0.0])
+            w = np.asarray(tr_["node_mass"], float).copy()
+            mem = np.asarray(tr_["members"], int)
+            for k, (p0, p1) in enumerate(mem):
+                mk = tr_["rho_member"] * tr_["sections"][k]["A"] * np.linalg.norm(nodes[p1] - nodes[p0])
+                w[p0] += mk / 2
+                w[p1] += mk / 2
+            w *= (m_tr / n) / w.sum()
+            c = (w[:, None] * nodes).sum(axis=0) / w.sum()
+            dd = nodes - c
+            I_loc = sum(wi * (np.dot(di_, di_) * np.eye(3) - np.outer(di_, di_)) for wi, di_ in zip(w, dd))
+            pos = Rm @ c
+        else:
+            pos = Rm @ np.array([lay["r_root"] + L_arm / 2, 0.0, -lay["h_root"] / 2])
+            I_loc = inertia_box(m_tr / n, L_arm, 0.03, lay["h_root"])
+        parts.append(Part(f"arm_truss_{i}", "structure", "truss", m_tr / n, pos, Rm @ I_loc @ Rm.T, src))
 
-    m_fair, src = _mass(state, "m_arm_fairings", sm["arm_fairings"], "arm_fairings")
-    if state.get("arm_fairing", True):
-        for i, a in enumerate(ARM_ANGLES):
-            d = np.array([math.cos(a), math.sin(a), 0.0])
-            pos = d * (lay["r_clamp"] + L_arm / 2)
-            Rm = rot_z_to(d)
-            I_loc = inertia_tube(m_fair / n, d_tube, d_tube / 2, L_arm)
-            parts.append(Part(f"arm_fairing_{i}", "structure", mats["arm_fairing"], m_fair / n, pos, Rm @ I_loc @ Rm.T, src))
+    m_webs, src = _mass(state, "m_hub_webs", sm["hub_webs"], "hub_webs")
+    side = lay["hub_side"]   # square box turned 45 deg: the yaw inertia of a square does not depend on the turn
+    parts.append(Part("hub_webs", "structure", mats["hub_web"], m_webs, np.array([0.0, 0.0, z_mid]),
+                      inertia_box(m_webs, side, side, lay["h_box"]), src))
 
     m_plates, src = _mass(state, "m_plates", sm["plates"], "plates")
     cp = state.get("canopy_params") or {"L": sd["canopy_L"], "W": sd["canopy_W"], "H": sd["canopy_H"]}
+    ps = 2.0 * lay["plate"]["half_side"]   # octagonal plate taken as its square (inertia slightly high)
     for zname, frac in (("z_base_plate", 0.5), ("z_top_plate", 0.5)):
         parts.append(Part(f"plate_{zname[2:]}", "structure", mats["base_plate"], m_plates * frac, np.array([0.0, 0.0, lay[zname]]),
-                          inertia_box(m_plates * frac, cp["L"] * 0.8, cp["W"] * 0.9, lay["t_plate"]), src))
-
-    m_clamps, src = _mass(state, "m_arm_clamps", sm["arm_clamps"], "arm_clamps")
-    for i, a in enumerate(ARM_ANGLES):
-        pos = np.array([lay["r_clamp"] * math.cos(a), lay["r_clamp"] * math.sin(a), 0.0])
-        parts.append(Part(f"arm_clamp_{i}", "structure", mats["arm_clamp"], m_clamps / n, pos, np.zeros((3, 3)), src))
+                          inertia_box(m_plates * frac, ps, ps, lay["t_plate"]), src))
 
     m_pods, src = _mass(state, "m_motor_pods", sm["motor_pods"], "motor_pods")
     for i in range(n):
@@ -181,7 +185,7 @@ def build_parts(state: DesignState, ctx: Context) -> list[Part]:
             x, y = legp["xy"][i]
             z = 0.5 * legp["z_bottom"]
         else:
-            r = lay["r_clamp"] + 0.25 * L_arm
+            r = lay["r_root"] + 0.25 * L_arm
             x, y, z = r * math.cos(a), r * math.sin(a), 0.5 * lay["z_leg_bottom"]
         parts.append(Part(f"leg_fin_{i}", "structure", mats["leg_fin"], m_legs / n, np.array([x, y, z]), np.zeros((3, 3)), src))
 
@@ -189,6 +193,9 @@ def build_parts(state: DesignState, ctx: Context) -> list[Part]:
     zc = cp.get("z_center", lay["inner_box"]["z_center"])
     parts.append(Part("canopy", "structure", mats["canopy"], m_can, np.array([0.0, 0.0, zc]),
                       inertia_ellipsoid_shell(m_can, cp["L"] / 2, cp["W"] / 2, cp["H"] / 2), src))
+    m_ribs, src = _mass(state, "m_canopy_ribs", sm["canopy_ribs"], "canopy_ribs")
+    parts.append(Part("canopy_ribs", "structure", mats["canopy_rib"], m_ribs, np.array([0.0, 0.0, zc]),
+                      inertia_ellipsoid_shell(m_ribs, cp["L"] / 2, cp["W"] / 2, cp["H"] / 2), src))
 
     # --- gripper (blower + duct + disc + fairing) -----------------------------
     cad = state.get("cad_parts") or {}

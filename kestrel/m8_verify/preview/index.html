@@ -104,6 +104,12 @@ pre{overflow-x:auto;background:var(--axes);border:1px solid var(--line);padding:
 <div><h2>Design summary</h2><table class="stack" id="ds"><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
+<section class="band" style="padding-top:0" id="elsec"><div class="wrap grid2">
+<div><h2 id="elh">Electronics (M9): power / gripper board and PX4 flight controller</h2><div class="scroll"><table class="stack" id="el"><thead><tr><th>Check</th><th>Value</th><th>Limit</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
+<div><h2>Boards (KiCad 9)</h2><table class="stack" id="eb"><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody></tbody></table>
+<p class="note" id="elnote"></p></div>
+</div></section>
+
 <section class="band" style="padding-top:0"><div class="wrap">
 <h2>Figures from the pipeline</h2>
 <div class="tabs" id="gt" role="tablist"></div>
@@ -115,7 +121,8 @@ pre{overflow-x:auto;background:var(--axes);border:1px solid var(--line);padding:
 <h2>Command Window</h2>
 <pre id="cmd">&gt;&gt; pip install -e ".[dev,aero]"
 &gt;&gt; pytest
-&gt;&gt; python scripts/run_pipeline.py          % M1→M7 until ΔAUW &lt; 1 %, then M8 report
+&gt;&gt; python scripts/run_pipeline.py          % M1→M7 until ΔAUW &lt; 1 %, then M9 electronics, M8 report
+&gt;&gt; python scripts/build_pcb.py             % KiCad 9: PDB + FC schematic, PCB, ERC/DRC, STEP
 &gt;&gt; python scripts/export_preview.py        % rebuild this page's data
 &gt;&gt; freecadcmd outputs/cad/kestrel_b.FCMacro  % solids, STEP, STL</pre>
 <p><button id="copy">Copy commands</button> <span class="note" id="copied"></span></p>
@@ -130,8 +137,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=(v,d=2)=>v==null||!isFinite(+v)?'—':(+v).toFixed(d);
 let S,MESH,MIS;const V=k=>S.values[k]?.value;
-const MOD={m1_mass:'M1 Mass',m2_propulsion:'M2 Propulsion',m3_aero:'M3 Aero',m4_structure:'M4 Structure',m5_gripper:'M5 Gripper',m6_dynamics:'M6 Dynamics',m7_cad:'M7 CAD',m8_verify:'M8 Verify'};
-const NAME={canopy:'Canopy',arm_tube:'Arm tubes',arm_fairing:'Arm fairings',motor_pod:'Motor pods',arm_clamp:'Arm clamps',base_plate:'Base plate',top_plate:'Top plate',leg_fin:'Leg fins',gripper_fairing:'Gripper fairing',gripper_disc:'Gripper disc',motor:'Motors',prop_disk:'Prop disks',battery:'Battery',blower:'Blower / impeller',payload:'Payload'};
+const MOD={m1_mass:'M1 Mass',m2_propulsion:'M2 Propulsion',m3_aero:'M3 Aero',m4_structure:'M4 Structure',m5_gripper:'M5 Gripper',m6_dynamics:'M6 Dynamics',m7_cad:'M7 CAD',m8_verify:'M8 Verify',m9_electronics:'M9 Electronics',drawings:'2-D drawings'};
+const NAME={canopy:'Canopy',canopy_rib:'Canopy ring ribs',canopy_ribs:'Canopy ring ribs',arm_truss:'Truss arms',arm_trusses:'Truss arms',truss_member:'Truss members',truss_node:'Truss nodes',hub_web:'Hub box webs',hub_webs:'Hub box webs',plates:'Plates (box flanges)',motor_pod:'Motor pods',base_plate:'Base plate',top_plate:'Top plate',leg_fin:'Leg fins',gripper_fairing:'Gripper fairing',gripper_disc:'Gripper disc',motor:'Motors',prop_disk:'Prop disks',battery:'Battery',blower:'Blower / impeller',payload:'Payload',pcb_pdb:'Power / gripper board (KiCad)',pcb_fc:'Flight controller (KiCad)',stack_spacers:'Stack spacers'};
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
 
 function text(){
@@ -152,8 +159,10 @@ function text(){
  const cp=V('canopy_params')||{},gc=V('gripper_compare')||{},mg=V('margins')||{},rl=mg.roll||Object.values(mg)[0]||{};
  const D=[['Prop / motor / battery',`${V('prop_id')} / ${V('motor_id')} / ${V('battery_id')}`],['ESC',V('esc_id')],['Wheelbase',f(V('L_wheelbase')*1000,0)+' mm'],
   ['Hover',`${f(V('rpm_hover'),0)} rpm, ${f(V('P_hover'),0)} W, FM ${f(V('FM_bemt'),3)}`],['Canopy L × W × H',`${f(cp.L*1000,0)} × ${f(cp.W*1000,0)} × ${f(cp.H*1000,0)} mm, C_D ${f(V('CD_body'),3)}`],
-  ['Arm fairings',V('arm_fairing')?'NACA fairing':'none: the round tube wins the drag + mass trade'],['Cruise pitch / drag',`${f(V('theta_cruise')*57.2958,1)}°, ${f(V('D_total_cruise'),2)} N at 10 m/s`],
-  ['Arm tube',`${V('tube_id')}, ${f(V('tube_do')*1000,1)} mm OD, free length ${f(V('L_arm')*1000,0)} mm`],['Arm tip deflection / f1',`${f(V('delta_tip')*1000,3)} mm / ${f(V('f1_arm'),0)} Hz`],
+  ['Cruise pitch / drag',`${f(V('theta_cruise')*57.2958,1)}°, ${f(V('D_total_cruise'),2)} N at 10 m/s`],
+  ['Truss arms (bridge-like)',`option ${esc(V('truss_option'))}: ${esc((S.values.truss_option?.note||'').split(':')[0])}; ${f(V('L_arm')*1000,0)} mm from the hub web, ${f((V('m_arm_trusses')||0)*250,1)} g per arm, download ${f(V('arm_download'),3)} N`],
+  ['Hub box girder',`${f((V('hub_params')||{}).side*1000,0)} mm square turned to face the arms, ${f((V('hub_params')||{}).h_box*1000,0)} mm deep, webs ${f((V('hub_params')||{}).t_web*1000,1)} mm, plates ${f(V('plate_t')*1000,1)} mm`],
+  ['Canopy ring ribs',`${(V('rib_params')||{}).n_ribs} ribs at ${f((V('rib_params')||{}).spacing*1000,0)} mm, ${f((V('rib_params')||{}).depth*1000,1)} mm deep`],['Arm tip deflection / f1',`${f(V('delta_tip')*1000,3)} mm / ${f(V('f1_arm'),0)} Hz`],
   ['Min. safety factor',`${f(V('SF_min'),2)} (${S.values.SF_min?.note||''})`],['Gripper',`${V('gripper_type')}, R_g ${f(V('R_g')*1000,1)} mm, peak ${f(V('F_peak'),2)} N vs ${f(V('F_required'),2)} N required`],
   ['Lift per watt','Bernoulli '+f(gc.bernoulli?.lift_per_watt,3)+' N/W, vortex '+f(gc.vortex?.lift_per_watt,3)+' N/W'],
   ['Roll loop margins',`GM ${f(rl.GM_dB,1)} dB, PM ${f(rl.PM_deg,0)}°, f_c ${f(rl.f_c_hz,1)} Hz`],['Peak accelerations (M6 → M5)',`a_z ${f(V('a_z_max'),2)}, a_xy ${f(V('a_xy_max'),2)} m/s²`],
@@ -161,14 +170,31 @@ function text(){
  $('#ds tbody').innerHTML=D.map(d=>`<tr><td>${esc(d[0])}</td><td>${esc(d[1])}</td></tr>`).join('');
  const fx=[S.fea?.ran?'CalculiX FEA ran':'FEA not run'+(S.fea?.reason?': '+S.fea.reason:''),S.cfd?.ran?'OpenFOAM CFD ran':'CFD not run'+(S.cfd?.reason?': '+S.cfd.reason:'')];
  $('#ccnote').textContent=fx.join(' · ')+'. Where two methods disagree beyond tolerance the model is reported, not tuned.';
+ electronics();
  gallery();
+}
+
+function electronics(){
+ const E=S.electronics||{},C=E.checks||[];
+ if(!C.length){$('#elsec').style.display='none';return}
+ const n=C.filter(c=>c.pass).length;
+ $('#elh').textContent=`Electronics (M9): ${n} of ${C.length} design checks pass`;
+ const fmt=(v,u)=>{const mm=u==='m',kg=u==='kg';if(u==='-'&&Number.isInteger(+v))return esc(String(v));return esc((+v*(mm?1e3:kg?1e3:1)).toPrecision(4)+' '+(mm?'mm':kg?'g':u==='-'?'':u))};
+ $('#el tbody').innerHTML=C.map(c=>`<tr><td>${esc(c.name)}${c.note?`<br><span class="note">${esc(c.note)}</span>`:''}</td><td class="n">${fmt(c.value,c.unit)}</td><td class="n">${esc(c.comparator)} ${fmt(c.limit,c.unit)}</td><td class="st ${c.pass?'ok':'bad'}">${c.pass?'PASS':'FAIL'}</td></tr>`).join('');
+ const B=E.boards||{},K=E.kicad||{},rows=[];
+ for(const [k,lab] of [['pdb','Power / gripper board'],['fc','Flight controller']]){const b=B[k],r=K[k];if(!b)continue;
+  rows.push([lab,`${f(b.side*1e3,1)} mm square, ${b.n_parts} parts, ${f(b.total*1e3,1)} g (laminate ${f(b.laminate*1e3,1)} g, copper ${f(b.copper*1e3,1)} g, parts ${f(b.parts*1e3,1)} g)`]);
+  if(r)rows.push([`  KiCad ${r.board}`,`${r.nets} nets; ERC ${r.erc.errors} errors / ${r.erc.warnings} warnings; DRC ${r.drc.errors} errors / ${r.drc.warnings} warnings; ${r.drc.unconnected} connections still to route`])}
+ const px=E.px4||{};if(Object.keys(px).length)rows.push(['PX4 parameters',Object.entries(px).map(([k,v])=>`${k} = ${+(+v).toPrecision(4)}`).join(', ')]);
+ $('#eb tbody').innerHTML=rows.map(d=>`<tr><td>${esc(d[0])}</td><td>${esc(d[1])}</td></tr>`).join('');
+ $('#elnote').textContent='Every value on the boards comes from M9 (outputs/pcb/pcb_params.json). Parts are placed and the power nets are poured; copper routing is not generated yet. The FC ERC item is BMI088 SDO1/SDO2 sharing MISO (tri-state in SPI mode, intended).';
 }
 
 function gallery(){
  const by={};for(const g of S.figures)(by[g.module]=by[g.module]||[]).push(g);
  const mods=Object.keys(by);let cur=mods[0];
  const show=m=>{cur=m;for(const b of $('#gt').children)b.setAttribute('aria-pressed',b.dataset.m===m);
-  $('#gal').innerHTML=by[m].map(g=>{const cap=g.name.replace(/_/g,' ');return `<figure><img loading="lazy" src="${esc(g.file)}" alt="${esc(cap)}" data-c="${esc(MOD[m]+': '+cap)}"><figcaption>${esc(cap)}</figcaption></figure>`}).join('');$('#gal').scrollLeft=0};
+  $('#gal').innerHTML=by[m].map(g=>{const cap=g.caption||g.name.replace(/_/g,' ');return `<figure><img loading="lazy" src="${esc(g.file)}" alt="${esc(cap)}" data-c="${esc(MOD[m]+': '+cap)}"><figcaption>${esc(cap)}</figcaption></figure>`}).join('');$('#gal').scrollLeft=0};
  $('#gt').innerHTML=mods.map(m=>`<button role="tab" data-m="${esc(m)}" aria-pressed="false">${esc(MOD[m]||m)} (${by[m].length})</button>`).join('');
  $('#gt').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.m)};
  const step=d=>{const g=$('#gal'),w=g.firstElementChild?.offsetWidth||400;g.scrollBy({left:d*(w+14),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};

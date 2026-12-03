@@ -1,31 +1,31 @@
 {
  "canopy_L": {
-  "value": 0.2630356028840658,
+  "value": 0.26320155706293924,
   "unit": "m",
   "desc": "canopy length"
  },
  "canopy_W": {
-  "value": 0.11097323274127702,
+  "value": 0.11110263085700572,
   "unit": "m",
   "desc": "canopy max width"
  },
  "canopy_H": {
-  "value": 0.13124051909694814,
+  "value": 0.13117549589987512,
   "unit": "m",
   "desc": "canopy max height"
  },
  "canopy_xmax": {
-  "value": 0.3159269835367005,
+  "value": 0.31670915122708126,
   "unit": "-",
   "desc": "max-thickness position / L"
  },
  "canopy_nnose": {
-  "value": 2.5509960385564527,
+  "value": 2.533364431259126,
   "unit": "-",
   "desc": "nose exponent"
  },
  "canopy_ntail": {
-  "value": 1.2812897592505694,
+  "value": 1.2812743420539532,
   "unit": "-",
   "desc": "tail exponent"
  },
@@ -45,7 +45,7 @@
   "desc": "body-frame x of the canopy max-thickness station"
  },
  "canopy_inc": {
-  "value": 6.0189442693639315,
+  "value": 6.018902158775945,
   "unit": "deg",
   "desc": "canopy nose-up incidence (negative = nose down)"
  },
@@ -85,12 +85,12 @@
   "desc": "arm tube inner diameter"
  },
  "L_arm": {
-  "value": 0.19492476514379875,
+  "value": 0.19489417837230566,
   "unit": "m",
   "desc": "free cantilever length"
  },
  "r_clamp": {
-  "value": 0.06691055991877902,
+  "value": 0.06694114669027214,
   "unit": "m",
   "desc": "clamp (cantilever root) radius"
  },
@@ -130,7 +130,7 @@
   "desc": "motor bolt circle"
  },
  "tube_r_in": {
-  "value": 0.021910559918779014,
+  "value": 0.021941146690272133,
   "unit": "m",
   "desc": "inner end of the tube (clamp inboard edge)"
  },
@@ -180,7 +180,7 @@
   "desc": "pod wall = canopy shell thickness"
  },
  "fair_r_in": {
-  "value": 0.06691055991877902,
+  "value": 0.06694114669027214,
   "unit": "m",
   "desc": "fairing inboard end radius"
  },
@@ -224,6 +224,31 @@
   "unit": "m",
   "desc": "gap between base-plate edge and canopy inner wall, in canopy shell thicknesses"
  },
+ "stack_pattern": {
+  "value": 0.0305,
+  "unit": "m",
+  "desc": "FC/PDB M3 hole pattern (square)"
+ },
+ "stack_hole_d": {
+  "value": 0.0032,
+  "unit": "m",
+  "desc": "M3 clearance hole in the plates"
+ },
+ "pcb_yaw": {
+  "value": 225.0,
+  "unit": "deg",
+  "desc": "board yaw about +z: each ESC edge faces its motor arm (PX4 quad X)"
+ },
+ "stack_clear": {
+  "value": 0.001,
+  "unit": "m",
+  "desc": "min. gap part -> next board or plate; the slack is spread evenly"
+ },
+ "spacer_d": {
+  "value": 0.005,
+  "unit": "m",
+  "desc": "M3 round spacer outer diameter"
+ },
  "leg_chord": {
   "value": 0.02,
   "unit": "m",
@@ -245,12 +270,12 @@
   "desc": "leg fin bottom (ground contact)"
  },
  "notch_depth": {
-  "value": 0.00036951447105211055,
+  "value": 0.0003695621931640862,
   "unit": "m",
   "desc": "breakaway notch depth per side"
  },
  "notch_h": {
-  "value": 0.0005542717065781658,
+  "value": 0.0005543432897461293,
   "unit": "m",
   "desc": "breakaway-notch height / notch depth"
  },
@@ -265,42 +290,42 @@
   "desc": "minimum remaining thickness fraction at the notch (if notch_depth >= half thickness)"
  },
  "leg0_x": {
-  "value": 0.06675834713418752,
+  "value": 0.06677997524772492,
   "unit": "m",
   "desc": "leg 0 x"
  },
  "leg0_y": {
-  "value": 0.06675834713418752,
+  "value": 0.0667799752477249,
   "unit": "m",
   "desc": "leg 0 y"
  },
  "leg1_x": {
-  "value": -0.06675834713418752,
+  "value": -0.0667799752477249,
   "unit": "m",
   "desc": "leg 1 x"
  },
  "leg1_y": {
-  "value": 0.06675834713418752,
+  "value": 0.06677997524772492,
   "unit": "m",
   "desc": "leg 1 y"
  },
  "leg2_x": {
-  "value": -0.06675834713418753,
+  "value": -0.06677997524772492,
   "unit": "m",
   "desc": "leg 2 x"
  },
  "leg2_y": {
-  "value": -0.06675834713418752,
+  "value": -0.0667799752477249,
   "unit": "m",
   "desc": "leg 2 y"
  },
  "leg3_x": {
-  "value": 0.0667583471341875,
+  "value": 0.06677997524772489,
   "unit": "m",
   "desc": "leg 3 x"
  },
  "leg3_y": {
-  "value": -0.06675834713418753,
+  "value": -0.06677997524772492,
   "unit": "m",
   "desc": "leg 3 y"
  },

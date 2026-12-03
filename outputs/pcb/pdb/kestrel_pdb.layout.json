@@ -1,0 +1,2145 @@
+{
+ "name": "kestrel_pdb",
+ "title": "KESTREL-B power distribution and gripper board",
+ "rev": "it3",
+ "layers": 2,
+ "side_mm": 35.9,
+ "origin_mm": [
+  100.0,
+  100.0
+ ],
+ "thickness_mm": 1.6,
+ "rules": {
+  "min_track": 0.127,
+  "min_clearance": 0.127,
+  "via_drill": 0.3,
+  "via_pad": 0.6,
+  "copper_edge": 0.5
+ },
+ "netclasses": [
+  {
+   "name": "Default",
+   "track": 0.127,
+   "clearance": 0.127,
+   "via_d": 0.6,
+   "via_drill": 0.3,
+   "patterns": []
+  },
+  {
+   "name": "Battery",
+   "track": 27.365914585502278,
+   "clearance": 0.2,
+   "via_d": 1.0,
+   "via_drill": 0.5,
+   "patterns": [
+    "/VBAT_IN",
+    "/VBAT",
+    "/GND"
+   ]
+  },
+  {
+   "name": "Gripper",
+   "track": 0.3630053850596627,
+   "clearance": 0.127,
+   "via_d": 0.8,
+   "via_drill": 0.4,
+   "patterns": [
+    "/GRIP_IN",
+    "/GRIP_SH",
+    "/GRIP_OUT"
+   ]
+  },
+  {
+   "name": "5V",
+   "track": 0.2231875688083275,
+   "clearance": 0.127,
+   "via_d": 0.8,
+   "via_drill": 0.4,
+   "patterns": [
+    "/+5V",
+    "/BEC_SW"
+   ]
+  }
+ ],
+ "nets": [
+  "/+5V",
+  "/BEC_BOOT",
+  "/BEC_EN",
+  "/BEC_FB",
+  "/BEC_SW",
+  "/BEC_VCC",
+  "/GND",
+  "/GRIP_DRV",
+  "/GRIP_EN",
+  "/GRIP_GATE",
+  "/GRIP_IN",
+  "/GRIP_ISENSE",
+  "/GRIP_OUT",
+  "/GRIP_PWM",
+  "/GRIP_SH",
+  "/ISENSE",
+  "/LED_PWR",
+  "/M1",
+  "/M2",
+  "/M3",
+  "/M4",
+  "/VBAT",
+  "/VBAT_IN",
+  "/VSENSE",
+  "unconnected-(U2-PG-Pad4)"
+ ],
+ "zones": [
+  {
+   "net": "/VBAT",
+   "layer": "F.Cu",
+   "priority": 0,
+   "polygon": [
+    [
+     82.05,
+     82.05
+    ],
+    [
+     117.95,
+     82.05
+    ],
+    [
+     117.95,
+     117.95
+    ],
+    [
+     82.05,
+     117.95
+    ]
+   ]
+  },
+  {
+   "net": "/GND",
+   "layer": "B.Cu",
+   "priority": 0,
+   "polygon": [
+    [
+     82.05,
+     82.05
+    ],
+    [
+     117.95,
+     82.05
+    ],
+    [
+     117.95,
+     117.95
+    ],
+    [
+     82.05,
+     117.95
+    ]
+   ]
+  },
+  {
+   "net": "/GRIP_OUT",
+   "layer": "F.Cu",
+   "priority": 1,
+   "polygon": [
+    [
+     108.7,
+     106.995
+    ],
+    [
+     111.45,
+     104.45
+    ],
+    [
+     115.65,
+     104.45
+    ],
+    [
+     115.65,
+     111.65
+    ],
+    [
+     111.85,
+     112.605
+    ],
+    [
+     108.7,
+     112.605
+    ]
+   ]
+  }
+ ],
+ "zone_notes": [
+  "VBAT_IN zone on F.Cu dropped (would isolate R1.2); left to routing",
+  "+5V zone on F.Cu dropped (would isolate U2.2, F1.1); left to routing"
+ ],
+ "footprints": [
+  {
+   "ref": "J1",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_5x10mm",
+   "value": "BAT+",
+   "side": "F",
+   "x": 91.3,
+   "y": 90.05,
+   "rot": 0.0,
+   "path": "/15385727-8308-5696-807e-a2c10e886cca",
+   "pads": {
+    "1": "/VBAT_IN"
+   },
+   "expect": {
+    "1": [
+     [
+      91.3,
+      90.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J2",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_5x10mm",
+   "value": "BAT-",
+   "side": "B",
+   "x": 91.3,
+   "y": 90.05,
+   "rot": 0.0,
+   "path": "/b7343a51-5dc3-52c5-aa4f-12c80f5309be",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      91.3,
+      90.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "D1",
+   "lib": "Diode_SMD",
+   "name": "D_SMA",
+   "value": "SMAJ20A",
+   "side": "F",
+   "x": 105.8,
+   "y": 90.3,
+   "rot": 0.0,
+   "path": "/960d506f-f493-5b65-8177-c8a4fbc132c3",
+   "pads": {
+    "2": "/GND",
+    "1": "/VBAT_IN"
+   },
+   "expect": {
+    "1": [
+     [
+      103.8,
+      90.3
+     ]
+    ],
+    "2": [
+     [
+      107.8,
+      90.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "SMAJ20A",
+    "Manufacturer": "Littelfuse",
+    "Datasheet": "https://www.littelfuse.com/media?resourcetype=datasheets&itemid=75e32973-b177-4ee3-a0ff-cedaf1abdb93&filename=smaj-datasheet",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "R1",
+   "lib": "Resistor_SMD",
+   "name": "R_2512_6332Metric",
+   "value": "0.5m",
+   "side": "F",
+   "x": 92.3,
+   "y": 99.55,
+   "rot": 90.0,
+   "path": "/8b93b0b8-19f3-5897-8caa-dac02e4c195f",
+   "pads": {
+    "2": "/VBAT",
+    "1": "/VBAT_IN"
+   },
+   "expect": {
+    "1": [
+     [
+      92.3,
+      102.5125
+     ]
+    ],
+    "2": [
+     [
+      92.3,
+      96.5875
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "CSS2H-2512R-L500F",
+    "Manufacturer": "Bourns",
+    "Datasheet": "https://www.bourns.com/docs/product-datasheets/css2h-2512.pdf",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "U1",
+   "lib": "Package_SO",
+   "name": "TSSOP-8_4.4x3mm_P0.65mm",
+   "value": "INA240A2PWR",
+   "side": "B",
+   "x": 96.05,
+   "y": 91.8,
+   "rot": 90.0,
+   "path": "/9284b519-244b-5731-bdcd-f0bd739e38ab",
+   "pads": {
+    "5": "/+5V",
+    "1": "/GND",
+    "4": "/GND",
+    "6": "/GND",
+    "7": "/GND",
+    "8": "/ISENSE",
+    "3": "/VBAT",
+    "2": "/VBAT_IN"
+   },
+   "expect": {
+    "1": [
+     [
+      97.025,
+      94.6625
+     ]
+    ],
+    "2": [
+     [
+      96.375,
+      94.6625
+     ]
+    ],
+    "3": [
+     [
+      95.725,
+      94.6625
+     ]
+    ],
+    "4": [
+     [
+      95.075,
+      94.6625
+     ]
+    ],
+    "5": [
+     [
+      95.075,
+      88.9375
+     ]
+    ],
+    "6": [
+     [
+      95.725,
+      88.9375
+     ]
+    ],
+    "7": [
+     [
+      96.375,
+      88.9375
+     ]
+    ],
+    "8": [
+     [
+      97.025,
+      88.9375
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "INA240A2PWR",
+    "Manufacturer": "Texas Instruments",
+    "Datasheet": "http://www.ti.com/lit/ds/symlink/ina240.pdf",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "C1",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 95.8,
+   "y": 86.8,
+   "rot": 0.0,
+   "path": "/df65b449-c1e1-5a5e-9571-4143b8dda2f4",
+   "pads": {
+    "1": "/+5V",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      95.025,
+      86.8
+     ]
+    ],
+    "2": [
+     [
+      96.575,
+      86.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R2",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "56k",
+   "side": "B",
+   "x": 99.05,
+   "y": 91.3,
+   "rot": 90.0,
+   "path": "/3eb119da-8477-5727-935e-bfca3afc7877",
+   "pads": {
+    "1": "/VBAT",
+    "2": "/VSENSE"
+   },
+   "expect": {
+    "1": [
+     [
+      99.05,
+      92.125
+     ]
+    ],
+    "2": [
+     [
+      99.05,
+      90.475
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R3",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "10k",
+   "side": "B",
+   "x": 96.3,
+   "y": 84.8,
+   "rot": 0.0,
+   "path": "/8edab8a4-790f-5339-8021-8df5b7d8ce10",
+   "pads": {
+    "2": "/GND",
+    "1": "/VSENSE"
+   },
+   "expect": {
+    "1": [
+     [
+      95.475,
+      84.8
+     ]
+    ],
+    "2": [
+     [
+      97.125,
+      84.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "U2",
+   "lib": "Package_SO",
+   "name": "Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias",
+   "value": "LMR33630ADDA",
+   "side": "F",
+   "x": 91.3,
+   "y": 108.05,
+   "rot": 90.0,
+   "path": "/829848d5-62df-5cc9-a35d-5285e1342eff",
+   "pads": {
+    "7": "/BEC_BOOT",
+    "3": "/BEC_EN",
+    "5": "/BEC_FB",
+    "8": "/BEC_SW",
+    "6": "/BEC_VCC",
+    "1": "/GND",
+    "9": "/GND",
+    "2": "/VBAT",
+    "4": "unconnected-(U2-PG-Pad4)"
+   },
+   "expect": {
+    "1": [
+     [
+      89.395,
+      110.75
+     ]
+    ],
+    "2": [
+     [
+      90.665,
+      110.75
+     ]
+    ],
+    "3": [
+     [
+      91.935,
+      110.75
+     ]
+    ],
+    "4": [
+     [
+      93.205,
+      110.75
+     ]
+    ],
+    "5": [
+     [
+      93.205,
+      105.35
+     ]
+    ],
+    "6": [
+     [
+      91.935,
+      105.35
+     ]
+    ],
+    "7": [
+     [
+      90.665,
+      105.35
+     ]
+    ],
+    "8": [
+     [
+      89.395,
+      105.35
+     ]
+    ],
+    "9": [
+     [
+      89.35,
+      108.7
+     ],
+     [
+      90.65,
+      108.7
+     ],
+     [
+      91.95,
+      108.7
+     ],
+     [
+      93.25,
+      108.7
+     ],
+     [
+      91.3,
+      108.05
+     ],
+     [
+      91.3,
+      108.05
+     ],
+     [
+      89.35,
+      107.4
+     ],
+     [
+      90.65,
+      107.4
+     ],
+     [
+      91.95,
+      107.4
+     ],
+     [
+      93.25,
+      107.4
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "LMR33630ADDAR",
+    "Manufacturer": "Texas Instruments",
+    "Datasheet": "http://www.ti.com/lit/ds/symlink/lmr33630.pdf",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "C2",
+   "lib": "Capacitor_SMD",
+   "name": "C_1210_3225Metric",
+   "value": "10uF",
+   "side": "F",
+   "x": 90.8,
+   "y": 113.8,
+   "rot": 0.0,
+   "path": "/543e58cb-886e-506c-b888-07cbbeac1216",
+   "pads": {
+    "2": "/GND",
+    "1": "/VBAT"
+   },
+   "expect": {
+    "1": [
+     [
+      89.325,
+      113.8
+     ]
+    ],
+    "2": [
+     [
+      92.275,
+      113.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Rating": "50 V X7R"
+   }
+  },
+  {
+   "ref": "C3",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "100nF",
+   "side": "F",
+   "x": 86.55,
+   "y": 110.55,
+   "rot": 0.0,
+   "path": "/a75f15d1-41d8-57a4-993c-8fb6903ddf29",
+   "pads": {
+    "2": "/GND",
+    "1": "/VBAT"
+   },
+   "expect": {
+    "1": [
+     [
+      85.775,
+      110.55
+     ]
+    ],
+    "2": [
+     [
+      87.325,
+      110.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Rating": "50 V X7R"
+   }
+  },
+  {
+   "ref": "C4",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "100nF",
+   "side": "F",
+   "x": 88.55,
+   "y": 103.05,
+   "rot": 0.0,
+   "path": "/ac9ff144-e55f-59b7-9fbe-978e29e1ba7d",
+   "pads": {
+    "1": "/BEC_BOOT",
+    "2": "/BEC_SW"
+   },
+   "expect": {
+    "1": [
+     [
+      87.775,
+      103.05
+     ]
+    ],
+    "2": [
+     [
+      89.325,
+      103.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "C5",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "1uF",
+   "side": "F",
+   "x": 97.8,
+   "y": 108.05,
+   "rot": 90.0,
+   "path": "/af753ae5-6b29-5c5e-ab25-d14470125b3a",
+   "pads": {
+    "1": "/BEC_VCC",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      97.8,
+      108.825
+     ]
+    ],
+    "2": [
+     [
+      97.8,
+      107.275
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "L1",
+   "lib": "Inductor_SMD",
+   "name": "L_Coilcraft_XAL5050-XXX",
+   "value": "10uH",
+   "side": "F",
+   "x": 112.8,
+   "y": 92.05,
+   "rot": 0.0,
+   "path": "/b61c6846-ef6d-541d-97a8-896e66774be4",
+   "pads": {
+    "2": "/+5V",
+    "1": "/BEC_SW"
+   },
+   "expect": {
+    "1": [
+     [
+      111.145,
+      92.05
+     ]
+    ],
+    "2": [
+     [
+      114.455,
+      92.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "XAL5050-103MEB",
+    "Manufacturer": "Coilcraft",
+    "Datasheet": "https://www.coilcraft.com/en-us/products/power/shielded-inductors/molded-inductor/xal/xal5050/",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "C6",
+   "lib": "Capacitor_SMD",
+   "name": "C_1206_3216Metric",
+   "value": "22uF",
+   "side": "F",
+   "x": 87.05,
+   "y": 107.05,
+   "rot": 90.0,
+   "path": "/a44658c1-9b1e-5f67-bbd8-8e1b7b488367",
+   "pads": {
+    "1": "/+5V",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      87.05,
+      108.525
+     ]
+    ],
+    "2": [
+     [
+      87.05,
+      105.575
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Rating": "25 V X5R"
+   }
+  },
+  {
+   "ref": "C7",
+   "lib": "Capacitor_SMD",
+   "name": "C_1206_3216Metric",
+   "value": "22uF",
+   "side": "F",
+   "x": 84.3,
+   "y": 107.05,
+   "rot": 90.0,
+   "path": "/6445b6d6-8be4-5b31-ad71-10a3e6897a2a",
+   "pads": {
+    "1": "/+5V",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      84.3,
+      108.525
+     ]
+    ],
+    "2": [
+     [
+      84.3,
+      105.575
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Rating": "25 V X5R"
+   }
+  },
+  {
+   "ref": "C8",
+   "lib": "Capacitor_SMD",
+   "name": "C_1206_3216Metric",
+   "value": "22uF",
+   "side": "F",
+   "x": 95.55,
+   "y": 108.8,
+   "rot": 90.0,
+   "path": "/f6d88ae6-f7b7-5d16-9447-6a8697fbe11c",
+   "pads": {
+    "1": "/+5V",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      95.55,
+      110.275
+     ]
+    ],
+    "2": [
+     [
+      95.55,
+      107.325
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Rating": "25 V X5R"
+   }
+  },
+  {
+   "ref": "R4",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "40.2k",
+   "side": "B",
+   "x": 95.3,
+   "y": 105.3,
+   "rot": 90.0,
+   "path": "/0a6f3e23-e568-5fd8-bef7-e566da1093ca",
+   "pads": {
+    "1": "/+5V",
+    "2": "/BEC_FB"
+   },
+   "expect": {
+    "1": [
+     [
+      95.3,
+      106.125
+     ]
+    ],
+    "2": [
+     [
+      95.3,
+      104.475
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Tolerance": "1 %"
+   }
+  },
+  {
+   "ref": "R5",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "10k",
+   "side": "B",
+   "x": 92.55,
+   "y": 103.05,
+   "rot": 0.0,
+   "path": "/2e002b99-969b-5014-9016-e91fbd4496e6",
+   "pads": {
+    "1": "/BEC_FB",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      91.725,
+      103.05
+     ]
+    ],
+    "2": [
+     [
+      93.375,
+      103.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Tolerance": "1 %"
+   }
+  },
+  {
+   "ref": "R6",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "91k",
+   "side": "B",
+   "x": 91.05,
+   "y": 113.05,
+   "rot": 0.0,
+   "path": "/fbf9eba2-420e-5bc0-8e63-7fc843a7d6f5",
+   "pads": {
+    "2": "/BEC_EN",
+    "1": "/VBAT"
+   },
+   "expect": {
+    "1": [
+     [
+      90.225,
+      113.05
+     ]
+    ],
+    "2": [
+     [
+      91.875,
+      113.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R7",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "10k",
+   "side": "B",
+   "x": 91.05,
+   "y": 115.05,
+   "rot": 0.0,
+   "path": "/8a8e27d2-ebd7-5703-9ff6-790d2e7d9eed",
+   "pads": {
+    "1": "/BEC_EN",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      90.225,
+      115.05
+     ]
+    ],
+    "2": [
+     [
+      91.875,
+      115.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R8",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "1.5k",
+   "side": "B",
+   "x": 95.3,
+   "y": 110.8,
+   "rot": 90.0,
+   "path": "/1047d51f-b04e-5928-a349-f344ef6702de",
+   "pads": {
+    "1": "/+5V",
+    "2": "/LED_PWR"
+   },
+   "expect": {
+    "1": [
+     [
+      95.3,
+      111.625
+     ]
+    ],
+    "2": [
+     [
+      95.3,
+      109.975
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "D2",
+   "lib": "LED_SMD",
+   "name": "LED_0603_1608Metric",
+   "value": "green",
+   "side": "B",
+   "x": 94.55,
+   "y": 113.55,
+   "rot": 0.0,
+   "path": "/7ffa3cc3-b596-5842-9638-43e034590a29",
+   "pads": {
+    "1": "/GND",
+    "2": "/LED_PWR"
+   },
+   "expect": {
+    "1": [
+     [
+      93.7625,
+      113.55
+     ]
+    ],
+    "2": [
+     [
+      95.3375,
+      113.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "F1",
+   "lib": "Fuse",
+   "name": "Fuse_1206_3216Metric",
+   "value": "4A",
+   "side": "F",
+   "x": 101.3,
+   "y": 107.55,
+   "rot": 0.0,
+   "path": "/36f9a1b8-2c56-5880-a3ba-36befe7e6f2a",
+   "pads": {
+    "2": "/GRIP_IN",
+    "1": "/VBAT"
+   },
+   "expect": {
+    "1": [
+     [
+      99.9,
+      107.55
+     ]
+    ],
+    "2": [
+     [
+      102.7,
+      107.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "0466004.NR",
+    "Manufacturer": "Littelfuse",
+    "Datasheet": "https://www.littelfuse.com/products/fuses/surface-mount-fuses/thin-film-chip-fuses/466.aspx",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "R9",
+   "lib": "Resistor_SMD",
+   "name": "R_1206_3216Metric",
+   "value": "5m",
+   "side": "F",
+   "x": 108.05,
+   "y": 114.05,
+   "rot": 0.0,
+   "path": "/4432e942-6c39-5a96-a162-9d51c45385c7",
+   "pads": {
+    "1": "/GRIP_IN",
+    "2": "/GRIP_SH"
+   },
+   "expect": {
+    "1": [
+     [
+      106.5875,
+      114.05
+     ]
+    ],
+    "2": [
+     [
+      109.5125,
+      114.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "WSL1206R0050FEA",
+    "Manufacturer": "Vishay",
+    "Datasheet": "https://www.vishay.com/docs/30100/wsl.pdf",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "U3",
+   "lib": "Package_SO",
+   "name": "TSSOP-8_4.4x3mm_P0.65mm",
+   "value": "INA240A4PWR",
+   "side": "B",
+   "x": 108.05,
+   "y": 107.3,
+   "rot": 0.0,
+   "path": "/961c1d12-493e-52b7-a144-0d52f3c133d0",
+   "pads": {
+    "5": "/+5V",
+    "1": "/GND",
+    "4": "/GND",
+    "6": "/GND",
+    "7": "/GND",
+    "2": "/GRIP_IN",
+    "8": "/GRIP_ISENSE",
+    "3": "/GRIP_SH"
+   },
+   "expect": {
+    "1": [
+     [
+      105.1875,
+      108.275
+     ]
+    ],
+    "2": [
+     [
+      105.1875,
+      107.625
+     ]
+    ],
+    "3": [
+     [
+      105.1875,
+      106.975
+     ]
+    ],
+    "4": [
+     [
+      105.1875,
+      106.325
+     ]
+    ],
+    "5": [
+     [
+      110.9125,
+      106.325
+     ]
+    ],
+    "6": [
+     [
+      110.9125,
+      106.975
+     ]
+    ],
+    "7": [
+     [
+      110.9125,
+      107.625
+     ]
+    ],
+    "8": [
+     [
+      110.9125,
+      108.275
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "INA240A4PWR",
+    "Manufacturer": "Texas Instruments",
+    "Datasheet": "http://www.ti.com/lit/ds/symlink/ina240.pdf",
+    "Data status": "unverified"
+   }
+  },
+  {
+   "ref": "C9",
+   "lib": "Capacitor_SMD",
+   "name": "C_0603_1608Metric",
+   "value": "100nF",
+   "side": "B",
+   "x": 110.8,
+   "y": 104.3,
+   "rot": 0.0,
+   "path": "/a18f401b-04e4-5e8d-95c1-0ee7ccd6ee25",
+   "pads": {
+    "1": "/+5V",
+    "2": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      110.025,
+      104.3
+     ]
+    ],
+    "2": [
+     [
+      111.575,
+      104.3
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "Q1",
+   "lib": "Package_SO",
+   "name": "SOIC-8_3.9x4.9mm_P1.27mm",
+   "value": "FDS9435A",
+   "side": "F",
+   "x": 107.8,
+   "y": 109.8,
+   "rot": 0.0,
+   "path": "/7cfd52b3-fdd1-560f-9ec4-d7d369c18dd4",
+   "pads": {
+    "4": "/GRIP_GATE",
+    "5": "/GRIP_OUT",
+    "6": "/GRIP_OUT",
+    "7": "/GRIP_OUT",
+    "8": "/GRIP_OUT",
+    "1": "/GRIP_SH",
+    "2": "/GRIP_SH",
+    "3": "/GRIP_SH"
+   },
+   "expect": {
+    "1": [
+     [
+      105.325,
+      107.895
+     ]
+    ],
+    "2": [
+     [
+      105.325,
+      109.165
+     ]
+    ],
+    "3": [
+     [
+      105.325,
+      110.435
+     ]
+    ],
+    "4": [
+     [
+      105.325,
+      111.705
+     ]
+    ],
+    "5": [
+     [
+      110.275,
+      111.705
+     ]
+    ],
+    "6": [
+     [
+      110.275,
+      110.435
+     ]
+    ],
+    "7": [
+     [
+      110.275,
+      109.165
+     ]
+    ],
+    "8": [
+     [
+      110.275,
+      107.895
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "FDS9435A",
+    "Manufacturer": "onsemi",
+    "Datasheet": "https://www.onsemi.com/pub/Collateral/FDS9435A-D.PDF",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "R10",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "100k",
+   "side": "B",
+   "x": 105.3,
+   "y": 114.55,
+   "rot": 0.0,
+   "path": "/06219d87-c7cf-579b-8b0f-ac7819ad0ce9",
+   "pads": {
+    "1": "/GRIP_GATE",
+    "2": "/GRIP_SH"
+   },
+   "expect": {
+    "1": [
+     [
+      104.475,
+      114.55
+     ]
+    ],
+    "2": [
+     [
+      106.125,
+      114.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "R11",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "22k",
+   "side": "B",
+   "x": 102.3,
+   "y": 109.05,
+   "rot": 0.0,
+   "path": "/9d6c75d2-d3b7-57b2-aee4-8f0b21c8cd7c",
+   "pads": {
+    "2": "/GRIP_DRV",
+    "1": "/GRIP_GATE"
+   },
+   "expect": {
+    "1": [
+     [
+      101.475,
+      109.05
+     ]
+    ],
+    "2": [
+     [
+      103.125,
+      109.05
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "Q2",
+   "lib": "Package_TO_SOT_SMD",
+   "name": "SOT-23",
+   "value": "2N7002",
+   "side": "B",
+   "x": 105.3,
+   "y": 111.8,
+   "rot": 0.0,
+   "path": "/f1bfb33a-5af5-5a62-a408-35495d99fdab",
+   "pads": {
+    "2": "/GND",
+    "3": "/GRIP_DRV",
+    "1": "/GRIP_EN"
+   },
+   "expect": {
+    "1": [
+     [
+      104.3625,
+      112.75
+     ]
+    ],
+    "2": [
+     [
+      104.3625,
+      110.85
+     ]
+    ],
+    "3": [
+     [
+      106.2375,
+      111.8
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "MPN": "2N7002",
+    "Manufacturer": "onsemi",
+    "Datasheet": "https://www.onsemi.com/pub/Collateral/NDS7002A-D.PDF",
+    "Data status": "kicad_lib"
+   }
+  },
+  {
+   "ref": "R12",
+   "lib": "Resistor_SMD",
+   "name": "R_0603_1608Metric",
+   "value": "100k",
+   "side": "B",
+   "x": 105.3,
+   "y": 116.55,
+   "rot": 0.0,
+   "path": "/8415d795-d5b5-5431-b621-c41ba893efd8",
+   "pads": {
+    "2": "/GND",
+    "1": "/GRIP_EN"
+   },
+   "expect": {
+    "1": [
+     [
+      104.475,
+      116.55
+     ]
+    ],
+    "2": [
+     [
+      106.125,
+      116.55
+     ]
+    ]
+   },
+   "label_value": false,
+   "fields": {
+    "Purpose": "gripper off at power-up"
+   }
+  },
+  {
+   "ref": "J3",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "GRIP+",
+   "side": "F",
+   "x": 113.55,
+   "y": 108.05,
+   "rot": 0.0,
+   "path": "/e5855bf0-3b8e-5373-88ac-278d869098bd",
+   "pads": {
+    "1": "/GRIP_OUT"
+   },
+   "expect": {
+    "1": [
+     [
+      113.55,
+      108.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J4",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "GRIP-",
+   "side": "B",
+   "x": 109.55,
+   "y": 112.8,
+   "rot": 0.0,
+   "path": "/7f1a7d05-87d8-59cc-9afb-95fb51fbf5cf",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      109.55,
+      112.8
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J5",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "GRIP_S",
+   "side": "F",
+   "x": 111.3,
+   "y": 103.3,
+   "rot": 90.0,
+   "path": "/2c5e1093-52cd-5296-a8ee-8e8456a45f53",
+   "pads": {
+    "1": "/GRIP_PWM"
+   },
+   "expect": {
+    "1": [
+     [
+      111.3,
+      103.3
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J6",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "GRIP_G",
+   "side": "F",
+   "x": 109.3,
+   "y": 97.3,
+   "rot": 0.0,
+   "path": "/2853a705-e9b9-5d26-abfd-c6d7089ece03",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      109.3,
+      97.3
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J7",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "M1+",
+   "side": "F",
+   "x": 100.05,
+   "y": 86.05,
+   "rot": 0.0,
+   "path": "/a4a846d4-05df-50dc-a625-fbf89a084e62",
+   "pads": {
+    "1": "/VBAT"
+   },
+   "expect": {
+    "1": [
+     [
+      100.05,
+      86.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J8",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "M1-",
+   "side": "B",
+   "x": 100.05,
+   "y": 86.05,
+   "rot": 0.0,
+   "path": "/bdf016b7-a3b4-597f-bdbe-c85f8c3bccd1",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      100.05,
+      86.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J9",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "M1_S",
+   "side": "F",
+   "x": 96.8,
+   "y": 84.55,
+   "rot": 0.0,
+   "path": "/ae7443f2-f933-5cb2-b991-e7097ba4f230",
+   "pads": {
+    "1": "/M1"
+   },
+   "expect": {
+    "1": [
+     [
+      96.8,
+      84.55
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J10",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "M1_G",
+   "side": "F",
+   "x": 103.3,
+   "y": 84.55,
+   "rot": 0.0,
+   "path": "/e36a8111-6591-5658-922f-a8c522d36303",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      103.3,
+      84.55
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J11",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "M3+",
+   "side": "F",
+   "x": 86.05,
+   "y": 100.05,
+   "rot": 90.0,
+   "path": "/8e6acb02-1945-5344-a22c-b5da828ffe33",
+   "pads": {
+    "1": "/VBAT"
+   },
+   "expect": {
+    "1": [
+     [
+      86.05,
+      100.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J12",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "M3-",
+   "side": "B",
+   "x": 86.05,
+   "y": 100.05,
+   "rot": 90.0,
+   "path": "/6529cab4-1290-512a-baca-1652b7656816",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      86.05,
+      100.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J13",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "M3_S",
+   "side": "F",
+   "x": 84.55,
+   "y": 96.8,
+   "rot": 90.0,
+   "path": "/67828265-2280-5925-81c5-ef02c0944052",
+   "pads": {
+    "1": "/M3"
+   },
+   "expect": {
+    "1": [
+     [
+      84.55,
+      96.8
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J14",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "M3_G",
+   "side": "F",
+   "x": 84.55,
+   "y": 103.3,
+   "rot": 90.0,
+   "path": "/0e9109c4-35d6-5e53-9a70-a0fb4107334a",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      84.55,
+      103.3
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J15",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "M2+",
+   "side": "F",
+   "x": 100.05,
+   "y": 114.05,
+   "rot": 0.0,
+   "path": "/8d5b9532-42c3-5c45-a675-2ab9df03dcb1",
+   "pads": {
+    "1": "/VBAT"
+   },
+   "expect": {
+    "1": [
+     [
+      100.05,
+      114.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J16",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "M2-",
+   "side": "B",
+   "x": 100.05,
+   "y": 114.05,
+   "rot": 0.0,
+   "path": "/57f712cc-c4c3-5bc1-b4ff-57a14fead63b",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      100.05,
+      114.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J17",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "M2_S",
+   "side": "F",
+   "x": 96.8,
+   "y": 115.55,
+   "rot": 0.0,
+   "path": "/72313a5c-1641-5647-a7a8-48f31ca0c863",
+   "pads": {
+    "1": "/M2"
+   },
+   "expect": {
+    "1": [
+     [
+      96.8,
+      115.55
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J18",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "M2_G",
+   "side": "F",
+   "x": 103.3,
+   "y": 115.55,
+   "rot": 0.0,
+   "path": "/2cda7850-1c83-5de5-af17-2c67686c2c65",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      103.3,
+      115.55
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J19",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "M4+",
+   "side": "F",
+   "x": 114.05,
+   "y": 100.05,
+   "rot": 90.0,
+   "path": "/b6b1d8f3-03dd-5a7e-9c8e-e918c49bbd67",
+   "pads": {
+    "1": "/VBAT"
+   },
+   "expect": {
+    "1": [
+     [
+      114.05,
+      100.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J20",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_3x6mm",
+   "value": "M4-",
+   "side": "B",
+   "x": 114.05,
+   "y": 100.05,
+   "rot": 90.0,
+   "path": "/56729391-5384-5ac8-bb72-8f0afef0c0aa",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      114.05,
+      100.05
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J21",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "M4_S",
+   "side": "F",
+   "x": 115.55,
+   "y": 96.8,
+   "rot": 90.0,
+   "path": "/fc80b341-946e-57d3-a0d6-a7a4b086ad5c",
+   "pads": {
+    "1": "/M4"
+   },
+   "expect": {
+    "1": [
+     [
+      115.55,
+      96.8
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J22",
+   "lib": "Connector_Wire",
+   "name": "SolderWirePad_1x01_SMD_1.5x3mm",
+   "value": "M4_G",
+   "side": "F",
+   "x": 115.55,
+   "y": 103.3,
+   "rot": 90.0,
+   "path": "/adffe718-7f2c-556f-81aa-fea06a090187",
+   "pads": {
+    "1": "/GND"
+   },
+   "expect": {
+    "1": [
+     [
+      115.55,
+      103.3
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {}
+  },
+  {
+   "ref": "J23",
+   "lib": "Connector_JST",
+   "name": "JST_GH_BM06B-GHS-TBT_1x06-1MP_P1.25mm_Vertical",
+   "value": "POWER",
+   "side": "F",
+   "x": 101.8,
+   "y": 95.8,
+   "rot": 0.0,
+   "path": "/96310206-deb4-5ec1-94ea-0dcc16861120",
+   "pads": {
+    "1": "/+5V",
+    "2": "/+5V",
+    "5": "/GND",
+    "6": "/GND",
+    "3": "/ISENSE",
+    "4": "/VSENSE"
+   },
+   "expect": {
+    "1": [
+     [
+      98.675,
+      97.75
+     ]
+    ],
+    "2": [
+     [
+      99.925,
+      97.75
+     ]
+    ],
+    "3": [
+     [
+      101.175,
+      97.75
+     ]
+    ],
+    "4": [
+     [
+      102.425,
+      97.75
+     ]
+    ],
+    "5": [
+     [
+      103.675,
+      97.75
+     ]
+    ],
+    "6": [
+     [
+      104.925,
+      97.75
+     ]
+    ],
+    "MP": [
+     [
+      96.825,
+      94.4
+     ],
+     [
+      106.775,
+      94.4
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {
+    "MPN": "BM06B-GHS-TBT",
+    "Manufacturer": "JST"
+   }
+  },
+  {
+   "ref": "J24",
+   "lib": "Connector_JST",
+   "name": "JST_GH_BM08B-GHS-TBT_1x08-1MP_P1.25mm_Vertical",
+   "value": "FC_SIG",
+   "side": "F",
+   "x": 101.8,
+   "y": 102.8,
+   "rot": 0.0,
+   "path": "/03363473-18bd-5f32-8660-652e2fde9e58",
+   "pads": {
+    "8": "/GND",
+    "6": "/GRIP_EN",
+    "7": "/GRIP_ISENSE",
+    "5": "/GRIP_PWM",
+    "1": "/M1",
+    "2": "/M2",
+    "3": "/M3",
+    "4": "/M4"
+   },
+   "expect": {
+    "1": [
+     [
+      97.425,
+      104.75
+     ]
+    ],
+    "2": [
+     [
+      98.675,
+      104.75
+     ]
+    ],
+    "3": [
+     [
+      99.925,
+      104.75
+     ]
+    ],
+    "4": [
+     [
+      101.175,
+      104.75
+     ]
+    ],
+    "5": [
+     [
+      102.425,
+      104.75
+     ]
+    ],
+    "6": [
+     [
+      103.675,
+      104.75
+     ]
+    ],
+    "7": [
+     [
+      104.925,
+      104.75
+     ]
+    ],
+    "8": [
+     [
+      106.175,
+      104.75
+     ]
+    ],
+    "MP": [
+     [
+      95.575,
+      101.4
+     ],
+     [
+      108.025,
+      101.4
+     ]
+    ]
+   },
+   "label_value": true,
+   "fields": {
+    "MPN": "BM08B-GHS-TBT",
+    "Manufacturer": "JST"
+   }
+  },
+  {
+   "ref": "H1",
+   "lib": "MountingHole",
+   "name": "MountingHole_3.2mm_M3",
+   "value": "M3",
+   "side": "F",
+   "x": 84.75,
+   "y": 84.75,
+   "rot": 0.0,
+   "path": "/f78259e7-2c47-5e2a-9032-1cfaf56df2bd",
+   "pads": {},
+   "expect": {},
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "H2",
+   "lib": "MountingHole",
+   "name": "MountingHole_3.2mm_M3",
+   "value": "M3",
+   "side": "F",
+   "x": 115.25,
+   "y": 84.75,
+   "rot": 0.0,
+   "path": "/64f30a65-57ea-57ca-84eb-b3868d8ae08d",
+   "pads": {},
+   "expect": {},
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "H3",
+   "lib": "MountingHole",
+   "name": "MountingHole_3.2mm_M3",
+   "value": "M3",
+   "side": "F",
+   "x": 115.25,
+   "y": 115.25,
+   "rot": 0.0,
+   "path": "/6fbabe9a-5934-5b41-beca-3bf4e677153f",
+   "pads": {},
+   "expect": {},
+   "label_value": false,
+   "fields": {}
+  },
+  {
+   "ref": "H4",
+   "lib": "MountingHole",
+   "name": "MountingHole_3.2mm_M3",
+   "value": "M3",
+   "side": "F",
+   "x": 84.75,
+   "y": 115.25,
+   "rot": 0.0,
+   "path": "/ca58067f-5569-5e11-934b-ad7872541976",
+   "pads": {},
+   "expect": {},
+   "label_value": false,
+   "fields": {}
+  }
+ ],
+ "texts": [
+  {
+   "text": "KESTREL_PDB it3",
+   "layer": "F.Fab",
+   "x": 100.0,
+   "y": 83.25,
+   "size": 0.9
+  }
+ ]
+}
