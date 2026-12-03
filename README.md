@@ -44,7 +44,7 @@ Results: `outputs/design_state.json`, plots in `outputs/plots/`, the report in
 
 Useful options: `--until m3` (stop early), `--fast` (coarser grids), `--cfd` (also run the
 OpenFOAM cases), `--no-external` (no CalculiX/OpenFOAM/FreeCAD), `--catalog DIR`, `--verify-only`
-(re-run M8 on the saved design state).
+(re-run M9 and M8 on the saved design state).
 
 Pack the results into a static, MATLAB-style web preview (rotatable 3-D assembly, the 6-DOF
 pick-and-place mission, requirements, cross-checks and every plot) in `outputs/preview/`:
@@ -70,6 +70,12 @@ Build the solids where FreeCAD is installed:
 ```bash
 freecadcmd outputs/cad/kestrel_b.FCMacro
 ```
+
+The macro also imports the two KiCad board STEP models and stacks them between the frame plates on
+M3 spacers (`pcb_stack` in the design state). 2-D manufacturing drawings (DXF, PDF, PNG) are in
+`outputs/drawings/`, drawn with AutoCAD MCP from the FreeCAD and KiCad geometry; each folder holds a
+`manifest.json` and an `acceptance.md` with every dimension measured on the delivered DXF against the
+value in the design files (see `outputs/drawings/README.md`).
 
 ## Catalog
 

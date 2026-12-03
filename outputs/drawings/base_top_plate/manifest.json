@@ -1,0 +1,431 @@
+{
+  "acceptance": {
+    "accepted": true,
+    "blocking": [],
+    "counts": {
+      "ambiguous": 0,
+      "fail": 0,
+      "pass": 8,
+      "required": 8,
+      "unknown": 0,
+      "unsupported": 0
+    },
+    "coverage": {
+      "measured": 8,
+      "ratio": 1.0,
+      "required": 8
+    },
+    "markdown": {
+      "filename": "acceptance.md",
+      "format": "md",
+      "sha256": "06e6d59336f87fe584ec6e0cc98b346c83004cfc819138c6d8c5a6bd4282b02d",
+      "size_bytes": 1732,
+      "status": "created"
+    },
+    "report": {
+      "filename": "acceptance.json",
+      "format": "json",
+      "sha256": "7a11a8846d854aa4e4c84c6f8adf1a1fe3ac2d4c8dd89b225c5cbb5968a1ecb1",
+      "size_bytes": 18773,
+      "status": "created"
+    },
+    "requirements_digest": "sha256:8c8f872e2c731b5fb5b71505647071c08112bd52203b07de9d918fc3e401d488",
+    "stale": false,
+    "stale_reason": null,
+    "status": "pass"
+  },
+  "artifacts": [
+    {
+      "filename": "drawing.dxf",
+      "format": "dxf",
+      "sha256": "052e31e10334607caca27aaa76ca3c68b2fb55fd9db02f049574bbbe08b96608",
+      "size_bytes": 58502,
+      "status": "created"
+    },
+    {
+      "filename": "drawing.pdf",
+      "format": "pdf",
+      "sha256": "c1ca4ade5b6e45a0630ccef175708d7cd72aa0bedcb35c8bf9de768c1f28efed",
+      "size_bytes": 273842,
+      "status": "created"
+    },
+    {
+      "filename": "preview.png",
+      "format": "png",
+      "sha256": "183c1bb2033f5231f2bc444a31653bddbcdcabfa1dbf07633b1fff46c448a031",
+      "size_bytes": 57595,
+      "status": "created"
+    }
+  ],
+  "backend": "ezdxf",
+  "blocking": [],
+  "build": {
+    "git_sha": null,
+    "version": "1.8.0"
+  },
+  "capabilities": {
+    "backend": "ezdxf",
+    "features": {
+      "audit_detail": {
+        "mode": "native",
+        "reason": null,
+        "supported": true
+      },
+      "boundary_trace": {
+        "mode": "computed",
+        "reason": "straight_edges_split_at_intersections;curved_edges_not_split",
+        "supported": true
+      },
+      "checkpoint_restore_in_place": {
+        "mode": "snapshot",
+        "reason": null,
+        "supported": true
+      },
+      "checkpoints": {
+        "mode": "state_dir",
+        "reason": "save_batch_and_label_anchored",
+        "supported": true
+      },
+      "chspace": {
+        "mode": "computed",
+        "reason": "top_view_untwisted_viewports_only;dimensions_refused_unless_frozen;acis_proxy_table_refused;viewport_clipping_reported_not_applied",
+        "supported": true
+      },
+      "delivery": {
+        "mode": "shared",
+        "reason": null,
+        "supported": true
+      },
+      "documents": {
+        "mode": "registry",
+        "reason": null,
+        "supported": true
+      },
+      "drawing_2d": {
+        "mode": "native",
+        "reason": null,
+        "supported": true
+      },
+      "dwg": {
+        "mode": null,
+        "reason": "no_dwg_writer_requires_live_autocad",
+        "supported": false
+      },
+      "dwg_read": {
+        "mode": null,
+        "reason": "requires_oda_file_converter_or_accoreconsole:set_ACCORECONSOLE_PATH",
+        "supported": false
+      },
+      "dwg_write": {
+        "mode": null,
+        "reason": "requires_oda_file_converter:https://www.opendesign.com/guestfiles/oda_file_converter",
+        "supported": false
+      },
+      "dwgprops": {
+        "mode": null,
+        "reason": "summary_fields_need_live_autocad;custom_properties_need_r2004_or_newer",
+        "supported": false
+      },
+      "dwt_write": {
+        "mode": null,
+        "reason": "dwt_is_a_dwg_container_requires_live_autocad",
+        "supported": false
+      },
+      "dxf": {
+        "mode": "native",
+        "reason": null,
+        "supported": true
+      },
+      "explode_opaque_members": {
+        "mode": null,
+        "reason": "ezdxf_cannot_transform:OLE2FRAME,VIEWPORT,ACAD_PROXY_ENTITY_without_proxy_graphic;refused_before_writing",
+        "supported": false
+      },
+      "handle_overlay": {
+        "mode": "rendered",
+        "reason": null,
+        "supported": true
+      },
+      "hatch_edge_paths": {
+        "mode": "native",
+        "reason": null,
+        "supported": true
+      },
+      "hatch_loops": {
+        "mode": "native",
+        "reason": "entity_get_reports_wcs_loops;ellipse_and_spline_edges_sampled_not_exact",
+        "supported": true
+      },
+      "interactive_prompt": {
+        "mode": null,
+        "reason": "no_operator_to_prompt_headlessly",
+        "supported": false
+      },
+      "layer_states": {
+        "mode": "xrecord",
+        "reason": "portable_acadmcp_xrecord;not_listed_in_autocad_layer_states_manager",
+        "supported": true
+      },
+      "lisp": {
+        "mode": null,
+        "reason": "live_com_only",
+        "supported": false
+      },
+      "live_application": {
+        "mode": null,
+        "reason": "headless_engine_has_no_application_to_launch_or_attach",
+        "supported": false
+      },
+      "measure_area_acis": {
+        "mode": null,
+        "reason": "acis_evaluation_requires_live_autocad",
+        "supported": false
+      },
+      "mleader": {
+        "mode": "composite",
+        "reason": null,
+        "supported": true
+      },
+      "mtext_background_color": {
+        "mode": "native",
+        "reason": null,
+        "supported": true
+      },
+      "named_views": {
+        "mode": "vport_active",
+        "reason": "restore_sets_the_view_the_file_opens_on;no_live_display",
+        "supported": true
+      },
+      "ocs_normalized": {
+        "mode": "wcs",
+        "reason": "reported_xy_is_wcs;z_component_not_reported;text_rotation_stays_in_entity_frame;hatch_loops_reported_in_wcs",
+        "supported": true
+      },
+      "ocs_tilted_plane": {
+        "mode": null,
+        "reason": "2d_xy_cannot_address_a_tilted_plane",
+        "supported": false
+      },
+      "paper_space": {
+        "mode": "native",
+        "reason": null,
+        "supported": true
+      },
+      "pdf": {
+        "mode": "rendered",
+        "reason": null,
+        "supported": true
+      },
+      "png": {
+        "mode": "rendered",
+        "reason": null,
+        "supported": true
+      },
+      "preferences": {
+        "mode": null,
+        "reason": "preferences_live_in_the_running_application_not_in_a_file",
+        "supported": false
+      },
+      "preflight": {
+        "mode": "shared",
+        "reason": null,
+        "supported": true
+      },
+      "refiner": {
+        "mode": "shared",
+        "reason": null,
+        "supported": true
+      },
+      "registry_sysvar": {
+        "mode": null,
+        "reason": "registry_saved_variables_have_no_home_in_a_file",
+        "supported": false
+      },
+      "revcloud": {
+        "mode": "native",
+        "reason": "ezdxf_revcloud_helper",
+        "supported": true
+      },
+      "solid_3d": {
+        "mode": null,
+        "reason": "acis_generation_requires_live_autocad",
+        "supported": false
+      },
+      "table": {
+        "mode": "composite",
+        "reason": null,
+        "supported": true
+      },
+      "transactions": {
+        "mode": "snapshot",
+        "reason": null,
+        "supported": true
+      },
+      "ucs": {
+        "mode": "stored_not_interpreted",
+        "reason": "tool_coordinates_stay_wcs",
+        "supported": true
+      },
+      "undo_history": {
+        "mode": "checkpoint",
+        "reason": "save_batch_and_label_checkpoints;set_EZDXF_UNDO_DEPTH_for_per_operation_steps",
+        "supported": true
+      },
+      "viewport_render": {
+        "mode": "rendered",
+        "reason": "viewport_borders_not_drawn",
+        "supported": true
+      },
+      "wipeout": {
+        "mode": "native",
+        "reason": null,
+        "supported": true
+      },
+      "xlsx_write": {
+        "mode": "openpyxl",
+        "reason": null,
+        "supported": true
+      },
+      "xref_live": {
+        "mode": null,
+        "reason": "reload_and_bind_need_a_live_seat;list_detach_path_are_headless",
+        "supported": false
+      }
+    }
+  },
+  "critique": [],
+  "critique_summary": {
+    "error": 0,
+    "info": 0,
+    "warning": 0
+  },
+  "document": {
+    "backend": "ezdxf",
+    "document_id": "e485933472244920b26180f4e06eb32a",
+    "name": "untitled-5",
+    "path": null,
+    "revision": 93
+  },
+  "dxf_export": {
+    "dxf_version": "AC1024",
+    "method": "ezdxf.write",
+    "repointed": false
+  },
+  "generated_at": "2026-12-03T06:04:33.174800+00:00",
+  "git_sha": null,
+  "min_score": 95.0,
+  "parity": {
+    "blocks": {
+      "added": [],
+      "changed": [],
+      "compared": true,
+      "removed": []
+    },
+    "content_check": "acceptance",
+    "counts": {
+      "reopened": {
+        "Model": 68
+      },
+      "source": {
+        "Model": 68
+      }
+    },
+    "differences": [],
+    "handles_stable": true,
+    "move_tol": 8.542113321655245,
+    "ok": true,
+    "scope": "export consistency: the delivered DXF read back and compared with a second, private export of the same document over every space and block definition. It detects a difference between the two exports or a change to the file after the export; it cannot detect content the export itself loses, which both sides lose alike - the requirements measured on the delivered file (content_check) are what detect that",
+    "summary": {
+      "added": 0,
+      "changed": 0,
+      "new_entities": 68,
+      "old_entities": 68,
+      "removed": 0,
+      "unchanged": 68
+    },
+    "tolerance": 1e-06
+  },
+  "qa_coverage": {
+    "complete": true,
+    "domain_absent": [
+      "arch_opening_clash",
+      "arch_room_unlabelled",
+      "arch_wall_gap",
+      "gdt",
+      "mech_bom_balloon_mismatch",
+      "mech_duplicate_dimension",
+      "mech_missing_centreline",
+      "mech_thread_unrepresented",
+      "mech_unhatched_section",
+      "mech_view_misaligned",
+      "model_drift",
+      "pid_dangling_line",
+      "pid_duplicate_tag",
+      "pid_illegal_tag",
+      "pid_incompatible_connection",
+      "pid_line_through_symbol",
+      "pid_unconnected_equipment",
+      "pid_untagged_instrument",
+      "topo_dangling_endpoint",
+      "topo_interior_crossing",
+      "topo_near_miss"
+    ],
+    "not_checked": [],
+    "reason": null,
+    "records": 68,
+    "spaces": [
+      "Model",
+      "Layout1"
+    ]
+  },
+  "report_hash": "7a11a8846d854aa4e4c84c6f8adf1a1fe3ac2d4c8dd89b225c5cbb5968a1ecb1",
+  "requested_formats": [
+    "dxf",
+    "pdf",
+    "png"
+  ],
+  "requirements_hash": "sha256:8c8f872e2c731b5fb5b71505647071c08112bd52203b07de9d918fc3e401d488",
+  "schema_version": "1.1",
+  "score": {
+    "errors": 0,
+    "grade": "A",
+    "info": 0,
+    "invalidity_ratio": 0.0,
+    "score": 100.0,
+    "warnings": 0
+  },
+  "source_document": {
+    "name": "untitled.dxf",
+    "path": null,
+    "saved": false
+  },
+  "spec_hash": "sha256:07fda2346ebbe5cfddf63f948c588d39d35c9731527b80218e050dbdb4464c9a",
+  "status": "success",
+  "strict_critique": true,
+  "timings_ms": {
+    "acceptance_ms": 67.22,
+    "export_dxf_ms": 28.28,
+    "export_pdf_ms": 1016.45,
+    "export_png_ms": 562.9,
+    "source_ms": 76.67,
+    "total_ms": 2400.89,
+    "validation_ms": 622.89
+  },
+  "validation_artifact": {
+    "filename": "validation.json",
+    "format": "json",
+    "sha256": "d4d9c8cbb132eb5f3813a3ef9695ed3ae4fe2d5e1e5617e0ca0287414e4f74ea",
+    "size_bytes": 1349,
+    "status": "created"
+  },
+  "validator": {
+    "findings": [],
+    "ok": true,
+    "summary": {
+      "error": 0,
+      "info": 0,
+      "warning": 0
+    }
+  },
+  "version": "1.8.0"
+}

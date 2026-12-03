@@ -137,8 +137,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f=(v,d=2)=>v==null||!isFinite(+v)?'—':(+v).toFixed(d);
 let S,MESH,MIS;const V=k=>S.values[k]?.value;
-const MOD={m1_mass:'M1 Mass',m2_propulsion:'M2 Propulsion',m3_aero:'M3 Aero',m4_structure:'M4 Structure',m5_gripper:'M5 Gripper',m6_dynamics:'M6 Dynamics',m7_cad:'M7 CAD',m8_verify:'M8 Verify',m9_electronics:'M9 Electronics'};
-const NAME={canopy:'Canopy',arm_tube:'Arm tubes',arm_fairing:'Arm fairings',motor_pod:'Motor pods',arm_clamp:'Arm clamps',base_plate:'Base plate',top_plate:'Top plate',leg_fin:'Leg fins',gripper_fairing:'Gripper fairing',gripper_disc:'Gripper disc',motor:'Motors',prop_disk:'Prop disks',battery:'Battery',blower:'Blower / impeller',payload:'Payload'};
+const MOD={m1_mass:'M1 Mass',m2_propulsion:'M2 Propulsion',m3_aero:'M3 Aero',m4_structure:'M4 Structure',m5_gripper:'M5 Gripper',m6_dynamics:'M6 Dynamics',m7_cad:'M7 CAD',m8_verify:'M8 Verify',m9_electronics:'M9 Electronics',drawings:'2-D drawings'};
+const NAME={canopy:'Canopy',arm_tube:'Arm tubes',arm_fairing:'Arm fairings',motor_pod:'Motor pods',arm_clamp:'Arm clamps',base_plate:'Base plate',top_plate:'Top plate',leg_fin:'Leg fins',gripper_fairing:'Gripper fairing',gripper_disc:'Gripper disc',motor:'Motors',prop_disk:'Prop disks',battery:'Battery',blower:'Blower / impeller',payload:'Payload',pcb_pdb:'Power / gripper board (KiCad)',pcb_fc:'Flight controller (KiCad)',stack_spacers:'Stack spacers'};
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
 
 function text(){
@@ -183,7 +183,7 @@ function electronics(){
  for(const [k,lab] of [['pdb','Power / gripper board'],['fc','Flight controller']]){const b=B[k],r=K[k];if(!b)continue;
   rows.push([lab,`${f(b.side*1e3,1)} mm square, ${b.n_parts} parts, ${f(b.total*1e3,1)} g (laminate ${f(b.laminate*1e3,1)} g, copper ${f(b.copper*1e3,1)} g, parts ${f(b.parts*1e3,1)} g)`]);
   if(r)rows.push([`  KiCad ${r.board}`,`${r.nets} nets; ERC ${r.erc.errors} errors / ${r.erc.warnings} warnings; DRC ${r.drc.errors} errors / ${r.drc.warnings} warnings; ${r.drc.unconnected} connections still to route`])}
- const px=E.px4||{};if(Object.keys(px).length)rows.push(['PX4 battery parameters',Object.entries(px).map(([k,v])=>`${k} = ${+(+v).toPrecision(4)}`).join(', ')]);
+ const px=E.px4||{};if(Object.keys(px).length)rows.push(['PX4 parameters',Object.entries(px).map(([k,v])=>`${k} = ${+(+v).toPrecision(4)}`).join(', ')]);
  $('#eb tbody').innerHTML=rows.map(d=>`<tr><td>${esc(d[0])}</td><td>${esc(d[1])}</td></tr>`).join('');
  $('#elnote').textContent='Every value on the boards comes from M9 (outputs/pcb/pcb_params.json). Parts are placed and the power nets are poured; copper routing is not generated yet. The FC ERC item is BMI088 SDO1/SDO2 sharing MISO (tri-state in SPI mode, intended).';
 }
@@ -192,7 +192,7 @@ function gallery(){
  const by={};for(const g of S.figures)(by[g.module]=by[g.module]||[]).push(g);
  const mods=Object.keys(by);let cur=mods[0];
  const show=m=>{cur=m;for(const b of $('#gt').children)b.setAttribute('aria-pressed',b.dataset.m===m);
-  $('#gal').innerHTML=by[m].map(g=>{const cap=g.name.replace(/_/g,' ');return `<figure><img loading="lazy" src="${esc(g.file)}" alt="${esc(cap)}" data-c="${esc(MOD[m]+': '+cap)}"><figcaption>${esc(cap)}</figcaption></figure>`}).join('');$('#gal').scrollLeft=0};
+  $('#gal').innerHTML=by[m].map(g=>{const cap=g.caption||g.name.replace(/_/g,' ');return `<figure><img loading="lazy" src="${esc(g.file)}" alt="${esc(cap)}" data-c="${esc(MOD[m]+': '+cap)}"><figcaption>${esc(cap)}</figcaption></figure>`}).join('');$('#gal').scrollLeft=0};
  $('#gt').innerHTML=mods.map(m=>`<button role="tab" data-m="${esc(m)}" aria-pressed="false">${esc(MOD[m]||m)} (${by[m].length})</button>`).join('');
  $('#gt').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.m)};
  const step=d=>{const g=$('#gal'),w=g.firstElementChild?.offsetWidth||400;g.scrollBy({left:d*(w+14),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};

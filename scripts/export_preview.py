@@ -5,7 +5,7 @@
     data/summary.json   requirements, checks, key values, mass budget, scenarios
     data/mesh.json      CAD preview mesh (mm, x forward, y left, z up)
     data/mission.json   pick-and-place mission log from M6, resampled to 20 Hz
-    img/*.png           module plots
+    img/*.png           module plots and the 2-D drawing sheets (outputs/drawings/*/preview.png)
 
 Run after scripts/run_pipeline.py.  Open index.html through any static web server.
 """
@@ -100,7 +100,7 @@ def electronics(st: DesignState) -> dict:
     mass = {k: {x: v[x] for x in ("side", "n_parts", "total", "laminate", "copper", "parts")}
             for k, v in (st.get("pcb_mass") or {}).items()}
     return {"checks": st.get("electronics_checks") or [], "boards": mass,
-            "px4": st.get("px4_battery_params") or {}, "kicad": kicad}
+            "px4": st.get("px4_params") or {}, "kicad": kicad}
 
 
 def mesh(src: Path) -> dict:
@@ -130,6 +130,26 @@ def mission(src: Path, hz: float = 20.0) -> dict:
     return out
 
 
+def drawings(img: Path) -> list:
+    """Sheet previews of the delivered 2-D drawings (outputs/drawings/<part>/), captioned with the result
+    of the requirement check measured on the delivered DXF (acceptance.json)."""
+    figs = []
+    root = paths.OUTPUTS / "drawings"
+    for png in sorted(root.glob("*/preview.png")) if root.is_dir() else []:
+        part = png.parent.name
+        cap = part.replace("_", " ")
+        acc = png.parent / "acceptance.json"
+        if acc.exists():
+            a = json.loads(acc.read_text())
+            n = a.get("counts", {})
+            cap += (f" ({a.get('status', '?')}: {n.get('pass', 0)} of {n.get('required', 0)} dimensions "
+                    f"measured on the DXF)")
+        name = f"drawings__{part}.png"
+        shutil.copy(png, img / name)
+        figs.append({"module": "drawings", "name": part, "caption": cap, "file": f"img/{name}"})
+    return figs
+
+
 def main() -> int:
     req = load_requirements()
     st = DesignState.load(paths.DESIGN_STATE)
@@ -154,6 +174,7 @@ def main() -> int:
             name = f"{mod.name}__{png.stem}.png"
             shutil.copy(png, out / "img" / name)
             figs.append({"module": mod.name, "name": png.stem, "file": f"img/{name}"})
+    figs += drawings(out / "img")
     s["figures"] = figs
     pl = req.design_inputs.payload
     s["payload"] = {"diameter": pl.diameter, "thickness": pl.thickness, "mass": pl.mass,

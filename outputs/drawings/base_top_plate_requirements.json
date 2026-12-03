@@ -1,0 +1,288 @@
+{
+ "units": "mm",
+ "part_type": "plate",
+ "tolerance_policy": "none",
+ "items": [
+  {
+   "id": "L1",
+   "quantity": "distance",
+   "target": {
+    "nominal": 221.626921051,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      39.9083,
+      128.5,
+      40.9083,
+      130.5
+     ],
+     "length_min": 0.99,
+     "length_max": 1.01
+    },
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      261.5352,
+      128.5,
+      262.5352,
+      130.5
+     ],
+     "length_min": 0.99,
+     "length_max": 1.01
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "outputs/cad/kestrel_b.FCStd",
+    "label": "base_plate solid, optimal bounding box, x extent"
+   }
+  },
+  {
+   "id": "W1",
+   "quantity": "distance",
+   "target": {
+    "nominal": 96.006306882,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      289.5,
+      156.4968,
+      291.5,
+      157.4968
+     ],
+     "length_min": 0.99,
+     "length_max": 1.01
+    },
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      289.5,
+      252.5032,
+      291.5,
+      253.5032
+     ],
+     "length_min": 0.99,
+     "length_max": 1.01
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "outputs/cad/kestrel_b.FCStd",
+    "label": "base_plate solid, optimal bounding box, y extent"
+   }
+  },
+  {
+   "id": "T1",
+   "quantity": "distance",
+   "target": {
+    "nominal": 1.0,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      39.9083,
+      129.5,
+      262.5352,
+      130.5
+     ],
+     "length_min": 221.6169,
+     "length_max": 221.6369
+    },
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      39.9083,
+      128.5,
+      262.5352,
+      129.5
+     ],
+     "length_min": 221.6169,
+     "length_max": 221.6369
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "plate_t (M4 plate sizing)"
+   }
+  },
+  {
+   "id": "D1",
+   "quantity": "diameter",
+   "target": {
+    "nominal": 3.2,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      203.5668,
+      202.0,
+      209.5668,
+      208.0
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "stack_hole_d (M9 board stack, M3 clearance)"
+   }
+  },
+  {
+   "id": "N1",
+   "quantity": "count",
+   "target": {
+    "exact": 4
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "kestrel/m7_cad/templates/kestrel_b.FCMacro.j2",
+    "label": "stack_holes(): four holes of the board stack"
+   }
+  },
+  {
+   "id": "P1",
+   "quantity": "distance",
+   "target": {
+    "nominal": 30.5,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      203.5668,
+      202.0,
+      209.5668,
+      208.0
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    },
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      182.0,
+      223.5668,
+      188.0,
+      229.5668
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "stack_pattern (square side, M9)"
+   }
+  },
+  {
+   "id": "P2",
+   "quantity": "distance",
+   "target": {
+    "nominal": 43.133513652,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      203.5668,
+      202.0,
+      209.5668,
+      208.0
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    },
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      160.4332,
+      202.0,
+      166.4332,
+      208.0
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "derived",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "stack_pattern * sqrt(2): diagonal of the square turned by pcb_yaw = 225 deg"
+   }
+  },
+  {
+   "id": "P3",
+   "quantity": "distance",
+   "target": {
+    "nominal": 43.133513652,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      182.0,
+      223.5668,
+      188.0,
+      229.5668
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    },
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      182.0,
+      180.4332,
+      188.0,
+      186.4332
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "derived",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "stack_pattern * sqrt(2)"
+   }
+  }
+ ]
+}
