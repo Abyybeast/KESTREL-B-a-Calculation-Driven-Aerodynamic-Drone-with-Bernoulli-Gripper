@@ -58,7 +58,7 @@ def test_targets_formatting(ctx_min):
     req = ctx_min.req.requirements
     assert m8.fmt_target(req["R3"]) == ">= 25 min"
     assert m8.fmt_target(req["R6"]) == "0.4 – 0.55"
-    assert m8.fmt_target(req["R7"]) == "10 ± 2 m/s"
+    assert m8.fmt_target(req["R7"]) == "<= 0.1"
     assert m8.fmt_target(req["R8"]) == "<= 1 mm"
 
 

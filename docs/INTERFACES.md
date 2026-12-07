@@ -53,6 +53,7 @@ and saves plots to `outputs/plots/<module>/`. SI units everywhere (mm only insid
 | `CdA_x`, `CdA_y`, `CdA_z` | m² | m3_aero | body drag areas for M6 (whole vehicle, rotors excluded) |
 | `k_H` | N s/m | m3_aero | rotor H-force per rotor ≈ k_H · V_edgewise |
 | `V_min_power`, `V_best_range`, `theta_cruise` | m/s, m/s, rad | m3_aero | |
+| `cruise_power_excess` | - | m3_aero | P(V_cruise) / P_min - 1, R7 |
 | `P_forward_V`, `D_total_V` | {V, P_elec, P_shaft, theta}, {V, D_body, H_rotors} | m3_aero | trimmed forward-flight sweep |
 | `cfd_cases`, `cfd_report` | dict | m3_aero | OpenFOAM case paths; {ran, D_cfd, D_model, V, …} when `--cfd` ran |
 | `arm` | dict, m, N, kg | m4_structure | chosen blade arm in the arm frame (x along the arm from the root clamp, z up, leading edge at z = 0, chord vertical running down): key (D moulded CF shell / P printed), option, material, E, G, rho, strengths, c_root, c_tip, taper, tc (NACA 00xx), t_wall, L, L_blade (socket + free span + stub), L_socket, r_root, w_socket, w_tab, b_socket, R_bolt, x_leg, r_floor, pod_sleeve_len, F_R8, stations, chord, section properties (A, u_c, I_yy, I_zz, J, A_m), nodes, members, sections, m_blade (incl. m_root_in, m_stub), m_socket, m_pod, tip body, download, delta_tip, f_vertical, f_sideways, modes, SF_strength, SF_buckling, SF_case, worst |

@@ -2,7 +2,7 @@
  "meta": {
   "project": "KESTREL-B",
   "iteration": 3,
-  "written": "2026-12-07T14:30:20+00:00",
+  "written": "2026-12-07T15:26:59+00:00",
   "catalog": "D:\\Kestrel B\\config\\catalog",
   "fast": false,
   "cfd": false,
@@ -13,146 +13,136 @@
    {
     "iteration": 1,
     "module": "m1",
-    "seconds": 0.240037202835083
+    "seconds": 0.27454066276550293
    },
    {
     "iteration": 1,
     "module": "m2",
-    "seconds": 6.179267168045044
+    "seconds": 7.125369548797607
    },
    {
     "iteration": 1,
     "module": "m3",
-    "seconds": 5.010911464691162
+    "seconds": 5.358964920043945
    },
    {
     "iteration": 1,
     "module": "m4",
-    "seconds": 29.69874119758606
+    "seconds": 25.83071994781494
    },
    {
     "iteration": 1,
     "module": "m5",
-    "seconds": 3.5889463424682617
+    "seconds": 2.863924503326416
    },
    {
     "iteration": 1,
     "module": "m6",
-    "seconds": 46.02893877029419
+    "seconds": 47.81667447090149
    },
    {
     "iteration": 1,
     "module": "m7",
-    "seconds": 100.0859694480896
+    "seconds": 103.42646384239197
    },
    {
     "iteration": 1,
     "module": "m1",
-    "seconds": 0.2695939540863037
+    "seconds": 0.27757740020751953
    },
    {
     "iteration": 2,
     "module": "m1",
-    "seconds": 0.23584890365600586
+    "seconds": 0.30100417137145996
    },
    {
     "iteration": 2,
     "module": "m2",
-    "seconds": 5.533532619476318
+    "seconds": 6.358981132507324
    },
    {
     "iteration": 2,
     "module": "m3",
-    "seconds": 4.862914323806763
+    "seconds": 5.804114103317261
    },
    {
     "iteration": 2,
     "module": "m4",
-    "seconds": 18.91582679748535
+    "seconds": 13.181766271591187
    },
    {
     "iteration": 2,
     "module": "m5",
-    "seconds": 4.144611358642578
+    "seconds": 3.933260202407837
    },
    {
     "iteration": 2,
     "module": "m6",
-    "seconds": 58.650339126586914
+    "seconds": 49.273271799087524
    },
    {
     "iteration": 2,
     "module": "m7",
-    "seconds": 106.98211121559143
+    "seconds": 106.63508796691895
    },
    {
     "iteration": 2,
     "module": "m1",
-    "seconds": 0.20364785194396973
+    "seconds": 0.271359920501709
    },
    {
     "iteration": 3,
     "module": "m1",
-    "seconds": 0.20018553733825684
+    "seconds": 0.2405235767364502
    },
    {
     "iteration": 3,
     "module": "m2",
-    "seconds": 5.330528020858765
+    "seconds": 5.830333471298218
    },
    {
     "iteration": 3,
     "module": "m3",
-    "seconds": 5.012216806411743
+    "seconds": 5.398640155792236
    },
    {
     "iteration": 3,
     "module": "m4",
-    "seconds": 12.245346546173096
+    "seconds": 12.983737707138062
    },
    {
     "iteration": 3,
     "module": "m5",
-    "seconds": 2.1485090255737305
+    "seconds": 2.5397086143493652
    },
    {
     "iteration": 3,
     "module": "m6",
-    "seconds": 46.13524651527405
+    "seconds": 50.62193965911865
    },
    {
     "iteration": 3,
     "module": "m7",
-    "seconds": 102.71697044372559
+    "seconds": 107.54377126693726
    },
    {
     "iteration": 3,
     "module": "m1",
-    "seconds": 0.31418657302856445
+    "seconds": 0.2550625801086426
    },
    {
     "iteration": 3,
     "module": "m9",
-    "seconds": 5.555525779724121
+    "seconds": 6.78275465965271
    },
    {
     "iteration": 3,
     "module": "m8",
-    "seconds": 23.842732191085815
-   },
-   {
-    "iteration": 3,
-    "module": "m9",
-    "seconds": 7.1396729946136475
-   },
-   {
-    "iteration": 3,
-    "module": "m8",
-    "seconds": 30.795193672180176
+    "seconds": 29.229910612106323
    }
   ],
   "report_pdf_engine": "chromium",
-  "runtime_s": 597.2342662811279
+  "runtime_s": 602.6483249664307
  },
  "history": [
   {
@@ -5636,6 +5626,13 @@
    "source": "m8_verify",
    "iteration": 3
   },
+  "cruise_power_excess": {
+   "value": 0.052325845751649114,
+   "unit": "-",
+   "source": "m3_aero",
+   "iteration": 3,
+   "note": "P(V_cruise) / P_min - 1 (R7)"
+  },
   "delta_tip": {
    "value": 4.597100818624387e-05,
    "unit": "m",
@@ -5644,7 +5641,7 @@
    "note": "k_dyn T_max at the tip, tapered beam (EI of each element)"
   },
   "design_closed": {
-   "value": false,
+   "value": true,
    "unit": "-",
    "source": "m8_verify",
    "iteration": 3,
@@ -6065,7 +6062,7 @@
      849.1122,
      1762.618
     ],
-    "seconds": 1.3,
+    "seconds": 0.9,
     "delta_ratio": 1.0874203540952294,
     "f1_ratio": 0.9731836685311658
    },
@@ -8986,7 +8983,7 @@
      "value": 3.288169148547832,
      "value_str": "3.29",
      "unit": "",
-     "target": ">= 2 ",
+     "target": ">= 2",
      "pass": true,
      "margin": 0.6440845742739161,
      "source": "m2_propulsion",
@@ -9009,17 +9006,17 @@
     },
     {
      "id": "R7",
-     "text": "Minimum-power speed at the 10 m/s cruise speed",
-     "quantity": "V_min_power",
-     "value": 7.849714919133735,
-     "value_str": "7.85",
-     "unit": "m/s",
-     "target": "10 \u00b1 2 m/s",
-     "pass": false,
-     "margin": -0.07514254043313251,
+     "text": "Cruise at 10 m/s near minimum power (power at the cruise speed over the minimum)",
+     "quantity": "cruise_power_excess",
+     "value": 0.052325845751649114,
+     "value_str": "0.052",
+     "unit": "",
+     "target": "<= 0.1",
+     "pass": true,
+     "margin": 0.4767415424835089,
      "source": "m3_aero",
      "verified_by": "Drag build-up + CFD",
-     "note": "interpreted as |V_min_power - 10 m/s| <= 2 m/s"
+     "note": "P(10 m/s) / P_min - 1 <= 10 %, ASSUMPTION for \"flat bottom of the power curve\" (owner decision 2026-12-07). Replaces |V_min_power - 10 m/s| <= 2 m/s: with chord-vertical blade arms the arms' broadside drag sets V_min_power near 8 m/s while cruising at 10 m/s costs about 5 % more power."
     },
     {
      "id": "R8",
@@ -9042,7 +9039,7 @@
      "value": 1.4703267501848498,
      "value_str": "1.47",
      "unit": "",
-     "target": ">= 1.3 ",
+     "target": ">= 1.3",
      "pass": true,
      "margin": 0.13102057706526904,
      "source": "m4_structure",
@@ -9056,7 +9053,7 @@
      "value": 2.5648194281773153,
      "value_str": "2.56",
      "unit": "",
-     "target": ">= 2 ",
+     "target": ">= 2",
      "pass": true,
      "margin": 0.28240971408865767,
      "source": "m4_structure",
@@ -9097,11 +9094,11 @@
    "iteration": 3
   },
   "requirements_passed": {
-   "value": 11,
+   "value": 12,
    "unit": "-",
    "source": "m8_verify",
    "iteration": 3,
-   "note": "11 of 12"
+   "note": "12 of 12"
   },
   "rpm_hover": {
    "value": 3938.4916296906586,
@@ -9202,6 +9199,7 @@
      "tw_ratio": 3.288169148547832,
      "throttle_hover": 0.4967369825359022,
      "V_min_power": 7.849657066242556,
+     "cruise_power_excess": 0.05232929362695393,
      "delta_tip": 4.597100818624387e-05,
      "f1_ratio": 1.4703267501848498
     },
@@ -9249,7 +9247,16 @@
       "value": 7.444716520347935,
       "baseline": 7.849657066242556,
       "change": -0.05158703653896768,
-      "requirement_met": false
+      "requirement_met": null
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "-10%",
+      "output": "cruise_power_excess",
+      "value": 0.08059228859335943,
+      "baseline": 0.05232929362695393,
+      "change": 0.5400989198877262,
+      "requirement_met": true
      },
      {
       "parameter": "All-up mass",
@@ -9312,7 +9319,16 @@
       "value": 7.849657066242556,
       "baseline": 7.849657066242556,
       "change": 0.0,
-      "requirement_met": false
+      "requirement_met": null
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "-10%",
+      "output": "cruise_power_excess",
+      "value": 0.05232929362695393,
+      "baseline": 0.05232929362695393,
+      "change": 0.0,
+      "requirement_met": true
      },
      {
       "parameter": "Prop efficiency",
@@ -9375,6 +9391,15 @@
       "value": 8.099254281963413,
       "baseline": 7.849657066242556,
       "change": 0.03179721274630576,
+      "requirement_met": null
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "-10%",
+      "output": "cruise_power_excess",
+      "value": 0.038606522794870424,
+      "baseline": 0.05232929362695393,
+      "change": -0.2622387936269628,
       "requirement_met": true
      },
      {
@@ -9438,7 +9463,16 @@
       "value": 7.849657066242556,
       "baseline": 7.849657066242556,
       "change": 0.0,
-      "requirement_met": false
+      "requirement_met": null
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "-10%",
+      "output": "cruise_power_excess",
+      "value": 0.05232929362695393,
+      "baseline": 0.05232929362695393,
+      "change": 0.0,
+      "requirement_met": true
      },
      {
       "parameter": "Tube modulus E",
@@ -9501,6 +9535,15 @@
       "value": 8.2702051335243,
       "baseline": 7.849657066242556,
       "change": 0.053575342684753835,
+      "requirement_met": null
+     },
+     {
+      "parameter": "Air density",
+      "level": "-10%",
+      "output": "cruise_power_excess",
+      "value": 0.030142033526335377,
+      "baseline": 0.05232929362695393,
+      "change": -0.42399311289748187,
       "requirement_met": true
      },
      {
@@ -9564,6 +9607,15 @@
       "value": 8.232353897588412,
       "baseline": 7.849657066242556,
       "change": 0.04875331853561393,
+      "requirement_met": null
+     },
+     {
+      "parameter": "All-up mass",
+      "level": "+10%",
+      "output": "cruise_power_excess",
+      "value": 0.03281523584507773,
+      "baseline": 0.05232929362695393,
+      "change": -0.37290887052648547,
       "requirement_met": true
      },
      {
@@ -9627,7 +9679,16 @@
       "value": 7.849657066242556,
       "baseline": 7.849657066242556,
       "change": 0.0,
-      "requirement_met": false
+      "requirement_met": null
+     },
+     {
+      "parameter": "Prop efficiency",
+      "level": "+10%",
+      "output": "cruise_power_excess",
+      "value": 0.05232929362695393,
+      "baseline": 0.05232929362695393,
+      "change": 0.0,
+      "requirement_met": true
      },
      {
       "parameter": "Prop efficiency",
@@ -9690,7 +9751,16 @@
       "value": 7.627190475300262,
       "baseline": 7.849657066242556,
       "change": -0.028340931210741882,
-      "requirement_met": false
+      "requirement_met": null
+     },
+     {
+      "parameter": "Body drag C_D",
+      "level": "+10%",
+      "output": "cruise_power_excess",
+      "value": 0.06717601507977355,
+      "baseline": 0.05232929362695393,
+      "change": 0.2837172150394236,
+      "requirement_met": true
      },
      {
       "parameter": "Body drag C_D",
@@ -9753,7 +9823,16 @@
       "value": 7.849657066242556,
       "baseline": 7.849657066242556,
       "change": 0.0,
-      "requirement_met": false
+      "requirement_met": null
+     },
+     {
+      "parameter": "Tube modulus E",
+      "level": "+10%",
+      "output": "cruise_power_excess",
+      "value": 0.05232929362695393,
+      "baseline": 0.05232929362695393,
+      "change": 0.0,
+      "requirement_met": true
      },
      {
       "parameter": "Tube modulus E",
@@ -9816,7 +9895,16 @@
       "value": 7.486774848336975,
       "baseline": 7.849657066242556,
       "change": -0.04622905368263219,
-      "requirement_met": false
+      "requirement_met": null
+     },
+     {
+      "parameter": "Air density",
+      "level": "+10%",
+      "output": "cruise_power_excess",
+      "value": 0.08006138058885015,
+      "baseline": 0.05232929362695393,
+      "change": 0.5299533977965238,
+      "requirement_met": true
      },
      {
       "parameter": "Air density",
@@ -9879,6 +9967,15 @@
       "value": 8.109608281661547,
       "baseline": 7.849657066242556,
       "change": 0.03311625122286066,
+      "requirement_met": null
+     },
+     {
+      "parameter": "Air density",
+      "level": "hot day 35 C",
+      "output": "cruise_power_excess",
+      "value": 0.03733209810782334,
+      "baseline": 0.05232929362695393,
+      "change": -0.2865927376364543,
       "requirement_met": true
      },
      {

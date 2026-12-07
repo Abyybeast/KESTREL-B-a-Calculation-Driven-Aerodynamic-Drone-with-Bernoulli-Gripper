@@ -175,16 +175,29 @@ def forward_flight(state: DesignState, ctx: Context, lay: dict, speeds: np.ndarr
     return {k: np.array(v) for k, v in out.items()}
 
 
-def min_power_speed(ff: dict) -> float:
-    """Speed of minimum electrical power, refined with a parabola through the grid minimum and its neighbours."""
+def min_power_point(ff: dict) -> tuple[float, float]:
+    """(speed, power) of minimum electrical power, refined with a parabola through the grid minimum and its
+    neighbours: V* = -a1 / (2 a2), P* = a0 - a1^2 / (4 a2)."""
     V, P = ff["V"], ff["P_elec"]
     i = int(np.argmin(P))
-    V_mp = float(V[i])
+    V_mp, P_mp = float(V[i]), float(P[i])
     if 0 < i < len(V) - 1:
-        a2, a1, _ = np.polyfit(V[i - 1 : i + 2], P[i - 1 : i + 2], 2)
+        a2, a1, a0 = np.polyfit(V[i - 1 : i + 2], P[i - 1 : i + 2], 2)
         if a2 > 0:
-            V_mp = float(-a1 / (2 * a2))
-    return V_mp
+            V_mp, P_mp = float(-a1 / (2 * a2)), float(a0 - a1**2 / (4 * a2))
+    return V_mp, P_mp
+
+
+def min_power_speed(ff: dict) -> float:
+    """Speed of minimum electrical power (see min_power_point)."""
+    return min_power_point(ff)[0]
+
+
+def cruise_power_excess(ff: dict, V_cruise: float) -> float:
+    """R7: electrical power at the cruise speed over the minimum power, minus one: P(V_cruise) / P_min - 1.
+    P(V_cruise) is interpolated linearly on the speed grid."""
+    _, P_mp = min_power_point(ff)
+    return float(np.interp(V_cruise, ff["V"], ff["P_elec"])) / P_mp - 1.0
 
 
 def run(state: DesignState, ctx: Context) -> dict:
@@ -226,6 +239,8 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("D_total_V", {"V": ff["V"], "D_body": ff["D_body"], "H_rotors": di.n_rotors * ff["H"]}, "m/s, N", S)
     state.set("P_forward_V", {"V": ff["V"], "P_elec": ff["P_elec"], "P_shaft": ff["P_shaft"], "theta": ff["theta"]}, "m/s, W, rad", S)
     state.set("V_min_power", V_mp, "m/s", S)
+    state.set("cruise_power_excess", cruise_power_excess(ff, di.cruise_speed), "-", S,
+              "P(V_cruise) / P_min - 1 (R7)")
     state.set("V_best_range", float(ff["V"][i_br]), "m/s", S)
     state.set("P_cruise", float(np.interp(Vc, ff["V"], ff["P_elec"])), "W", S)
     state.set("k_H", H_c / Vc if Vc > 0 else 0.0, "N s/m", S, "per rotor, H ~ k_H V")
@@ -261,7 +276,8 @@ def run(state: DesignState, ctx: Context) -> dict:
     if ctx.plots:
         _plots(state, ctx, ff, items, lay)
     return {"CD_body": state["CD_body"], "body_frontal_area": A_front, "arm_download_N": D_arm,
-            "thrust_loss_arm": loss, "V_min_power": V_mp, "theta_cruise_deg": math.degrees(th_c),
+            "thrust_loss_arm": loss, "V_min_power": V_mp,
+            "cruise_power_excess": state["cruise_power_excess"], "theta_cruise_deg": math.degrees(th_c),
             "D_total_cruise": D_total_c}
 
 

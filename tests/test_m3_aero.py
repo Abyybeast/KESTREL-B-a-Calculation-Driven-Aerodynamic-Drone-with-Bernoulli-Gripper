@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from kestrel.m3_aero import fairing as fr
-from kestrel.m3_aero import min_power_speed
+from kestrel.m3_aero import cruise_power_excess, min_power_point, min_power_speed
 
 RHO = 1.225
 
@@ -49,6 +49,17 @@ def test_min_power_speed_parabola():
     assert min_power_speed({"V": V, "P_elec": P}) == pytest.approx(10.3, rel=1e-9)
 
 
+def test_cruise_power_excess_hand_calc():
+    """R7.  P = 0.8 (V - 10.3)^2 + 150 W: the parabola refit gives P_min = 150 W at 10.3 m/s.
+    On the grid: P(12) = 0.8 * 1.7^2 + 150 = 152.312 W -> 152.312 / 150 - 1 = 0.0154133;
+    between grid points: P(12.5) = (152.312 + 155.832) / 2 = 154.072 W -> 0.0271467."""
+    V = np.arange(0.0, 20.1, 1.0)
+    ff = {"V": V, "P_elec": 0.8 * (V - 10.3) ** 2 + 150.0}
+    assert min_power_point(ff) == pytest.approx((10.3, 150.0), rel=1e-9)
+    assert cruise_power_excess(ff, 12.0) == pytest.approx(0.0154133333, rel=1e-8)
+    assert cruise_power_excess(ff, 12.5) == pytest.approx(0.0271466667, rel=1e-8)
+
+
 def test_run_on_fixture(state_m1_m5, ctx_min):
     st = state_m1_m5
     # hub body: battery + box + plate edges, drag coefficient on that area of the order of a blunt block
@@ -65,6 +76,7 @@ def test_run_on_fixture(state_m1_m5, ctx_min):
     P = np.array(st["P_forward_V"]["P_elec"])
     assert P.min() < P[0] and P.min() < P[-1]
     assert 4.0 < st["V_min_power"] < 16.0
+    assert st["cruise_power_excess"] >= 0.0
     # drag areas: the blades (chord vertical) meet a vertical stream edge-on and a horizontal one broadside, and
     # with no dome the plan area is small, so there is no general order between CdA_z and CdA_x
     assert st["CdA_x"] > 0 and st["CdA_z"] > 0

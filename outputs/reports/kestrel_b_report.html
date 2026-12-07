@@ -10,9 +10,9 @@ code{background:#f3f3f3;padding:0 3px}
 
 by Afif Cahya Kautsar
 
-Generated 2026-12-07 22:30 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
+Generated 2026-12-07 23:26 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
 
-**Requirements met: 11 of 12.** Design closed: **no**.
+**Requirements met: 12 of 12.** Design closed: **yes**.
 
 AUW loop: converged after 3 iteration(s) (tolerance 1%).
 
@@ -30,6 +30,7 @@ AUW loop: converged after 3 iteration(s) (tolerance 1%).
 | Figure of merit (BEMT) | 0.723 |
 | Hub body frontal area / C_D | 6308 mm² / 1.10 |
 | Minimum-power speed / cruise pitch | 7.85 m/s / 9.3 deg |
+| Cruise power over the minimum (R7) | 5.2 % |
 | Frame: blade arms | option D (Carbon fibre shell, moulded 3K twill/epoxy, quasi-isotropic (blade arms)): NACA 0060 blade, chord 70 -&gt; 28 mm (vertical), wall 0.75 mm, 215 mm from the root clamp, root socket 21 mm (bolt row), 35.9 g blade + 7.8 g socket per arm; SF strength 142.3, buckling 5.4 |
 | Frame: hub box girder | 44 mm square (turned to face the arms), 73 mm deep, webs 1.0 mm, root clamp at 44 mm, min SF 20.4 |
 | Payload capacity (governing limit) | 0.121 kg, set by gripper (R2) |
@@ -76,12 +77,12 @@ Design payload 100 g. Each limit is the payload at which one requirement or one 
 | R2 | Gripper payload capacity (with SF_g on payload x (g + a_z,max)) | 0.121 kg | &gt;= 0.1 kg | PASS | m5_gripper |
 | R3 | Hover endurance, gripper off | 25.1 min | &gt;= 25 min | PASS | m2_propulsion |
 | R4 | Hover endurance, gripper on (payload held) | 18.0 min | &gt;= 15 min | PASS | m2_propulsion |
-| R5 | Thrust-to-weight ratio (with payload) | 3.29  | &gt;= 2  | PASS | m2_propulsion |
+| R5 | Thrust-to-weight ratio (with payload) | 3.29  | &gt;= 2 | PASS | m2_propulsion |
 | R6 | Hover throttle (gripper off) | 0.497  | 0.4 – 0.55 | PASS | m2_propulsion |
-| R7 | Minimum-power speed at the 10 m/s cruise speed | 7.85 m/s | 10 ± 2 m/s | **FAIL** | m3_aero |
+| R7 | Cruise at 10 m/s near minimum power (power at the cruise speed over the minimum) | 0.052  | &lt;= 0.1 | PASS | m3_aero |
 | R8 | Arm tip deflection at max thrust (x k_dyn) | 0.046 mm | &lt;= 1 mm | PASS | m4_structure |
-| R9 | Arm first natural frequency / max rotor frequency | 1.47  | &gt;= 1.3  | PASS | m4_structure |
-| R10 | Static safety factor, all printed and structural parts | 2.56  | &gt;= 2  | PASS | m4_structure |
+| R9 | Arm first natural frequency / max rotor frequency | 1.47  | &gt;= 1.3 | PASS | m4_structure |
+| R10 | Static safety factor, all printed and structural parts | 2.56  | &gt;= 2 | PASS | m4_structure |
 | R11 | 1 m drop onto leg fins, no structural failure (leg fin is the weak link) | yes  | true | PASS | m4_structure |
 | R12 | Hold position in 8 m/s steady wind + turbulence (max horizontal error) | 0.032 m | &lt;= 0.5 m | PASS | m6_dynamics |
 
@@ -109,41 +110,48 @@ Design payload 100 g. Each limit is the payload at which one requirement or one 
 | All-up mass | -10% | t_hover_gripper | 1198 | +10.9% | yes |
 | All-up mass | -10% | tw_ratio | 3.632 | +10.5% | yes |
 | All-up mass | -10% | throttle_hover | 0.4704 | -5.3% | yes |
-| All-up mass | -10% | V_min_power | 7.445 | -5.2% | **no** |
+| All-up mass | -10% | V_min_power | 7.445 | -5.2% | — |
+| All-up mass | -10% | cruise_power_excess | 0.08059 | +54.0% | yes |
 | Prop efficiency | -10% | t_hover | 1358 | -10.0% | **no** |
 | Prop efficiency | -10% | t_hover_gripper | 993.2 | -8.1% | yes |
 | Prop efficiency | -10% | tw_ratio | 3.188 | -3.1% | yes |
 | Prop efficiency | -10% | throttle_hover | 0.5006 | +0.8% | yes |
-| Body drag C_D | -10% | V_min_power | 8.099 | +3.2% | yes |
+| Body drag C_D | -10% | V_min_power | 8.099 | +3.2% | — |
+| Body drag C_D | -10% | cruise_power_excess | 0.03861 | -26.2% | yes |
 | Tube modulus E | -10% | delta_tip | 5.108e-05 | +11.1% | yes |
 | Tube modulus E | -10% | f1_ratio | 1.395 | -5.1% | yes |
 | Air density | -10% | t_hover | 1421 | -5.8% | **no** |
 | Air density | -10% | t_hover_gripper | 1029 | -4.8% | yes |
 | Air density | -10% | tw_ratio | 3.028 | -7.9% | yes |
 | Air density | -10% | throttle_hover | 0.5234 | +5.4% | yes |
-| Air density | -10% | V_min_power | 8.27 | +5.4% | yes |
+| Air density | -10% | V_min_power | 8.27 | +5.4% | — |
+| Air density | -10% | cruise_power_excess | 0.03014 | -42.4% | yes |
 | All-up mass | +10% | t_hover | 1328 | -12.0% | **no** |
 | All-up mass | +10% | t_hover_gripper | 979.4 | -9.3% | yes |
 | All-up mass | +10% | tw_ratio | 3.004 | -8.6% | yes |
 | All-up mass | +10% | throttle_hover | 0.5205 | +4.8% | yes |
-| All-up mass | +10% | V_min_power | 8.232 | +4.9% | yes |
+| All-up mass | +10% | V_min_power | 8.232 | +4.9% | — |
+| All-up mass | +10% | cruise_power_excess | 0.03282 | -37.3% | yes |
 | Prop efficiency | +10% | t_hover | 1656 | +9.7% | yes |
 | Prop efficiency | +10% | t_hover_gripper | 1162 | +7.6% | yes |
 | Prop efficiency | +10% | tw_ratio | 3.375 | +2.6% | yes |
 | Prop efficiency | +10% | throttle_hover | 0.4936 | -0.6% | yes |
-| Body drag C_D | +10% | V_min_power | 7.627 | -2.8% | **no** |
+| Body drag C_D | +10% | V_min_power | 7.627 | -2.8% | — |
+| Body drag C_D | +10% | cruise_power_excess | 0.06718 | +28.4% | yes |
 | Tube modulus E | +10% | delta_tip | 4.179e-05 | -9.1% | yes |
 | Tube modulus E | +10% | f1_ratio | 1.542 | +4.9% | yes |
 | Air density | +10% | t_hover | 1599 | +6.0% | yes |
 | Air density | +10% | t_hover_gripper | 1128 | +4.4% | yes |
 | Air density | +10% | tw_ratio | 3.535 | +7.5% | yes |
 | Air density | +10% | throttle_hover | 0.4723 | -4.9% | yes |
-| Air density | +10% | V_min_power | 7.487 | -4.6% | **no** |
+| Air density | +10% | V_min_power | 7.487 | -4.6% | — |
+| Air density | +10% | cruise_power_excess | 0.08006 | +53.0% | yes |
 | Air density | hot day 35 C | t_hover | 1435 | -4.9% | **no** |
 | Air density | hot day 35 C | t_hover_gripper | 1038 | -3.9% | yes |
 | Air density | hot day 35 C | tw_ratio | 3.112 | -5.4% | yes |
 | Air density | hot day 35 C | throttle_hover | 0.5155 | +3.8% | yes |
-| Air density | hot day 35 C | V_min_power | 8.11 | +3.3% | yes |
+| Air density | hot day 35 C | V_min_power | 8.11 | +3.3% | — |
+| Air density | hot day 35 C | cruise_power_excess | 0.03733 | -28.7% | yes |
 
 ## AUW convergence
 
@@ -232,8 +240,7 @@ Design payload 100 g. Each limit is the payload at which one requirement or one 
 - PX4 parameters: BAT1_V_DIV = 6.6, BAT1_A_PER_V = 40, BAT1_N_CELLS = 4, SENS_BOARD_ROT = 1
 - KiCad kestrel_pdb: ERC 0 errors / 0 warnings, DRC 0 errors / 23 warnings, schematic parity clean, 0 connections still to route
   - DRC: silk_over_copper: 22x Silkscreen clipped by solder mask; silk_overlap: 1x Silkscreen overlap
-- KiCad kestrel_fc: ERC 0 errors / 0 warnings, DRC 4 errors / 0 warnings, schematic parity clean, 0 connections still to route
-  - DRC: hole_clearance: 4x Hole clearance violation (board setup constraints hole clearance 0,2500 mm; actual 0,1944 mm)
+- KiCad kestrel_fc: ERC 0 errors / 0 warnings, DRC 0 errors / 0 warnings, schematic parity clean, 0 connections still to route
   - ERC exclusion (reviewed, in the .kicad_pro): pin_to_pin Symbol U2 Pin 10 [SDO2, Output, Line] / Symbol U2 Pin 15 [SDO1, Output, Line]: BMI088 SDO2 (gyro) and SDO1 (accel) share IMU_MISO: output pins in the KiCad symbol, but each is high-impedance while its own chip select is high (SPI mode), so only one drives the line
 
 ## External tools

@@ -56,8 +56,10 @@ M9 electronics built in KiCad 9 by `scripts/build_pcb.py`, routed by Freerouting
 fully routed with Gerbers (0 unrouted, 0 DRC/ERC errors). The FC USB port is a 4-pin JST-GH header (Holybro
 Pixhawk baseboard USB pinout: VBUS, DM, DP, GND), not a USB-C receptacle: the receptacle's pegs broke the
 0.25 mm hole clearance, and a header needs no CC pull-downs.
-Open items: R7 fails (minimum-power speed below the 10 ± 2 m/s band with the bare hub; not tuned); the M4
-optimum sits on two grid edges (taper 0.4, t/c 0.6), where the section drag is extrapolated; CFD cases are
-written, not run here; no 2-D drawing of the blade arm.
-Next: decide R7 (fair the hub or revise the target), run the CFD cases, physical tests of PLAN §11,
-then confirm the provisional targets (PLAN §1).
+R7 is the power at the 10 m/s cruise speed over the minimum power (<= 10 %, owner decision 2026-12-07); it
+replaced |V_min_power - 10| <= 2 m/s, which the chord-vertical blade arms cannot meet (their broadside drag puts
+V_min_power near 8 m/s).
+Open items: the M4 optimum sits on two grid edges (taper 0.4, t/c 0.6), where the section drag is extrapolated;
+kept and flagged until CFD case 2 gives the section drag (owner decision 2026-12-07); CFD cases are written, not
+run here; no 2-D drawing of the blade arm.
+Next: run the CFD cases, physical tests of PLAN §11, then confirm the provisional targets (PLAN §1).

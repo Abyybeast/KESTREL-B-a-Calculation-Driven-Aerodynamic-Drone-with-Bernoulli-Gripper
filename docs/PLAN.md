@@ -26,7 +26,7 @@ KESTREL-B is a 500 mm-class quadcopter in which every dimension of the frame, ar
 | R4 | Hover endurance, gripper on | ≥ 15 min | Propulsion + blower power |
 | R5 | Thrust-to-weight ratio | ≥ 2.0 | Thrust stand |
 | R6 | Hover throttle | 40–55 % | Motor map + flight log |
-| R7 | Cruise speed | 10 m/s at minimum power | Drag build-up + CFD |
+| R7 | Cruise speed | 10 m/s near minimum power: P(10 m/s) / P_min - 1 <= 10 % (was \|V_min_power - 10\| <= 2 m/s; changed 2026-12-07) | Drag build-up + CFD |
 | R8 | Arm tip deflection at max thrust | ≤ 1.0 mm | Beam theory + FEA |
 | R9 | Arm first natural frequency | ≥ 1.3 × max rotor frequency | Modal FEA + tap test |
 | R10 | Static safety factor, all printed parts | ≥ 2.0 | FEA |
@@ -195,7 +195,7 @@ $$
 D_{total} = \sum_i \tfrac{1}{2} \rho V^2 C_{D,i} A_i (1 + IF_i) + D_{rotor,H}
 $$
 
-The parts are the hub body, the blade arms (3a), the motor pods, the leg fins, the gripper fairing and the payload. The rotor H-force term comes from BEMT in edgewise flow. Forward-flight power vs speed gives the minimum-power speed and the best-range speed (R7).
+The parts are the hub body, the blade arms (3a), the motor pods, the leg fins, the gripper fairing and the payload. The rotor H-force term comes from BEMT in edgewise flow. Forward-flight power vs speed gives the minimum-power speed, the best-range speed and the power at the 10 m/s cruise speed over the minimum (R7).
 
 **3d. Tilt in cruise.** At speed V the body pitches by θ so that
 

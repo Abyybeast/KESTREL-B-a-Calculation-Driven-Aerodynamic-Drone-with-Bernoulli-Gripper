@@ -55,14 +55,16 @@ requirements:
     unit: "-"
     verified_by: Motor map + flight log
   R7:
-    text: Minimum-power speed at the 10 m/s cruise speed
-    quantity: V_min_power
-    comparator: abs_le
-    reference: 10.0
-    target: 2.0
-    unit: m/s
+    text: Cruise at 10 m/s near minimum power (power at the cruise speed over the minimum)
+    quantity: cruise_power_excess
+    comparator: "<="
+    target: 0.10
+    unit: "-"
     verified_by: Drag build-up + CFD
-    note: interpreted as |V_min_power - 10 m/s| <= 2 m/s
+    note: >-
+      P(10 m/s) / P_min - 1 <= 10 %, ASSUMPTION for "flat bottom of the power curve" (owner decision
+      2026-12-07). Replaces |V_min_power - 10 m/s| <= 2 m/s: with chord-vertical blade arms the arms' broadside
+      drag sets V_min_power near 8 m/s while cruising at 10 m/s costs about 5 % more power.
   R8:
     text: Arm tip deflection at max thrust (x k_dyn)
     quantity: delta_tip

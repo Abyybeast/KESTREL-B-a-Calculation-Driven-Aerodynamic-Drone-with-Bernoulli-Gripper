@@ -100,6 +100,7 @@ def summary_rows(state: DesignState) -> list[tuple[str, str]]:
                                        f"{_g(state, 'CD_body', '{:.2f}')}"),
         ("Minimum-power speed / cruise pitch", f"{_g(state, 'V_min_power', '{:.2f}', unit='m/s')} / "
                                                f"{_g(state, 'theta_cruise', '{:.1f}', 57.29578, 'deg')}"),
+        ("Cruise power over the minimum (R7)", _g(state, "cruise_power_excess", "{:.1f}", 100, "%")),
         ("Frame: blade arms", _arm_text(state)),
         ("Frame: hub box girder", _hub_text(state)),
         ("Payload capacity (governing limit)", _payload_text(state)),
@@ -213,7 +214,8 @@ def _cc_val(c, k):
 def _sens_rows(state) -> list[dict]:
     sens = state.get("sensitivity") or {}
     rows = sens.get("rows") or []
-    keep = ("t_hover", "t_hover_gripper", "tw_ratio", "throttle_hover", "V_min_power", "delta_tip", "f1_ratio")
+    keep = ("t_hover", "t_hover_gripper", "tw_ratio", "throttle_hover", "V_min_power", "cruise_power_excess",
+            "delta_tip", "f1_ratio")
     out = []
     for r in rows:
         if r["output"] in keep and abs(r["change"]) > 1e-4:

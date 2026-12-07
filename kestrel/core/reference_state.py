@@ -80,6 +80,7 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "CdA_z": (0.0300, "m^2"),
     "k_H": (0.035, "N s/m"),
     "V_min_power": (9.5, "m/s"),
+    "cruise_power_excess": (0.01, "-"),
     "V_best_range": (13.0, "m/s"),
     "theta_cruise": (0.10, "rad"),
     # M4 (the blade arm, its legs and the hub are added by reference_arm: built with M4's own equations)

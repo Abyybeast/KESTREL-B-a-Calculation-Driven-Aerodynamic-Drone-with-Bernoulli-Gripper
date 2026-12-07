@@ -24,7 +24,7 @@ SOURCE = "m8_verify"
 
 FMT = {"m_auw": ("{:.3f}", 1), "gripper_payload_capacity": ("{:.3f}", 1), "t_hover": ("{:.1f}", 1 / 60),
        "t_hover_gripper": ("{:.1f}", 1 / 60), "tw_ratio": ("{:.2f}", 1), "throttle_hover": ("{:.3f}", 1),
-       "V_min_power": ("{:.2f}", 1), "delta_tip": ("{:.3f}", 1000), "f1_ratio": ("{:.2f}", 1), "SF_min": ("{:.2f}", 1),
+       "V_min_power": ("{:.2f}", 1), "cruise_power_excess": ("{:.3f}", 1), "delta_tip": ("{:.3f}", 1000), "f1_ratio": ("{:.2f}", 1), "SF_min": ("{:.2f}", 1),
        "wind_pos_error": ("{:.3f}", 1)}
 DISPLAY_UNIT = {"t_hover": "min", "t_hover_gripper": "min", "delta_tip": "mm"}
 
@@ -49,7 +49,7 @@ def fmt_target(req) -> str:
         return f"{lo * s:g} – {hi * s:g} {u}".strip()
     if req.comparator == "abs_le":
         return f"{req.reference:g} ± {req.target * s:g} {u}"
-    return f"{req.comparator} {req.target * s:g} {u}".replace(" -", "")
+    return f"{req.comparator} {req.target * s:g} {u}".strip()
 
 
 def requirements_matrix(state: DesignState, ctx: Context) -> list[dict]:
@@ -279,7 +279,7 @@ def _plots(state, ctx, mat, sens):
     if not rows:
         return
     outs = [("t_hover", "Hover endurance [min]", 1 / 60), ("tw_ratio", "Thrust / weight [-]", 1),
-            ("throttle_hover", "Hover throttle [-]", 1), ("V_min_power", "Minimum-power speed [m/s]", 1),
+            ("throttle_hover", "Hover throttle [-]", 1), ("cruise_power_excess", "Cruise power excess P(10 m/s)/P_min - 1 [-]", 1),
             ("t_hover_gripper", "Endurance, gripper on [min]", 1 / 60), ("f1_ratio", "Arm f1 / f_rotor [-]", 1)]
     fig, axs = plotting.figure(3, 2, size=(10.5, 9.0))
     for ax, (key, label, sc) in zip(np.ravel(axs), outs):
