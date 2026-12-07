@@ -52,11 +52,12 @@ catalog masses): motors from the catalog envelope (stator, slots, poles, shaft, 
 `motor_*` ratios; props lofted through the M2 BEMT sections (chord, twist, NACA 4410), spun per M6; ISO 4762 /
 4032 socket bolts, nuts and motor screws. The arm-clash check over all parts finds 0 clashes.
 The base/top plate drawing (KB-STR-001) is in outputs/drawings/ with every dimension measured on the DXF.
-M9 electronics built in KiCad 9 by `scripts/build_pcb.py`, routed by Freerouting 2.6 (Java 25): PDB fully routed
-with Gerbers (0 DRC/ERC errors); FC fully routed (0 unrouted, ERC 0) but 4 DRC hole-clearance errors inside the
-J1 USB-C footprint (0.194 mm vs the 0.25 mm rule), so no FC Gerbers yet.
+M9 electronics built in KiCad 9 by `scripts/build_pcb.py`, routed by Freerouting 2.6 (Java 25): PDB and FC both
+fully routed with Gerbers (0 unrouted, 0 DRC/ERC errors). The FC USB port is a 4-pin JST-GH header (Holybro
+Pixhawk baseboard USB pinout: VBUS, DM, DP, GND), not a USB-C receptacle: the receptacle's pegs broke the
+0.25 mm hole clearance, and a header needs no CC pull-downs.
 Open items: R7 fails (minimum-power speed below the 10 ± 2 m/s band with the bare hub; not tuned); the M4
 optimum sits on two grid edges (taper 0.4, t/c 0.6), where the section drag is extrapolated; CFD cases are
-written, not run here; FC J1 footprint or fab rule to be decided; no 2-D drawing of the blade arm.
-Next: decide R7 (fair the hub or revise the target), run the CFD cases, FC Gerbers, physical tests of PLAN §11,
+written, not run here; no 2-D drawing of the blade arm.
+Next: decide R7 (fair the hub or revise the target), run the CFD cases, physical tests of PLAN §11,
 then confirm the provisional targets (PLAN §1).

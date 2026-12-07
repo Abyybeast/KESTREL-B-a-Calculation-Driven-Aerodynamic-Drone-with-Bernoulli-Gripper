@@ -71,9 +71,6 @@ about the date stamp of the DRC report otherwise opens a dialog that hangs the h
 
 ## Open work
 
-- FC board: fully routed (0 unrouted, ERC 0), but DRC keeps 4 hole-clearance errors inside the J1 USB-C
-  footprint (NPTH peg to pad 0.194 mm against the 0.25 mm board rule); no FC Gerbers until that is settled
-  (fab-house limit with a source, another connector, or a USB header). PDB is complete with Gerbers.
 - 2-D drawings in `outputs/drawings/` (see its README): add the blade-arm section and socket drawings.
 - CFD case 1 (vehicle at cruise) and case 2 (blade section in the slipstream) are written, not run.
 - Physical tests of PLAN §11; confirm the provisional targets (PLAN §1).

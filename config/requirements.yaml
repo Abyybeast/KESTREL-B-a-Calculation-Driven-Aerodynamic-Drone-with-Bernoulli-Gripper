@@ -280,7 +280,6 @@ design_inputs:
     i2c_rise_time: 300.0e-9     # [s] I2C fast mode (400 kHz) rise-time limit, NXP UM10204
     i2c_bus_capacitance: 150.0e-12  # [F] board traces + GPS/compass cable (assumption)
     i2c_sink_current: 3.0e-3    # [A] V_OL = 0.4 V at 3 mA, UM10204
-    usb_cc_rd: 5.1e3            # [ohm] USB Type-C sink pull-down Rd (USB-C spec)
     stack_pattern: 0.0305       # [m] 30.5 x 30.5 mm M3 stack pattern (FC/PDB industry standard)
     stack_hole_d: 0.0032        # [m] M3 clearance hole
     hole_keepout: 0.0006        # [m] copper/courtyard keep-out ring around a stack hole

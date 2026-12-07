@@ -221,15 +221,15 @@
  "fc": {
   "board": "kestrel_fc",
   "side_mm": 35.9,
-  "parts": 69,
-  "nets": 109,
+  "parts": 67,
+  "nets": 105,
   "netlist_check": "schematic netlist matches boards.py pin for pin",
   "zone_notes": [],
   "pcbnew": {
-   "footprints": 69,
+   "footprints": 67,
    "pad_position_error_mm": 0.0,
    "zones": 4,
-   "unrouted_connections": 137,
+   "unrouted_connections": 133,
    "pour_links": {
     "pads": 0,
     "vias": 0,
@@ -256,30 +256,19 @@
   },
   "drc": {
    "report": "kestrel_fc_drc.json",
-   "errors": 4,
+   "errors": 0,
    "warnings": 0,
-   "by_type": {
-    "hole_clearance": {
-     "n": 4,
-     "severity": "error",
-     "example": "Hole clearance violation (board setup constraints hole clearance 0,2500 mm; actual 0,1944 mm)"
-    }
-   },
+   "by_type": {},
    "unconnected": 0,
    "parity": {}
   },
   "drc_before_routing": {
-   "errors": 4,
-   "warnings": 1,
-   "unconnected": 137,
+   "errors": 0,
+   "warnings": 2,
+   "unconnected": 133,
    "by_type": {
-    "hole_clearance": {
-     "n": 4,
-     "severity": "error",
-     "example": "Hole clearance violation (board setup constraints hole clearance 0,2500 mm; actual 0,1944 mm)"
-    },
     "isolated_copper": {
-     "n": 1,
+     "n": 2,
      "severity": "warning",
      "example": "Isolated copper fill"
     }
@@ -292,7 +281,7 @@
     "sha256": "a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729"
    },
    "passes_max": 100,
-   "job_timeout_s": 3600,
+   "job_timeout_s": 1800,
    "freerouting": {
     "unrouted": 0,
     "violations": 16,
@@ -313,9 +302,9 @@
    "dsn": "route/kestrel_fc.dsn",
    "ses": "route/kestrel_fc.ses",
    "board": {
-    "tracks": 964,
-    "vias": 173,
-    "track_length_mm": 1419.98,
+    "tracks": 1078,
+    "vias": 151,
+    "track_length_mm": 1550.93,
     "pour_links": {
      "pads": 0,
      "vias": 0,
@@ -323,12 +312,12 @@
      "missing": [],
      "missing_pads": []
     },
-    "unrouted_before_stitching": 3,
+    "unrouted_before_stitching": 0,
     "stitching": {
      "/+3V3": {
-      "vias": 2,
-      "fanouts": 2,
-      "groups_apart": 1,
+      "vias": 0,
+      "fanouts": 0,
+      "groups_apart": 0,
       "via_mm": [
        0.6,
        0.3
@@ -346,53 +335,9 @@
     },
     "unrouted_connections": 0,
     "via_drills_restored": {},
-    "unrouted_after_stitching": 1
+    "unrouted_after_stitching": 0
    },
-   "repairs": [
-    {
-     "fill_islands": 36,
-     "freerouting": {
-      "unrouted": 0,
-      "violations": 16,
-      "preexisting_violations": 16,
-      "kicad_rules_used": [
-       "kestrel_fc.kicad_pro"
-      ],
-      "state": "COMPLETED"
-     },
-     "exit_code": 0,
-     "unrouted_before": 1,
-     "board": {
-      "tracks": 964,
-      "vias": 173,
-      "track_length_mm": 1419.98,
-      "unrouted_before_stitching": 0,
-      "stitching": {
-       "/+3V3": {
-        "vias": 0,
-        "fanouts": 0,
-        "groups_apart": 0,
-        "via_mm": [
-         0.6,
-         0.3
-        ]
-       },
-       "/GND": {
-        "vias": 0,
-        "fanouts": 0,
-        "groups_apart": 0,
-        "via_mm": [
-         0.6,
-         0.3
-        ]
-       }
-      },
-      "unrouted_connections": 0,
-      "via_drills_restored": {}
-     },
-     "kept": true
-    }
-   ],
+   "repairs": [],
    "attempts": [
     {
      "links_before_routing": [],
@@ -419,8 +364,27 @@
    "step": "kestrel_fc.step"
   },
   "fabrication": {
-   "exported": false,
-   "reason": "0 connections unrouted, 4 DRC errors: no Gerbers for an incomplete board"
+   "dir": "gerbers",
+   "files": [
+    "kestrel_fc-B_Cu.gbl",
+    "kestrel_fc-B_Mask.gbs",
+    "kestrel_fc-B_Paste.gbp",
+    "kestrel_fc-B_Silkscreen.gbo",
+    "kestrel_fc-Edge_Cuts.gm1",
+    "kestrel_fc-F_Cu.gtl",
+    "kestrel_fc-F_Mask.gts",
+    "kestrel_fc-F_Paste.gtp",
+    "kestrel_fc-F_Silkscreen.gto",
+    "kestrel_fc-In1_Cu.g1",
+    "kestrel_fc-In2_Cu.g2",
+    "kestrel_fc-NPTH-drl_map.gbr",
+    "kestrel_fc-NPTH.drl",
+    "kestrel_fc-PTH-drl_map.gbr",
+    "kestrel_fc-PTH.drl",
+    "kestrel_fc-bom.csv",
+    "kestrel_fc-job.gbrjob",
+    "kestrel_fc-pos.csv"
+   ]
   }
  }
 }

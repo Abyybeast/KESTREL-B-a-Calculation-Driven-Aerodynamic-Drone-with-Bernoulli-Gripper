@@ -2,7 +2,7 @@
  "meta": {
   "project": "KESTREL-B",
   "iteration": 3,
-  "written": "2026-12-04T17:05:57+00:00",
+  "written": "2026-12-07T14:30:20+00:00",
   "catalog": "D:\\Kestrel B\\config\\catalog",
   "fast": false,
   "cfd": false,
@@ -139,6 +139,16 @@
     "iteration": 3,
     "module": "m8",
     "seconds": 23.842732191085815
+   },
+   {
+    "iteration": 3,
+    "module": "m9",
+    "seconds": 7.1396729946136475
+   },
+   {
+    "iteration": 3,
+    "module": "m8",
+    "seconds": 30.795193672180176
    }
   ],
   "report_pdf_engine": "chromium",
@@ -5933,12 +5943,12 @@
     },
     {
      "name": "Custom boards vs the bought FC + power module they replace (|dm|)",
-     "value": 0.0083594168027008,
+     "value": 0.008492677202700801,
      "limit": 0.01,
      "comparator": "<=",
      "unit": "kg",
      "pass": true,
-     "note": "boards 18.6 g vs catalog 27.0 g"
+     "note": "boards 18.5 g vs catalog 27.0 g"
     }
    ],
    "unit": "-",
@@ -7101,7 +7111,7 @@
    "iteration": 3
   },
   "m_pcb": {
-   "value": 0.0186405831972992,
+   "value": 0.0185073227972992,
    "unit": "kg",
    "source": "m9_electronics",
    "iteration": 3,
@@ -8198,13 +8208,13 @@
     "fc": {
      "laminate": 0.0038148776,
      "copper": 0.0009641898986495999,
-     "parts": 0.005068064400000002,
-     "total": 0.009847131898649601,
+     "parts": 0.004934804000000001,
+     "total": 0.009713871498649601,
      "side": 0.0359,
-     "side_estimate": 0.04011121206512381,
-     "courtyard_area": 0.0014480184000000005,
+     "side_estimate": 0.03958035427386224,
+     "courtyard_area": 0.0014099440000000002,
      "footprints_missing": 0,
-     "n_parts": 69,
+     "n_parts": 67,
      "n_unplaced": 0
     }
    },
@@ -8497,13 +8507,13 @@
       "data_status": "kicad_lib"
      },
      "usb": {
-      "id": "usb_c_gct",
-      "mpn": "USB4105-GF-A",
-      "manufacturer": "GCT",
-      "kicad_symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
-      "kicad_footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
-      "source_url": "https://gct.co/connector/usb4105",
-      "data_status": "kicad_lib"
+      "id": "jst_gh_4",
+      "mpn": "SM04B-GHS-TB",
+      "manufacturer": "JST",
+      "kicad_symbol": "Connector:Conn_01x04_Pin",
+      "kicad_footprint": "Connector_JST:JST_GH_SM04B-GHS-TB_1x04-1MP_P1.25mm_Horizontal",
+      "source_url": "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf",
+      "data_status": "unverified"
      },
      "sd": {
       "id": "microsd_molex",
@@ -8543,7 +8553,6 @@
      },
      "C_xtal": 1.5e-11,
      "R_i2c": 2200.0,
-     "R_cc": 5100.0,
      "R_led": {
       "red": 680.0,
       "green": 620.0,
@@ -8583,7 +8592,7 @@
      "pdb_side_estimate": 0.0359,
      "pdb_unplaced": [],
      "fc_side": 0.0359,
-     "fc_side_estimate": 0.04011121206512381,
+     "fc_side_estimate": 0.03958035427386224,
      "fc_unplaced": [],
      "yaw_deg": 225.0
     }

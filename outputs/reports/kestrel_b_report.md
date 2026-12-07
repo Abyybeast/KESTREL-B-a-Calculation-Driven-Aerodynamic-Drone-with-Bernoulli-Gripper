@@ -2,7 +2,7 @@
 
 by Afif Cahya Kautsar
 
-Generated 2026-12-05 01:05 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
+Generated 2026-12-07 22:30 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
 
 **Requirements met: 11 of 12.** Design closed: **no**.
 
@@ -217,10 +217,10 @@ Design payload 100 g. Each limit is the payload at which one requirement or one 
 | ESC branch width (full current, one layer) vs ESC wire-pad length | 3.569 mm | <= 6 mm | PASS | SolderWirePad_1x01_SMD_3x6mm |
 | Stack spacer OD vs mounting-hole keep-out (courtyard) diameter | 5 mm | <= 6.9 mm | PASS | MountingHole_3.2mm_M3 |
 | Board stack fits between the plates (slack after the minimum gaps) | 51.25 mm | >= 0 mm | PASS | 2 boards, spacers 19.4 / 27.6 / 22.4 mm |
-| Custom boards vs the bought FC + power module they replace (|dm|) | 0.008359 kg | <= 0.01 kg | PASS | boards 18.6 g vs catalog 27.0 g |
+| Custom boards vs the bought FC + power module they replace (|dm|) | 0.008493 kg | <= 0.01 kg | PASS | boards 18.5 g vs catalog 27.0 g |
 
 - Power / gripper board: 35.9 mm square, 58 parts, 8.8 g (laminate 3.8 g, copper 1.0 g, parts 4.0 g)
-- Flight controller: 35.9 mm square, 69 parts, 9.8 g (laminate 3.8 g, copper 1.0 g, parts 5.1 g)
+- Flight controller: 35.9 mm square, 67 parts, 9.7 g (laminate 3.8 g, copper 1.0 g, parts 4.9 g)
 - PX4 parameters: BAT1_V_DIV = 6.6, BAT1_A_PER_V = 40, BAT1_N_CELLS = 4, SENS_BOARD_ROT = 1
 - KiCad kestrel_pdb: ERC 0 errors / 0 warnings, DRC 0 errors / 23 warnings, schematic parity clean, 0 connections still to route
   - DRC: silk_over_copper: 22x Silkscreen clipped by solder mask; silk_overlap: 1x Silkscreen overlap

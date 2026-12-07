@@ -1,103 +1,10 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-03T22:29:03+0800",
+    "date": "2026-12-07T22:40:30+0800",
     "kicad_version": "9.0.5",
     "schematic_parity": [],
     "source": "kestrel_fc.kicad_pcb",
     "unconnected_items": [],
-    "violations": [
-        {
-            "description": "Hole clearance violation (board setup constraints hole clearance 0,2500 mm; actual 0,1944 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of J1",
-                    "pos": {
-                        "x": 89.655,
-                        "y": 102.94
-                    },
-                    "uuid": "df929df2-1cc2-4345-b845-8188058f1254"
-                },
-                {
-                    "description": "Pad A1 [/GND] of J1 on B.Cu",
-                    "pos": {
-                        "x": 90.73,
-                        "y": 103.25
-                    },
-                    "uuid": "a86c8a02-645e-4e03-b24f-c0272823daea"
-                }
-            ],
-            "severity": "error",
-            "type": "hole_clearance"
-        },
-        {
-            "description": "Hole clearance violation (board setup constraints hole clearance 0,2500 mm; actual 0,1944 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of J1",
-                    "pos": {
-                        "x": 89.655,
-                        "y": 102.94
-                    },
-                    "uuid": "df929df2-1cc2-4345-b845-8188058f1254"
-                },
-                {
-                    "description": "Pad B12 [/GND] of J1 on B.Cu",
-                    "pos": {
-                        "x": 90.73,
-                        "y": 103.25
-                    },
-                    "uuid": "64d02eed-355d-48b2-9507-b54b551d8b0a"
-                }
-            ],
-            "severity": "error",
-            "type": "hole_clearance"
-        },
-        {
-            "description": "Hole clearance violation (board setup constraints hole clearance 0,2500 mm; actual 0,1944 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of J1",
-                    "pos": {
-                        "x": 89.655,
-                        "y": 97.16
-                    },
-                    "uuid": "934d8dbd-f28a-4626-90f8-4e907b23812c"
-                },
-                {
-                    "description": "Pad A12 [/GND] of J1 on B.Cu",
-                    "pos": {
-                        "x": 90.73,
-                        "y": 96.85
-                    },
-                    "uuid": "464a9bff-d617-480c-bf73-32b35111eea7"
-                }
-            ],
-            "severity": "error",
-            "type": "hole_clearance"
-        },
-        {
-            "description": "Hole clearance violation (board setup constraints hole clearance 0,2500 mm; actual 0,1944 mm)",
-            "items": [
-                {
-                    "description": "NPTH pad of J1",
-                    "pos": {
-                        "x": 89.655,
-                        "y": 97.16
-                    },
-                    "uuid": "934d8dbd-f28a-4626-90f8-4e907b23812c"
-                },
-                {
-                    "description": "Pad B1 [/GND] of J1 on B.Cu",
-                    "pos": {
-                        "x": 90.73,
-                        "y": 96.85
-                    },
-                    "uuid": "ca01ce45-1e4b-4798-98c4-cd074f5470e2"
-                }
-            ],
-            "severity": "error",
-            "type": "hole_clearance"
-        }
-    ]
+    "violations": []
 }

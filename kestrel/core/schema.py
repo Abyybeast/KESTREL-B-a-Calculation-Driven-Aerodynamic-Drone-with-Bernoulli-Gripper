@@ -132,7 +132,6 @@ class Electronics(BaseModel):
     i2c_rise_time: float = Field(gt=0, description="I2C fast-mode rise-time limit [s]")
     i2c_bus_capacitance: float = Field(gt=0, description="board + cable bus capacitance [F]")
     i2c_sink_current: float = Field(gt=0, description="I2C V_OL sink current [A]")
-    usb_cc_rd: float = Field(gt=0, description="USB-C sink pull-down Rd [ohm] (USB-C spec)")
     stack_pattern: float = Field(gt=0, description="FC/PDB stack hole pattern [m] (30.5 mm standard)")
     stack_hole_d: float = Field(gt=0, description="stack clearance hole [m]")
     hole_keepout: float = Field(gt=0, description="copper keep-out ring around a stack hole [m]")

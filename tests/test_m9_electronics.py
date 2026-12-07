@@ -203,6 +203,20 @@ def test_m9_runs_on_reference(params):
         assert set(c) >= {"name", "value", "limit", "comparator", "unit", "pass"}
 
 
+def test_fc_usb_is_a_jst_gh_header(params):
+    """FC USB port: 4-pin JST-GH, Holybro Pixhawk baseboard USB pinout (1 VBUS, 2 DM, 3 DP, 4 GND), no CC nets."""
+    from kestrel.m9_electronics import boards as bd
+
+    st, _ = params
+    b = bd.fc(st["pcb_params"])
+    usb = [c for c in b.comps if c.block == "usb" and c.ref.startswith("J")]
+    assert len(usb) == 1
+    j = usb[0]
+    assert j.fields["MPN"] == "SM04B-GHS-TB" and "JST_GH_SM04B" in j.footprint
+    assert j.pins == {"1": "VBUS", "2": "USB_DM", "3": "USB_DP", "4": "GND"}
+    assert not {"CC1", "CC2"} & set(b.nets())
+
+
 @needs_kicad
 def test_mcu_pin_functions_exist(ctx_min):
     """Every STM32 pin the FC uses offers the peripheral function the net needs."""
