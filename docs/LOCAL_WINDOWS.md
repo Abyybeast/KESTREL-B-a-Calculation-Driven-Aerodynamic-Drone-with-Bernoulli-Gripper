@@ -35,12 +35,27 @@ If `Activate.ps1` is blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSign
 
 ```powershell
 $env:KESTREL_FREECADCMD = "C:\Program Files\FreeCAD 1.0\bin\freecadcmd.exe"
+$env:KESTREL_CCX = "C:\Program Files\FreeCAD 1.0\bin\ccx.exe"      # CalculiX shipped with FreeCAD (M4 FEA check)
 $env:KICAD_CLI = "C:\Program Files\KiCad\9.0\bin\kicad-cli.exe"
 $env:KICAD_PYTHON = "C:\Program Files\KiCad\9.0\bin\python.exe"
 $env:KICAD9_SYMBOL_DIR = "C:\Program Files\KiCad\9.0\share\kicad\symbols"
 $env:KICAD9_FOOTPRINT_DIR = "C:\Program Files\KiCad\9.0\share\kicad\footprints"
+$env:KICAD9_3DMODEL_DIR = "C:\Program Files\KiCad\9.0\share\kicad\3dmodels"
 $env:FREEROUTING_JAR = "$HOME\tools\freerouting-2.6.0.jar"
+$env:PYTHONIOENCODING = "utf-8"
 ```
+
+FreeCAD installed for one user lives under `$env:LOCALAPPDATA\Programs\FreeCAD 1.0\bin`. Without
+`FREEROUTING_JAR` the build looks for `$HOME\.cache\kestrel\freerouting\freerouting.jar`; the jar is the
+`freerouting-2.6.0.jar` asset of the official GitHub release (check its SHA-256 against the release page).
+Java 25 (for example Eclipse Temurin JRE 25) must be the `java` on the `PATH`.
+
+What was fixed for Windows (so it is not fixed twice): the generated FreeCAD macro writes next to itself
+instead of to the Linux path it was generated on; subprocess output and reports are read as UTF-8, not
+the cp1252 code page; plots are written again when a virus scanner holds the PNG for a moment;
+`render_freecad.py` runs inside `freecad.exe` (no `xvfb-run`); the PDF report finds Chrome or Edge in the
+usual install folders; `kicad_board.py` and `kicad_route.py` call `wx.DisableAsserts()`, because a wx assert
+about the date stamp of the DRC report otherwise opens a dialog that hangs the headless KiCad run.
 
 ## Commands
 
@@ -56,9 +71,9 @@ $env:FREEROUTING_JAR = "$HOME\tools\freerouting-2.6.0.jar"
 
 ## Open work
 
-- FC board: 3 connections unrouted after the last Freerouting run; no FC Gerbers yet (PDB is complete).
-- 2-D drawings in `outputs/drawings/` are snapshots of an earlier frame (see its README): redraw the
-  base/top plate and the board outlines for the current design with the AutoCAD MCP plugin, and add the
-  truss arm and dome drawings.
-- CFD case 1 (dome + arms, cruise) and case 2 (member in the slipstream) are written, not run.
+- FC board: fully routed (0 unrouted, ERC 0), but DRC keeps 4 hole-clearance errors inside the J1 USB-C
+  footprint (NPTH peg to pad 0.194 mm against the 0.25 mm board rule); no FC Gerbers until that is settled
+  (fab-house limit with a source, another connector, or a USB header). PDB is complete with Gerbers.
+- 2-D drawings in `outputs/drawings/` (see its README): add the blade-arm section and socket drawings.
+- CFD case 1 (vehicle at cruise) and case 2 (blade section in the slipstream) are written, not run.
 - Physical tests of PLAN §11; confirm the provisional targets (PLAN §1).

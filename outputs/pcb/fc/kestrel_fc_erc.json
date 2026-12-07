@@ -1,42 +1,13 @@
 {
     "$schema": "https://schemas.kicad.org/erc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-03T09:28:54+0000",
-    "included_severities": [
-        "error",
-        "warning",
-        "exclusion"
-    ],
-    "kicad_version": "9.0.9",
+    "date": "2026-12-03T22:29:07+0800",
+    "kicad_version": "9.0.5",
     "sheets": [
         {
             "path": "/",
             "uuid_path": "/e8885726-85bb-580b-8ccb-2dd6907ce077",
-            "violations": [
-                {
-                    "description": "Pins of type Output and Output are connected",
-                    "items": [
-                        {
-                            "description": "Symbol U2 Pin 10 [SDO2, Output, Line]",
-                            "pos": {
-                                "x": 4.7498,
-                                "y": 0.6096
-                            },
-                            "uuid": "bb036b62-38a6-59e8-b49a-5dd6b7989531"
-                        },
-                        {
-                            "description": "Symbol U2 Pin 15 [SDO1, Output, Line]",
-                            "pos": {
-                                "x": 4.7498,
-                                "y": 0.5842
-                            },
-                            "uuid": "37981d00-54f1-5332-890d-835cad60a25e"
-                        }
-                    ],
-                    "severity": "error",
-                    "type": "pin_to_pin"
-                }
-            ]
+            "violations": []
         }
     ],
     "source": "kestrel_fc.kicad_sch"

@@ -4,6 +4,7 @@
  "rev": "it3",
  "layers": 2,
  "side_mm": 35.9,
+ "author": "Afif Cahya Kautsar",
  "origin_mm": [
   100.0,
   100.0
@@ -27,7 +28,7 @@
   },
   {
    "name": "Battery",
-   "track": 27.365914585502278,
+   "track": 27.36591458550231,
    "clearance": 0.2,
    "via_d": 1.0,
    "via_drill": 0.5,

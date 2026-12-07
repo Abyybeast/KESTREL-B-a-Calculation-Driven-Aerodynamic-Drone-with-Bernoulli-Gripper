@@ -1,100 +1,12 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-03T09:27:36+0000",
-    "included_severities": [
-        "error",
-        "warning",
-        "exclusion"
-    ],
-    "kicad_version": "9.0.9",
+    "date": "2026-12-03T22:12:45+0800",
+    "kicad_version": "9.0.5",
     "schematic_parity": [],
     "source": "kestrel_pdb.kicad_pcb",
     "unconnected_items": [],
     "violations": [
-        {
-            "description": "Silkscreen overlap",
-            "items": [
-                {
-                    "description": "Segment of J23 on F.Silkscreen",
-                    "pos": {
-                        "x": 107.285,
-                        "y": 96.06
-                    },
-                    "uuid": "33e50b54-0e04-4d07-9bb0-9afddaefe4d6"
-                },
-                {
-                    "description": "Value field of J6 (GRIP_G)",
-                    "pos": {
-                        "x": 109.3,
-                        "y": 97.3
-                    },
-                    "uuid": "582f64b0-c722-46aa-9b01-15929e6871ff"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_overlap"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J22 (M4_G)",
-                    "pos": {
-                        "x": 115.55,
-                        "y": 103.3
-                    },
-                    "uuid": "45f72a67-63f5-43f1-929d-503b888042e2"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J1 (BAT+)",
-                    "pos": {
-                        "x": 91.3,
-                        "y": 90.05
-                    },
-                    "uuid": "1fe33d14-3cfb-43ff-9e80-aa4f94088918"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J13 (M3_S)",
-                    "pos": {
-                        "x": 84.55,
-                        "y": 96.8
-                    },
-                    "uuid": "c35d4354-4796-4422-bfe1-0fc8806bfb65"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J19 (M4+)",
-                    "pos": {
-                        "x": 114.05,
-                        "y": 100.05
-                    },
-                    "uuid": "deaaae71-238f-4732-8215-1f8b71a65bd4"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
         {
             "description": "Silkscreen clipped by solder mask",
             "items": [
@@ -104,37 +16,7 @@
                         "x": 96.8,
                         "y": 84.55
                     },
-                    "uuid": "57e4927d-a8c4-4ce2-a130-9a702ffaabd8"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J11 (M3+)",
-                    "pos": {
-                        "x": 86.05,
-                        "y": 100.05
-                    },
-                    "uuid": "422966ff-7066-493d-98dd-f1a47c7216bd"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J6 (GRIP_G)",
-                    "pos": {
-                        "x": 109.3,
-                        "y": 97.3
-                    },
-                    "uuid": "582f64b0-c722-46aa-9b01-15929e6871ff"
+                    "uuid": "982198fa-b4e0-46aa-8120-5ac6605281fc"
                 }
             ],
             "severity": "warning",
@@ -149,7 +31,7 @@
                         "x": 113.55,
                         "y": 108.05
                     },
-                    "uuid": "b2d53529-39fd-40be-ab2d-c6ee10688f43"
+                    "uuid": "a34d3e12-ca0b-4056-93f9-1b5b9d4cce70"
                 }
             ],
             "severity": "warning",
@@ -159,42 +41,12 @@
             "description": "Silkscreen clipped by solder mask",
             "items": [
                 {
-                    "description": "Value field of J10 (M1_G)",
+                    "description": "Value field of J11 (M3+)",
                     "pos": {
-                        "x": 103.3,
-                        "y": 84.55
+                        "x": 86.05,
+                        "y": 100.05
                     },
-                    "uuid": "b695bd73-4d5d-4a2b-a657-282c2ad405ff"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J17 (M2_S)",
-                    "pos": {
-                        "x": 96.8,
-                        "y": 115.55
-                    },
-                    "uuid": "4aa1a485-a5bd-45f0-8f79-bf0afc0e0c7f"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J18 (M2_G)",
-                    "pos": {
-                        "x": 103.3,
-                        "y": 115.55
-                    },
-                    "uuid": "52e0e25f-8a5b-4c88-91c7-deb94623f831"
+                    "uuid": "a64fde98-603b-4f1c-8f64-4f992fc433bb"
                 }
             ],
             "severity": "warning",
@@ -209,7 +61,82 @@
                         "x": 115.55,
                         "y": 96.8
                     },
-                    "uuid": "638be700-54b7-4c53-a3b1-066e493256b3"
+                    "uuid": "9a234511-53cc-4a84-9bb3-49d2a2d906b4"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J10 (M1_G)",
+                    "pos": {
+                        "x": 103.3,
+                        "y": 84.55
+                    },
+                    "uuid": "b24f9e53-7ba4-43f3-9944-3d0d0f4b1a94"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J6 (GRIP_G)",
+                    "pos": {
+                        "x": 109.3,
+                        "y": 97.3
+                    },
+                    "uuid": "a382925b-7330-4c3e-bd04-4e975b764ef9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J13 (M3_S)",
+                    "pos": {
+                        "x": 84.55,
+                        "y": 96.8
+                    },
+                    "uuid": "f38579ad-8168-4118-b10b-0e7567be932a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J1 (BAT+)",
+                    "pos": {
+                        "x": 91.3,
+                        "y": 90.05
+                    },
+                    "uuid": "07016257-4f11-473b-a3f4-5967373f82f5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J18 (M2_G)",
+                    "pos": {
+                        "x": 103.3,
+                        "y": 115.55
+                    },
+                    "uuid": "2400074a-af4a-4b81-9873-dc8b78d59876"
                 }
             ],
             "severity": "warning",
@@ -224,22 +151,7 @@
                         "x": 100.05,
                         "y": 114.05
                     },
-                    "uuid": "6ac971f2-e35a-461e-ab63-8cf5083540f2"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J14 (M3_G)",
-                    "pos": {
-                        "x": 84.55,
-                        "y": 103.3
-                    },
-                    "uuid": "c0cac523-4cc6-402e-a54e-8557b5c34d55"
+                    "uuid": "269392df-5df4-4059-a13b-c1efa92ece73"
                 }
             ],
             "severity": "warning",
@@ -254,7 +166,52 @@
                         "x": 111.3,
                         "y": 103.3
                     },
-                    "uuid": "e22ba1a9-f57d-446d-a275-e9bc4ab23965"
+                    "uuid": "7d3b5e6d-442b-4fc3-9245-110ce48e50a8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J17 (M2_S)",
+                    "pos": {
+                        "x": 96.8,
+                        "y": 115.55
+                    },
+                    "uuid": "1345f3b9-5eb9-4a54-b98e-f4f348518665"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J22 (M4_G)",
+                    "pos": {
+                        "x": 115.55,
+                        "y": 103.3
+                    },
+                    "uuid": "f0e01910-bae7-49ac-ac8d-9ef76ab2f2c1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J14 (M3_G)",
+                    "pos": {
+                        "x": 84.55,
+                        "y": 103.3
+                    },
+                    "uuid": "d04898b7-1b0e-4f44-b466-0ae2aa5205d8"
                 }
             ],
             "severity": "warning",
@@ -269,7 +226,7 @@
                         "x": 100.05,
                         "y": 86.05
                     },
-                    "uuid": "24d0a83e-446c-418b-ba52-c98113d1d570"
+                    "uuid": "1edc2cf3-682e-41cc-9d8b-84c1e57f3b2d"
                 }
             ],
             "severity": "warning",
@@ -279,42 +236,12 @@
             "description": "Silkscreen clipped by solder mask",
             "items": [
                 {
-                    "description": "Value field of J12 (M3-)",
-                    "pos": {
-                        "x": 86.05,
-                        "y": 100.05
-                    },
-                    "uuid": "7d9f6756-36bf-4e47-8da5-0b8489f17f82"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J8 (M1-)",
-                    "pos": {
-                        "x": 100.05,
-                        "y": 86.05
-                    },
-                    "uuid": "d8edc994-ebab-406a-a476-a190ee73801c"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "Value field of J20 (M4-)",
+                    "description": "Value field of J19 (M4+)",
                     "pos": {
                         "x": 114.05,
                         "y": 100.05
                     },
-                    "uuid": "7c6ff130-70c5-4e5e-87a0-b13eed4dda9c"
+                    "uuid": "8f39fa81-9512-4c55-ac29-68077e5589c2"
                 }
             ],
             "severity": "warning",
@@ -329,7 +256,7 @@
                         "x": 109.55,
                         "y": 112.8
                     },
-                    "uuid": "954b95bf-22fc-4b6e-8eab-f42789399d1c"
+                    "uuid": "e5f4669a-95ed-4e04-a2c2-c05edbac826f"
                 }
             ],
             "severity": "warning",
@@ -344,7 +271,52 @@
                         "x": 91.3,
                         "y": 90.05
                     },
-                    "uuid": "b282763e-397a-49fa-9fce-d4b06019ba2c"
+                    "uuid": "2d4c0d5c-ee57-4324-8afb-cc2c2d4b3b17"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J20 (M4-)",
+                    "pos": {
+                        "x": 114.05,
+                        "y": 100.05
+                    },
+                    "uuid": "84a2c2dc-4d61-4ff5-8534-c1abb8cbf717"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J12 (M3-)",
+                    "pos": {
+                        "x": 86.05,
+                        "y": 100.05
+                    },
+                    "uuid": "fa01d21a-2e94-4755-af97-7ccc9d38723f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Value field of J8 (M1-)",
+                    "pos": {
+                        "x": 100.05,
+                        "y": 86.05
+                    },
+                    "uuid": "ea88b0ae-7b9d-42ec-801b-1adeb0b71796"
                 }
             ],
             "severity": "warning",
@@ -359,11 +331,34 @@
                         "x": 100.05,
                         "y": 114.05
                     },
-                    "uuid": "a2c7bf5e-629c-42d9-8014-fc96f3d75546"
+                    "uuid": "9dd2b17e-97a4-4ce4-8b17-ae1937150bbd"
                 }
             ],
             "severity": "warning",
             "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen overlap",
+            "items": [
+                {
+                    "description": "Segment of J23 on F.Silkscreen",
+                    "pos": {
+                        "x": 107.285,
+                        "y": 96.06
+                    },
+                    "uuid": "2ac20817-6e13-4355-8d5c-f64738b5c521"
+                },
+                {
+                    "description": "Value field of J6 (GRIP_G)",
+                    "pos": {
+                        "x": 109.3,
+                        "y": 97.3
+                    },
+                    "uuid": "a382925b-7330-4c3e-bd04-4e975b764ef9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
         }
     ]
 }

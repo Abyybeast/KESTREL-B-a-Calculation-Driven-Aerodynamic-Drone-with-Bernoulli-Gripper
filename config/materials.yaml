@@ -32,6 +32,23 @@ materials:
     layup_deg: [0, 45, -45, 90, 90, -45, 45, 0]
     available_t: [1.0e-3, 1.5e-3, 2.0e-3, 2.5e-3, 3.0e-3]
     source: typical woven 3K/epoxy ply data; layup to be taken from plate supplier datasheet
+  cf_shell:
+    name: Carbon fibre shell, moulded 3K twill/epoxy, quasi-isotropic (blade arms)
+    kind: composite
+    rho: 1550
+    E: 50.0e9
+    G: 18.0e9
+    nu: 0.30
+    sigma_t: 450.0e6
+    sigma_c: 400.0e6
+    tau: 80.0e6
+    bearing: 250.0e6
+    t_ply: 0.25e-3
+    available_t: [0.5e-3, 0.75e-3, 1.0e-3, 1.25e-3, 1.5e-3]
+    source: >-
+      Same 3K twill/epoxy ply data as cf_plate (typical woven values; replace with the moulder's coupon data),
+      laid up as a quasi-isotropic shell over a mandrel (0/90 and +-45 woven plies) or bladder-moulded:
+      wall = 2 to 6 plies of 0.25 mm.
   cf_rod:
     name: Carbon fibre rod, pultruded (Easy Composites 1-6 mm)
     kind: composite
@@ -104,15 +121,12 @@ materials:
     source: ISO 898-1 proof stress
 
 assignments:
-  truss_rod: cf_rod             # manufacturing option C members
-  truss_node: pa_cf             # option C printed socket nodes
-  truss_strip: cf_plate         # option A members (strips cut from plate) and gussets
-  truss_printed: pa_cf          # option B (printed in one piece)
+  arm_shell: cf_shell           # blade arm option D (moulded CF shell)
+  arm_printed: pa_cf            # blade arm option P (printed shell)
+  arm_socket: pa_cf             # root sockets (blade root between the hub plates)
   hub_web: cf_plate
   base_plate: cf_plate
   top_plate: cf_plate
-  canopy: petg
-  canopy_rib: petg
   motor_pod: pa_cf
   leg_fin: petg
   gripper_fairing: petg

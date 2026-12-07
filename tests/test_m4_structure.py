@@ -63,41 +63,38 @@ def test_naca_section():
 
 def test_run_on_fixture(state_m1_m5, ctx_min):
     st = state_m1_m5
+    di = ctx_min.di
     assert st["delta_tip"] <= 1e-3
     assert st["f1_ratio"] >= 1.3
-    assert st["SF_min"] >= 2.0
+    assert st["SF_min"] >= di.sf_static
     assert st["drop_ok"] is True
-    # the leg fin is the designed weak link: it breaks before the frame
-    assert st["F_leg_break"] < st["F_impact"] or st["legs_break_on_drop"] in (True, False)
     assert np.isfinite(st["f1_arm"])
-    # the chosen option is the one with the lowest J in the truss trade; the wheelbase trade then sizes it on every
-    # frame (the trade's best geometry and its neighbours) and keeps the cheapest row: that row is the truss
-    rows = st["truss_trade"]["rows"]
-    ok = [r for r in rows if r["ok"]]
-    best = min(ok, key=lambda r: r["J"])
-    tr = st["truss"]
-    wb_ok = [r for r in st["wheelbase_trade"] if r["ok"]]
-    chosen = min(wb_ok, key=lambda r: r["J"])
-    assert best["key"] == tr["key"]
-    assert (tr["n_bays"], tr["h_root"], tr["b_root"]) == (chosen["n_bays"], pytest.approx(chosen["h_root"]),
-                                                          pytest.approx(chosen["b_root"]))
-    # the trade's best geometry is among the points sized at the wheelbase it started from: never cheaper
-    assert chosen["J"] <= best["J"] * (1 + 1e-3)
-    # hub geometry (layout.py rules): the box holds the boards and the root, the arm runs from the root nodes
+    # the chosen blade is the trade row ranked first (lowest J of the rows that pass)
+    from kestrel import m4_structure as m4
+
+    rows = st["arm_trade"]["rows"]
+    best = min(rows, key=m4.fallback_key)
+    arm = st["arm"]
+    assert st["arm_option"] == best["key"] == arm["key"]
+    assert (arm["c_root"], arm["taper"], arm["tc"]) == (pytest.approx(best["c_root"]), pytest.approx(best["taper"]),
+                                                        pytest.approx(best["tc"]))
+    assert arm["c_tip"] == pytest.approx(arm["c_root"] * arm["taper"])
+    # hub geometry (layout.py rules): the box holds the boards and the root socket; the blade runs from the clamp
     hub = st["hub_params"]
     assert hub["side"] >= hub["board_bay"] + hub["t_web"] - 1e-12
-    assert hub["side"] >= tr["b_root"] + 2 * tr["node_r"] - 1e-4
-    assert tr["r_root"] == pytest.approx(hub["side"] / 2 + hub["t_web"] / 2 + tr["node_r"], abs=1e-4)
-    assert tr["r_root"] + tr["L"] == pytest.approx(st["L_wheelbase"] / 2, rel=1e-9)
-    # wheelbase trade: the chosen truss on every frame from the shortest one the dome allows (M3) to
-    # wheelbase_max in 5 mm steps; the frame kept is the cheapest row that passes, and its dome fits there
-    wb = st["wheelbase_trade"]
-    L0, Lmax = st["L_wheelbase_canopy"], ctx_min.di.wheelbase_max
-    assert wb[0]["L_wb"] == pytest.approx(L0)
-    assert [r["L_wb"] for r in wb] == pytest.approx([L0 + 0.005 * k for k in range(len(wb))])
-    assert Lmax - 0.005 < wb[-1]["L_wb"] <= Lmax + 1e-9
-    assert st["L_wheelbase"] == pytest.approx(chosen["L_wb"])
-    assert st["L_wheelbase_frame"] == pytest.approx(st["L_wheelbase"])
+    assert hub["side"] >= arm["tc"] * arm["c_root"] + 2 * arm["w_socket"] - 1e-12
+    assert arm["r_root"] == pytest.approx(hub["side"] / 2 + hub["t_web"] / 2 + arm["L_socket"], abs=1e-9)
+    assert arm["r_root"] + arm["L"] == pytest.approx(st["L_wheelbase"] / 2, rel=1e-9)
+    # one blade runs from inside the socket to the stub in the pod: L_socket + L + r_floor
+    assert arm["L_blade"] == pytest.approx(arm["L_socket"] + arm["L"] + arm["r_floor"])
+    assert st["m_arm_blades"] == pytest.approx(di.n_rotors * arm["m_blade"])
+    assert arm["m_blade"] > arm["m_root_in"] > 0 and arm["m_stub"] >= 0
+    # landing gear: the fin top sits under the blade at the leg station, the height is top minus bottom
+    leg = st["leg_params"]
+    assert leg["height"] == pytest.approx(leg["z_top"] - leg["z_bottom"])
+    assert leg["r"] == pytest.approx(arm["r_root"] + leg["x_arm"])
+    assert leg["r"] >= di.payload.diameter / 2 + di.frame.leg_payload_gap - 1e-9 or leg["x_arm"] == 0.0
+    assert np.isfinite(st["payload_limit_structure"])
 
 
 def test_trade_grid_helpers(ctx_min):
@@ -111,44 +108,41 @@ def test_trade_grid_helpers(ctx_min):
     # neighbours of an interior point: up to 3 values per dimension, the point itself included
     mid = tuple(sorted(getattr(fd, k))[len(getattr(fd, k)) // 2] for k in m4.GRID_DIMS)
     nb = m4.neighbours(ctx_min, mid)
-    assert mid in nb and len(nb) <= 81
-    edge = m4.on_grid_edge(ctx_min, dict(zip(m4.GRID_DIMS, mid)))
-    assert all("min" not in e and "max" not in e for e in edge) or len(getattr(fd, "n_bays")) < 3
-    # the shallowest root is a grid edge; uniform depth (taper 1) is the physical end and is not reported
-    row = dict(zip(m4.GRID_DIMS, mid), h_root=min(fd.h_root), taper=1.0)
+    assert mid in nb and len(nb) <= 27
+    # the smallest root chord is a grid edge; taper 1 (uniform chord) is the physical end and is not reported
+    row = dict(zip(m4.GRID_DIMS, mid), c_root=min(fd.c_root), taper=1.0)
     edge = m4.on_grid_edge(ctx_min, row)
-    assert any(e.startswith("h_root") and "min" in e for e in edge)
+    assert any(e.startswith("c_root") and "min" in e for e in edge)
     assert not any(e.startswith("taper") for e in edge) or max(fd.taper) < 1.0
 
 
-def test_canopy_cost_feasibility_and_cache():
+def test_fallback_ranking():
     from kestrel import m4_structure as m4
 
-    class A:  # only the fields canopy_cost reads
-        plate_t, t_w = 0.002, 0.001
-        battery = (0.086, 0.070, 0.043)
-        L_wb, L_wb_max = 0.50, 0.50
-        canopy_kw = {"R_prop": 0.127, "V": 12.0, "rho": 1.2, "mu": 1.8e-5, "t_shell": 0.0008, "rho_shell": 1270.0,
-                     "w_per_kg": 120.0, "clearance": 0.005, "disk_gap": 0.010}
+    rows = [{"ok": False, "margin": 0.9, "J": 0.01}, {"ok": True, "margin": 1.2, "J": 0.05},
+            {"ok": True, "margin": 1.1, "J": 0.04}, {"ok": False, "margin": 0.95, "J": 0.08}]
+    # a passing row beats every failing one; among passing rows the lowest J
+    assert min(rows, key=m4.fallback_key) is rows[2]
+    # none passes: the closest to passing
+    assert min([rows[0], rows[3]], key=m4.fallback_key) is rows[3]
 
-    m4.CANOPY_CACHE.clear()
-    m4.CANOPY_NONE.clear()
-    small = m4.canopy_cost(A, 0.060, 0.030, 0.004)
-    assert small["ok"] and small["m"] > 0 and small["D"] > 0
-    # the dome holds the battery footprint: its diameter exceeds the battery diagonal
-    assert small["W"] >= math.hypot(0.086, 0.070) and small["L"] == pytest.approx(small["W"])
-    assert m4.canopy_cost(A, 0.060, 0.030, 0.004) is small          # cached per box size
-    # a hub box far wider than the gap between the prop disks cannot be enclosed
-    big = m4.canopy_cost(A, 0.300, 0.090, 0.004)
-    assert not big["ok"] and math.isnan(big["m"])
-    # boxes are rounded up to the next millimetre: depth 0.090 + 2 x 0.004 + 0.002 = 0.100 m
-    assert m4._mm_up(0.0601) == pytest.approx(0.061) and m4._mm_up(0.060) == pytest.approx(0.060)
-    group = (A.battery, round(A.L_wb, 4))
-    assert m4.CANOPY_NONE[group] == [(pytest.approx(0.300), pytest.approx(0.100))]
-    # a larger box than one no canopy holds is infeasible without a new optimisation
-    n_cached = len(m4.CANOPY_CACHE)
-    assert not m4.canopy_cost(A, 0.310, 0.095, 0.004)["ok"]
-    assert len(m4.CANOPY_NONE[group]) == 1 and len(m4.CANOPY_CACHE) == n_cached + 1
-    # a deeper box never costs less: more frontal area and more shell
-    deep = m4.canopy_cost(A, 0.060, 0.045, 0.004)
-    assert (not deep["ok"]) or deep["m"] + 1e-9 >= small["m"] * 0.98
+
+def test_pod_sleeve_follows_the_taper():
+    """Pod sleeve, 2 r_floor long and centred on the motor axis: its outboard half sits on the stub (tip chord),
+    its inboard half on the tapering blade (mean chord (c_in + c_tip) / 2)."""
+    from types import SimpleNamespace
+
+    from kestrel.m4_structure import blade as bl
+    from kestrel.m4_structure import pod_parts
+
+    a = SimpleNamespace(r_floor=0.02, pod_base_t=0.002, rho_pod=1100.0, w_s=0.0012)
+    P1 = bl.unit_table(0.3)["P_out"]            # perimeter of the unit-chord NACA 0030 outline
+    parts, m_pod, m_stub = pod_parts(a, 0.030, 0.034, 0.3, 1500.0, 1.0e-5)
+    # floor: pi 0.02^2 x 0.002 x 1100 = 2.7646e-3 kg
+    # sleeve: P1 x w_s x r_floor x rho x (c_tip + (c_in + c_tip) / 2) = P1 x 0.0264 x 0.062 = P1 x 1.6368e-3 kg
+    assert m_pod == pytest.approx(2.7646e-3 + P1 * 1.6368e-3, rel=1e-4)
+    assert m_stub == pytest.approx(1500.0 * 1.0e-5 * 0.02)            # 3.0e-4 kg
+    assert sum(p[0] for p in parts) == pytest.approx(m_pod + m_stub)
+    # no taper inside the sleeve: the prismatic sleeve P c_tip w_s 2 r_floor rho
+    _, m0, _ = pod_parts(a, 0.030, 0.030, 0.3, 1500.0, 1.0e-5)
+    assert m0 == pytest.approx(2.7646e-3 + P1 * 0.030 * 0.0012 * 0.04 * 1100.0, rel=1e-4)

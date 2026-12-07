@@ -7,6 +7,7 @@ marked ``external``.
 
 import json
 import math
+import os
 import shutil
 
 import pytest
@@ -277,7 +278,7 @@ def test_pdb_pour_links_and_shunt_orientation(params):
 
 @pytest.mark.external
 @needs_kicad
-@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
+@pytest.mark.skipif(shutil.which(os.environ.get("KICAD_CLI", "kicad-cli")) is None, reason="kicad-cli not installed")
 def test_schematic_netlist_round_trip(params, tmp_path):
     """The generated schematic, read back by KiCad, has exactly the connectivity of boards.py."""
     from kestrel.m9_electronics import boards as bd
@@ -287,7 +288,7 @@ def test_schematic_netlist_round_trip(params, tmp_path):
     p = json.loads(json.dumps(st["pcb_params"], default=float))
     for b in (bd.pdb(p), bd.fc(p)):
         sch = tmp_path / f"{b.name}.kicad_sch"
-        sch.write_text(kicad_sch.build(b)[0])
+        sch.write_text(kicad_sch.build(b)[0], encoding="utf-8")
         assert kicad_build.verify_netlist(b, kicad_build.export_netlist(sch)) == []
         erc = kicad_build.erc(sch)
         # the only accepted ERC error: BMI088 SDO1/SDO2 (output pins in the KiCad symbol, tri-state

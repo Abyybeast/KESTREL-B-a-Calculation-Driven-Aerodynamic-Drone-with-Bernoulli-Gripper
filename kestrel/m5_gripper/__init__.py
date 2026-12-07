@@ -26,7 +26,8 @@ CD_PLATE = 1.17
 
 
 def _defaults(gm: dict) -> dict:
-    d = {"k_turn": 0.2, "k_duct": 1.0, "duct_d": 0.02, "disc_t_min": 0.003, "fairing_wall": 0.0008, "mach_max": 0.3,
+    d = {"k_turn": 0.2, "k_duct": 1.0, "duct_d": 0.02, "disc_t_min": 0.003, "fairing_wall": 0.0008, "fairing_clearance": 0.003,
+         "mach_max": 0.3,
          "r0_min": 0.003, "r0_max": 0.015, "rim_coverage": 0.95, "downwash_spill": 0.3, "vortex_tip_speed": 80.0,
          "vortex_kappa": 0.7, "vortex_cm": 0.04, "vortex_motor_eff": 0.7, "vortex_motor_mass": 0.025, "vortex_gap_scale": 0.05,
          "misc_mass": 0.010, "selection": "lift_per_watt"}
@@ -131,8 +132,10 @@ def run(state: DesignState, ctx: Context) -> dict:
         blower_id = "vortex_impeller"
     k_gap = float(np.gradient(F_curve, hs)[int(np.argmin(np.abs(hs - h_star)))])
     m_disc = math.pi * (R_g**2 - r0**2) * disc_t * mat_disc.rho
-    r_f = max(R_g, blower_d / 2 + 0.003)
-    h_f = blower_l + di.seed_dims["gripper_duct_l"]
+    # the fairing is as wide as the disc, or as the blower plus its clearance (wall included) when that is wider
+    r_f = max(R_g, blower_d / 2 + gm["fairing_clearance"])
+    # duct under the blower, the blower, and the gap over it for the socket-bolt nuts under the base plate (M1 layout)
+    h_f = blower_l + di.seed_dims["gripper_duct_l"] + di.frame.nut_h
     m_fair = (2 * math.pi * r_f * h_f + math.pi * r_f**2) * wall * mat_fair.rho
     m_bought = m_drive + gm["misc_mass"]  # blower/impeller drive + duct, wiring (not CAD solids)
     m_grip = m_bought + m_disc + m_fair
@@ -170,7 +173,7 @@ def run(state: DesignState, ctx: Context) -> dict:
     s("blower_mass", m_bought, "kg", S, "drive + misc_mass; M1 adds the CAD gripper solids to this once M7 has run")
     s("gripper_dims", {"disc_t": disc_t, "blower_d": blower_d, "blower_l": blower_l,
                        "duct_l": di.seed_dims["gripper_duct_l"], "fairing_h": h_f, "fairing_r": r_f, "pad_h": h_star,
-                       "duct_d": gm["duct_d"]}, "m", S)
+                       "duct_d": gm["duct_d"], "fairing_wall": wall}, "m", S)
     s("gripper_compare", {"bernoulli": {"F": bern["F_peak"] if bern else 0.0, "P": bern["P"] if bern else 0.0,
                                          "ok": bern_ok, "lift_per_watt": lpw_b},
                           "vortex": {"F": F_v, "P": P_v, "ok": bool(vortex_ok), "lift_per_watt": lpw_v}}, "N, W", S)

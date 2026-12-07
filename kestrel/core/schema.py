@@ -117,7 +117,7 @@ class Electronics(BaseModel):
     mlcc_dc_bias_derating: float = Field(gt=0, le=1, description="effective / nominal MLCC capacitance")
     fc_3v3_load: float = Field(gt=0, description="FC 3.3 V rail load [A] (assumption)")
     fc_5v_logic_load: float = Field(gt=0, description="FC 5 V logic load through the OR diodes [A]")
-    t_ambient: float = Field(description="air temperature inside the canopy [C]")
+    t_ambient: float = Field(description="air temperature inside the hub box [C]")
     tj_max: float = Field(gt=0, description="design junction temperature limit [C]")
     mosfet_vgs_drive: float = Field(gt=0, description="|Vgs| at which RDS(on) is specified [V]")
     vgs_abs_limit: float = Field(gt=0, description="keep |Vgs| below this [V]")
@@ -151,32 +151,28 @@ class Electronics(BaseModel):
 
 
 class Frame(BaseModel):
-    """Truss arms and box-girder hub (PLAN §7, truss frame): trade grid, code limits and joint data."""
+    """Blade arms and box-girder hub (PLAN §7, blade frame): trade grid and joint rules."""
     model_config = ConfigDict(extra="forbid")
-    n_bays: list[int] = Field(min_length=1)
-    h_root: list[float] = Field(min_length=1, description="truss depth at the hub [m]")
-    taper: list[float] = Field(min_length=1, description="h_tip / h_root")
-    b_root: list[float] = Field(min_length=1, description="top-chord spacing at the hub [m]")
-    K_eff: float = Field(1.0, gt=0)
-    slenderness_c: float = Field(200.0, gt=0)
-    slenderness_t: float = Field(300.0, gt=0)
-    embed_min: float = Field(3.0, gt=0)
-    gusset_overlap_min: float = Field(0.0125, gt=0, description="[m] minimum bonded gusset overlap")
-    socket_wall_min: float = Field(gt=0)
-    adhesive_tau_cf: float = Field(gt=0, description="[Pa]")
+    c_root: list[float] = Field(min_length=1, description="blade chord (vertical depth) at the root clamp [m]")
+    taper: list[float] = Field(min_length=1, description="c_tip / c_root")
+    tc: list[float] = Field(min_length=1, description="thickness / chord of the NACA 00xx section")
+    n_elements: int = Field(24, ge=4, description="beam elements along the arm")
+    printed_walls: list[float] = Field(min_length=1, description="option P shell walls [m]")
+    socket_wall_min: float = Field(gt=0, description="printed socket / pod / clamp wall [m]")
     adhesive_tau_printed: float = Field(gt=0, description="[Pa]")
-    strip_widths: list[float] = Field(min_length=1)
-    airfoil_tc: float = Field(gt=0, lt=1)
-    airfoil_chords: list[float] = Field(min_length=1)
-    printed_min_thickness: float = Field(gt=0)
     bolt_d: float = Field(gt=0)
-    canopy_cp_peak: float = Field(gt=0)
-    canopy_rib_speed: float = Field(gt=0)
-    rib_t: float = Field(gt=0)
-    rib_depth_min: float = Field(gt=0)
+    bolt_edge: float = Field(gt=0, description="bolt centre to edge / bolt diameter")
+    bolt_pitch: float = Field(gt=0, description="bolt spacing in a row / bolt diameter")
+    bolt_hole_d: float = Field(gt=0, description="bolt clearance hole diameter [m] (ISO 273)")
+    bolt_head_h: float = Field(gt=0, description="socket cap screw head height [m] (ISO 4762: k = d)")
+    nut_h: float = Field(gt=0, description="hex nut height [m] (ISO 4032)")
+    leg_payload_gap: float = Field(ge=0, description="payload edge to the leg fins in plan [m]")
     cruise_fraction: float = Field(0.5, ge=0, le=1, description="share of flight time at cruise speed")
     pod_rim_to_wall: float = Field(gt=0, description="motor-pod floor rim beyond the motor radius / printed wall")
-    pod_saddle_len_to_motor_d: float = Field(gt=0, description="pod saddle length along the arm / motor diameter")
+    leg_tc: float = Field(gt=0, lt=1, description="leg fin thickness / chord")
+    leg_chord_min: float = Field(gt=0)
+    leg_chord_max: float = Field(gt=0)
+    leg_chord_step: float = Field(gt=0)
 
 
 class DesignInputs(BaseModel):
@@ -204,7 +200,6 @@ class DesignInputs(BaseModel):
     printed_knockdown: float = Field(gt=0, le=1)
     arm_thrust_loss_target: float = Field(gt=0)
     fea_tolerance: float = Field(gt=0)
-    fea_solver_tolerance: float = Field(1e-3, gt=0, description="same model, CalculiX vs the M4 DSM")
     cfd_tolerance: float = Field(gt=0)
     bemt_tolerance: float = Field(gt=0)
     cad_mass_tolerance: float = Field(gt=0)
@@ -214,8 +209,6 @@ class DesignInputs(BaseModel):
     blower_power_seed: float = Field(25.0, ge=0, description="gripper blower power before M5 [W]")
     esc_current_margin: float = Field(1.2, ge=1.0, description="ESC continuous rating / peak motor current")
     printed_wall_min: float = Field(0.0012, gt=0, description="minimum printed wall [m]")
-    canopy_clearance: float = Field(0.004, ge=0, description="gap between canopy and internal parts [m]")
-    disk_clearance: float = Field(0.010, ge=0, description="plan-view gap between prop disk and canopy [m]")
     landing_load_factor: float = Field(3.0, ge=1.0, description="limit landing load / weight")
     leg_load_angle_deg: float = Field(15.0, ge=0, description="landing force inclination from vertical")
     leg_break_ratio: float = Field(2.2, ge=1.0, description="leg breaking load / limit landing load")
@@ -231,6 +224,7 @@ class DesignInputs(BaseModel):
 class Requirements(BaseModel):
     model_config = ConfigDict(extra="forbid")
     project: str
+    author: str = Field("", description="designer, written as 'by ...' on reports, drawings, boards and CAD")
     environment: Environment
     requirements: dict[str, Requirement]
     design_inputs: DesignInputs

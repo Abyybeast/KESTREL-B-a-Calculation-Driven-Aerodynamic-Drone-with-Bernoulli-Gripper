@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -37,11 +38,30 @@ def tools_available() -> tuple[bool, str]:
     return True, ""
 
 
-def _run(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
-    r = subprocess.run(args, capture_output=True, text=True, cwd=cwd)
+def _run(args: list[str], cwd: Path | None = None, timeout: float | None = None,
+         tries: int = 1) -> subprocess.CompletedProcess:
+    for k in range(tries):
+        try:
+            r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=cwd,
+                               timeout=timeout)
+            break
+        except subprocess.TimeoutExpired:
+            if k == tries - 1:
+                raise RuntimeError(f"{' '.join(args)} did not finish in {timeout:.0f} s ({tries} tries)")
     if r.returncode not in (0, 5):          # kicad-cli exits 5 when ERC/DRC found violations
         raise RuntimeError(f"{' '.join(args)} failed ({r.returncode}):\n{r.stdout}\n{r.stderr}")
     return r
+
+
+# pcbnew run from a script can deadlock on Windows (seen in WriteDRCReport: no CPU for 20 min, while the same
+# board passed on the run before): every pcbnew stage is killed after this long and run again from its inputs
+PCBNEW_TIMEOUT_S = 900.0
+PCBNEW_TRIES = 3
+
+
+def run_pcbnew(args: list[str]) -> subprocess.CompletedProcess:
+    """A script under KiCad's Python (pcbnew), with the watchdog above; every stage rewrites its own outputs."""
+    return _run([KICAD_PYTHON] + args, timeout=PCBNEW_TIMEOUT_S, tries=PCBNEW_TRIES)
 
 
 # ------------------------------------------------------------------------------ netlist
@@ -231,6 +251,16 @@ def pour_links(b: Board, res: placement.Result, netlist: dict, zs: list[dict], p
 
 
 # ------------------------------------------------------------------------------ spec
+def _author() -> str:
+    """Designer from config/requirements.yaml, for the board title block."""
+    try:
+        from kestrel.core.io import load_requirements
+
+        return load_requirements().author
+    except Exception:  # pragma: no cover - config not readable
+        return ""
+
+
 def layout_spec(b: Board, res: placement.Result, paths: dict, netlist: dict, p: dict, rev: str) -> dict:
     fab = p["boards"]["fab"]
     zs, notes = zones(b, res, netlist)
@@ -263,6 +293,7 @@ def layout_spec(b: Board, res: placement.Result, paths: dict, netlist: dict, p: 
     h = res.side / 2
     return {
         "name": b.name, "title": b.title, "rev": rev, "layers": b.layers, "side_mm": res.side,
+        "author": _author(),
         "origin_mm": list(ORIGIN), "thickness_mm": fab["thickness"] * 1e3,
         "rules": {"min_track": fab["track"] * 1e3, "min_clearance": fab["clearance"] * 1e3,
                   "via_drill": fab["via_drill"] * 1e3, "via_pad": fab["via_pad"] * 1e3,
@@ -297,29 +328,78 @@ def build(b: Board, p: dict, out_dir: Path, rev: str, comments: tuple[str, ...] 
     spec_file = out_dir / f"{b.name}.layout.json"
     spec_file.write_text(json.dumps(spec, indent=1))
     script = Path(__file__).resolve().parents[2] / "scripts" / "kicad_board.py"
-    r = _run([KICAD_PYTHON, str(script), str(spec_file), str(out_dir / f"{b.name}.kicad_pcb")])
+    r = run_pcbnew([str(script), str(spec_file), str(out_dir / f"{b.name}.kicad_pcb")])
     board_report = json.loads(r.stdout.strip().splitlines()[-1])
     report = {"board": b.name, "side_mm": res.side, "parts": len(b.comps), "nets": len(spec["nets"]),
               "netlist_check": "schematic netlist matches boards.py pin for pin", "zone_notes": spec["zone_notes"],
               "pcbnew": board_report}
-    report["erc"] = erc(sch)
+    report["erc"] = erc(sch, b.erc_accepted)
     report["drc"] = drc(out_dir / f"{b.name}.kicad_pcb")
     return report
 
 
-def erc(sch: Path) -> dict:
-    rpt = sch.with_name(sch.stem + "_erc.json")
+_ERC_PIN = re.compile(r"Symbol (\S+) Pin (\S+)")
+
+
+def _erc_report(sch: Path, rpt: Path) -> tuple[dict, list]:
     _run([KICAD_CLI, "sch", "erc", "--format", "json", "--severity-all", "-o", str(rpt), str(sch)])
-    d = json.loads(rpt.read_text())
-    items = [v for s in d.get("sheets", []) for v in s.get("violations", [])]
-    return _summary(items, rpt)
+    d = json.loads(rpt.read_text(encoding="utf-8"))
+    return d, [dict(v, sheet=s.get("uuid_path", "")) for s in d.get("sheets", []) for v in s.get("violations", [])]
+
+
+def _erc_pins(v: dict) -> set:
+    return {m.groups() for it in v.get("items", []) for m in [_ERC_PIN.match(it.get("description", ""))] if m}
+
+
+def erc_exclusion_key(v: dict) -> str:
+    """KiCad 9 ERC exclusion key of a violation in kicad-cli's JSON report (SCH_MARKER::SerializeToString):
+    type|x|y|main item|aux item|sheet path|main item sheet path|aux item sheet path.  The report gives positions
+    in units of 100 mm; the key holds schematic internal units (100 nm), so x_key = 1e6 x_report."""
+    items = v["items"]
+    x, y = (int(round(items[0]["pos"][k] * 1e6)) for k in ("x", "y"))
+    main = items[0].get("uuid", "")
+    aux = items[1].get("uuid", "") if len(items) > 1 else "00000000-0000-0000-0000-000000000000"
+    p = v.get("sheet", "")
+    return f"{v['type']}|{x}|{y}|{main}|{aux}|{p}|{p}|{p}"
+
+
+def erc(sch: Path, accepted: list[dict] | tuple = ()) -> dict:
+    """ERC by kicad-cli.  ``accepted``: the board model's reviewed violations (Board.erc_accepted: type, the
+    [ref, pin] pairs it joins, reason).  Each one the ERC finds is written to the .kicad_pro as a KiCad ERC
+    exclusion carrying its reason, and the ERC is run again.  kicad-cli leaves excluded items out of its
+    report, so they are listed here under "excluded"; an accepted item still reported after that stays an
+    error (its exclusion did not match)."""
+    rpt = sch.with_name(sch.stem + "_erc.json")
+    d, items = _erc_report(sch, rpt)
+    found = []
+    for a in accepted:
+        want = {(str(r), str(n)) for r, n in a["pins"]}
+        found += [(v, a) for v in items if v.get("type") == a["type"] and _erc_pins(v) == want]
+    pro = sch.with_suffix(".kicad_pro")
+    if pro.exists():
+        pj = json.loads(pro.read_text(encoding="utf-8"))
+        old = pj.get("erc", {}).get("erc_exclusions")
+        new = [[erc_exclusion_key(v), a["reason"]] for v, a in found]
+        if new or old:
+            pj.setdefault("erc", {})["erc_exclusions"] = new
+            pro.write_text(json.dumps(pj, indent=2), encoding="utf-8")
+        if new:
+            d, items = _erc_report(sch, rpt)
+    still = {erc_exclusion_key(v) for v in items}
+    excluded = [{"type": v["type"], "items": [it.get("description", "") for it in v["items"]], "reason": a["reason"],
+                 "key": erc_exclusion_key(v)} for v, a in found if erc_exclusion_key(v) not in still]
+    for v in items:
+        v.pop("sheet", None)
+    s = _summary(items, rpt)
+    s["excluded"] = excluded
+    return s
 
 
 def drc(pcb: Path) -> dict:
     rpt = pcb.with_name(pcb.stem + "_drc.json")
     _run([KICAD_CLI, "pcb", "drc", "--format", "json", "--severity-all", "--schematic-parity", "-o", str(rpt),
           str(pcb)])
-    d = json.loads(rpt.read_text())
+    d = json.loads(rpt.read_text(encoding="utf-8"))
     s = _summary(d.get("violations", []), rpt)
     s["unconnected"] = len(d.get("unconnected_items", []))
     s["parity"] = _summary(d.get("schematic_parity", []), rpt)["by_type"]

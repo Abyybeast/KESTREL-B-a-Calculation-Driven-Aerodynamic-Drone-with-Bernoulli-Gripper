@@ -1,0 +1,70 @@
+{
+  "case": 2,
+  "name": "blade_in_downwash",
+  "level": "coarse",
+  "iteration": 3,
+  "rho": 1.225,
+  "nu": 1.460408163265306e-05,
+  "n_procs": 4,
+  "n_iter": 2000,
+  "timeout_s": 4800.0,
+  "write_only": false,
+  "V": 6.56203842748304,
+  "v_i_mean": 4.777020716423381,
+  "member": 7,
+  "x_mid": 0.05820053667681659,
+  "section": {
+    "kind": "airfoil",
+    "deep": 0.058625000000000003,
+    "thin": 0.035175,
+    "label": "NACA 0060 c59"
+  },
+  "section_length": 0.058625000000000003,
+  "section_width": 0.03515303520834177,
+  "span": 0.029312500000000002,
+  "phi_deg": 84.41863682712678,
+  "sin_phi": 0.9952590885118598,
+  "V_max": 6.77526914816552,
+  "L_wetted": 0.008996580712363467,
+  "cdl_model": 0.011302422478427082,
+  "D_member_model": 0.00266902765316341,
+  "D_arm_model": 0.03248038953468882,
+  "A_ref": 0.001030423344544518,
+  "A_ref_def": "section width normal to the jet x slab span",
+  "l_ref": 0.058625000000000003,
+  "force_arm_def": "D_arm_model x (CFD segment download / model segment download)",
+  "drag_dir": [
+    0.0,
+    0.0,
+    -1.0
+  ],
+  "h0": 0.014656250000000001,
+  "h_surface_min": 0.00045800781250000003,
+  "cells_background": [
+    40,
+    2,
+    60
+  ],
+  "domain_lo": [
+    -0.293125,
+    -0.014656250000000001,
+    -0.58625
+  ],
+  "domain_hi": [
+    0.293125,
+    0.014656250000000001,
+    0.29312499999999997
+  ],
+  "patches": [
+    "member"
+  ],
+  "U_inf": [
+    0.0,
+    0.0,
+    -6.56203842748304
+  ],
+  "k_inf": 0.0016147630621411533,
+  "omega_inf": 11.05692985535446,
+  "ref_length": 0.058625000000000003,
+  "disks": []
+}

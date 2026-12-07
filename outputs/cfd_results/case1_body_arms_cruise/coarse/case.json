@@ -1,0 +1,57 @@
+{
+  "case": 1,
+  "name": "body_arms_cruise",
+  "level": "coarse",
+  "iteration": 3,
+  "rho": 1.225,
+  "nu": 1.460408163265306e-05,
+  "n_procs": 4,
+  "n_iter": 500,
+  "timeout_s": 1200.0,
+  "write_only": false,
+  "V": 10.0,
+  "theta_cruise": 0.1627752475618486,
+  "A_ref": 0.006308374002441347,
+  "A_ref_def": "hub body frontal area of M3 (battery + hub box corner-on + plate edges)",
+  "l_ref": 0.0874,
+  "l_ref_def": "plate width across flats",
+  "drag_dir": [
+    -1.0,
+    0.0,
+    0.0
+  ],
+  "h0": 0.13722274274537438,
+  "h_surface_min": 0.0042882107107929494,
+  "cells_background": [
+    27,
+    18,
+    18
+  ],
+  "domain_lo": [
+    -2.4692944490792943,
+    -1.2350046847083695,
+    -1.2722985766499193
+  ],
+  "domain_hi": [
+    1.235719605045814,
+    1.2350046847083695,
+    1.1977107927668198
+  ],
+  "patches": [
+    "hub",
+    "arms",
+    "pods",
+    "motors",
+    "legs",
+    "gripper"
+  ],
+  "U_inf": [
+    -10.0,
+    0.0,
+    0.0
+  ],
+  "k_inf": 0.0037500000000000007,
+  "omega_inf": 25.677752934600342,
+  "ref_length": 0.41166822823612315,
+  "disks": []
+}

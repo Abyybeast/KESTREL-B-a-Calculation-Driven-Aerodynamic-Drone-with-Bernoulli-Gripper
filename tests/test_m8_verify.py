@@ -1,5 +1,7 @@
 """M8 verification: requirements matrix, cross-checks, report."""
 
+import math
+
 import pytest
 
 import kestrel.m8_verify as m8
@@ -32,17 +34,24 @@ def test_check_helper():
 
 
 def test_disk_gap_check_hand_values(ctx_min):
-    from kestrel.core.reference_state import reference_state
+    from kestrel.m1_mass.layout import layout
 
+    # battery 130 x 43 mm, disk centre on the 45 deg arm at 260 mm: (183.848, 183.848) mm
+    # nearest battery corner (65, 21.5): hypot(118.848, 162.348) = 201.200 mm; the plates end at 260 - 50 = 210 mm
+    # gap = 201.200 - 165.1 = 36.100 mm
+    c45 = 0.26 / math.sqrt(2)
+    g = m8.disk_body_gap(0.52, 0.3302, (0.13, 0.043, 0.03), 0.05)
+    assert g == pytest.approx(math.hypot(c45 - 0.065, c45 - 0.0215) - 0.1651, rel=1e-12)
+    assert g == pytest.approx(0.036100, rel=1e-4)
+    # plates reaching 100 mm govern: 160 - 165.1 = -5.1 mm (the disk overlaps the plate)
+    assert m8.disk_body_gap(0.52, 0.3302, (0.13, 0.043, 0.03), 0.10) == pytest.approx(-0.0051)
     st = reference_state()
-    # L_wb 0.52, prop D 0.3302, dome R 0.090: gap = 0.26 - 0.1651 - 0.090 = 0.0049 m < 0.010 m required
-    c = m8.disk_gap_check(st, ctx_min.di)
-    assert c["value_a"] == pytest.approx(0.0049, abs=1e-9) and c["status"] == "fail"
-    assert c["error"] == pytest.approx(0.0051, abs=1e-9)
-    # L_wb 0.54: gap = 0.27 - 0.1651 - 0.090 = 0.0149 m
-    st.set("L_wheelbase", 0.54, "m", "test")
-    c = m8.disk_gap_check(st, ctx_min.di)
-    assert c["value_a"] == pytest.approx(0.0149, abs=1e-9) and c["status"] == "pass" and c["error"] == 0.0
+    c = m8.disk_gap_check(st, ctx_min)
+    lay = layout(st, ctx_min)
+    assert c["value_a"] == pytest.approx(m8.disk_body_gap(st["L_wheelbase"], st["prop_D"], lay["battery_dims"],
+                                                          lay["plate"]["half_side"]))
+    assert c["value_b"] == pytest.approx(ctx_min.di.tip_clearance_ratio * st["prop_D"])
+    assert c["status"] == ("pass" if c["value_a"] >= c["value_b"] else "fail")
 
 
 def test_targets_formatting(ctx_min):
@@ -77,13 +86,13 @@ def test_full_verify_on_fixture(state_m1_m5, ctx_min):
 
 
 def test_cad_mass_checks_hand_values(ctx_min):
-    """CAD vs sizing masses: canopy 66/73 g, hub webs 140/60 g, gripper 34/(79-35) g."""
+    """CAD vs sizing masses: blades 66/73 g, hub webs 140/60 g, gripper 34/(79-35) g."""
     from kestrel.core.state import DesignState
 
     st = DesignState()
-    st.set("cad_parts", {"canopy": {"mass": 0.066}, "hub_webs": {"mass": 0.140},
+    st.set("cad_parts", {"arm_blades": {"mass": 0.066}, "hub_webs": {"mass": 0.140},
                          "gripper_structure": {"mass": 0.034}}, "kg", "test")
-    st.set("m_canopy", 0.073, "kg", "test")
+    st.set("m_arm_blades", 0.073, "kg", "test")
     st.set("m_hub_webs", 0.060, "kg", "test")
     st.set("m_gripper", 0.079, "kg", "test")
     st.set("blower_mass", 0.035, "kg", "test")

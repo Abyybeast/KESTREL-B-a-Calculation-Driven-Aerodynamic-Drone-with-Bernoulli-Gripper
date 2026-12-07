@@ -80,19 +80,45 @@ def draw(ax, parts: dict, az: float, el: float, alpha: dict | None = None, skip=
     ax.set_ylabel("screen y [mm]")
 
 
+ARM_PARTS = ("arm_blade", "arm_socket", "motor_pod", "motor", "leg_fin")
+BOX_PAD = 0.05     # display margin of the arm close-up, as a fraction of the arm's own extent
+
+
+def first_arm_box(parts: dict) -> tuple[np.ndarray, np.ndarray] | None:
+    """Crop box [mm] around the arm whose motor pod lies nearest the +x +y diagonal, from the mesh itself:
+    the triangles of the per-arm parts within half an arm pitch of that pod's direction, plus the hub centre."""
+    if "motor_pod" not in parts:
+        return None
+    pod = parts["motor_pod"][0].mean(axis=1)
+    ang = np.arctan2(pod[:, 1], pod[:, 0])
+    n = max(len(np.unique(np.round(np.degrees(ang) / 10.0))), 1)
+    a0 = ang[np.argmax(pod[:, 0] + pod[:, 1])]
+    pts = [np.zeros((1, 3))]
+    for name in ARM_PARTS:
+        if name in parts:
+            c = parts[name][0].mean(axis=1)
+            d = (np.arctan2(c[:, 1], c[:, 0]) - a0 + np.pi) % (2 * np.pi) - np.pi
+            pts.append(c[(np.abs(d) < np.pi / n) & (np.hypot(c[:, 0], c[:, 1]) > 0)])
+    pts = np.vstack(pts)
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    pad = BOX_PAD * (hi - lo).max()
+    return lo - pad, hi + pad
+
+
 def render_views(preview: Path, label: str = "") -> dict[str, Path]:
-    """Iso, x-ray (transparent canopy), view from below and one arm close up; returns {view: png}."""
+    """Iso, x-ray (top plate and gripper fairing transparent), view from below and one arm close up;
+    returns {view: png}."""
     parts = load_parts(preview)
-    arm_box = (np.array([-5.0, -5.0, -80.0]), np.array([260.0, 260.0, 60.0]))
+    arm_box = first_arm_box(parts)
     views = {
         "render_iso": (dict(az=-35, el=24, skip=("prop_disk",)), "FreeCAD-sized assembly, iso view"),
-        "render_xray": (dict(az=-35, el=24, alpha={"canopy": 0.18, "prop_disk": 0.10, "gripper_fairing": 0.55}),
-                        "canopy transparent: hub box girder, ribs, battery and boards inside; rotor disks"),
+        "render_xray": (dict(az=-35, el=24, alpha={"top_plate": 0.30, "prop_disk": 0.10, "gripper_fairing": 0.55}),
+                        "top plate transparent: hub box girder, battery and boards inside; rotor disks"),
         "render_below": (dict(az=-35, el=-28, skip=("prop_disk",)),
-                         "from below: Bernoulli gripper disc, leg fins, truss bottom chords"),
+                         "from below: Bernoulli gripper disc, leg fins, blade arms"),
         "render_arm": (dict(az=-100, el=14, box=arm_box,
-                            skip=("canopy", "prop_disk", "gripper_fairing", "gripper_disc", "payload", "blower",
-                                  "canopy_rib")), "one tri-chord truss arm from the hub box to the motor pod"),
+                            skip=("prop_disk", "gripper_fairing", "gripper_disc", "payload", "blower")),
+                       "one blade arm (NACA shell, bolted root socket) from the hub box to the motor pod"),
     }
     out = {}
     for name, (kw, title) in views.items():

@@ -7,7 +7,7 @@
    "id": "L1",
    "quantity": "distance",
    "target": {
-    "nominal": 221.626921051,
+    "nominal": 76.205296,
     "unit": "mm"
    },
    "features": [
@@ -15,10 +15,10 @@
      "kind": "predicate",
      "type": "line",
      "region": [
-      39.9083,
-      128.5,
-      40.9083,
-      130.5
+      121.3974,
+      120.3974,
+      122.3974,
+      122.3974
      ],
      "length_min": 0.99,
      "length_max": 1.01
@@ -27,10 +27,10 @@
      "kind": "predicate",
      "type": "line",
      "region": [
-      261.5352,
-      128.5,
-      262.5352,
-      130.5
+      197.6026,
+      120.3974,
+      198.6026,
+      122.3974
      ],
      "length_min": 0.99,
      "length_max": 1.01
@@ -46,7 +46,7 @@
    "id": "W1",
    "quantity": "distance",
    "target": {
-    "nominal": 96.006306882,
+    "nominal": 76.205296,
     "unit": "mm"
    },
    "features": [
@@ -54,10 +54,10 @@
      "kind": "predicate",
      "type": "line",
      "region": [
-      289.5,
-      156.4968,
-      291.5,
-      157.4968
+      227.6026,
+      151.3974,
+      229.6026,
+      152.3974
      ],
      "length_min": 0.99,
      "length_max": 1.01
@@ -66,10 +66,10 @@
      "kind": "predicate",
      "type": "line",
      "region": [
-      289.5,
-      252.5032,
-      291.5,
-      253.5032
+      227.6026,
+      227.6026,
+      229.6026,
+      228.6026
      ],
      "length_min": 0.99,
      "length_max": 1.01
@@ -93,25 +93,25 @@
      "kind": "predicate",
      "type": "line",
      "region": [
-      39.9083,
-      129.5,
-      262.5352,
-      130.5
+      121.3974,
+      121.3974,
+      198.6026,
+      122.3974
      ],
-     "length_min": 221.6169,
-     "length_max": 221.6369
+     "length_min": 76.1953,
+     "length_max": 76.2153
     },
     {
      "kind": "predicate",
      "type": "line",
      "region": [
-      39.9083,
-      128.5,
-      262.5352,
-      129.5
+      121.3974,
+      120.3974,
+      198.6026,
+      121.3974
      ],
-     "length_min": 221.6169,
-     "length_max": 221.6369
+     "length_min": 76.1953,
+     "length_max": 76.2153
     }
    ],
    "provenance": "explicit",
@@ -132,10 +132,10 @@
      "kind": "predicate",
      "type": "circle",
      "region": [
-      203.5668,
-      202.0,
-      209.5668,
-      208.0
+      178.5668,
+      187.0,
+      184.5668,
+      193.0
      ],
      "radius_min": 1.59,
      "radius_max": 1.61
@@ -148,23 +148,186 @@
    }
   },
   {
-   "id": "N1",
-   "quantity": "count",
+   "id": "D2",
+   "quantity": "diameter",
    "target": {
-    "exact": 4
+    "nominal": 3.2,
+    "unit": "mm"
    },
    "features": [
     {
      "kind": "predicate",
      "type": "circle",
+     "region": [
+      183.6579,
+      213.6579,
+      189.6579,
+      219.6579
+     ],
      "radius_min": 1.59,
      "radius_max": 1.61
     }
    ],
    "provenance": "explicit",
    "source": {
-    "document": "kestrel/m7_cad/templates/kestrel_b.FCMacro.j2",
-    "label": "stack_holes(): four holes of the board stack"
+    "document": "outputs/cad/cad_params.json",
+    "label": "bolt_hole_d (M4 socket bolts, M3 clearance)"
+   }
+  },
+  {
+   "id": "B1",
+   "quantity": "distance",
+   "target": {
+    "nominal": 9.0,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      183.6579,
+      213.6579,
+      189.6579,
+      219.6579
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    },
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      177.294,
+      207.294,
+      183.294,
+      213.294
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "derived",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "|bolt_x1 - bolt_x2|: the two socket bolts of one arm (bolt_pitch x bolt_d)"
+   }
+  },
+  {
+   "id": "B2",
+   "quantity": "distance",
+   "target": {
+    "nominal": 75.4,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      183.6579,
+      213.6579,
+      189.6579,
+      219.6579
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    },
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      130.3421,
+      160.3421,
+      136.3421,
+      166.3421
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "derived",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "2 (r_root + bolt_x1): outer socket bolts of opposite arms (45 / 225 deg)"
+   }
+  },
+  {
+   "id": "B3",
+   "quantity": "distance",
+   "target": {
+    "nominal": 57.4,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      177.294,
+      207.294,
+      183.294,
+      213.294
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    },
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      136.706,
+      166.706,
+      142.706,
+      172.706
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "derived",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "2 (r_root + bolt_x2): inner socket bolts of opposite arms"
+   }
+  },
+  {
+   "id": "B4",
+   "quantity": "distance",
+   "target": {
+    "nominal": 75.4,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      130.3421,
+      213.6579,
+      136.3421,
+      219.6579
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    },
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "region": [
+      183.6579,
+      160.3421,
+      189.6579,
+      166.3421
+     ],
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "derived",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "2 (r_root + bolt_x1): outer socket bolts of the other pair of arms (135 / 315 deg)"
    }
   },
   {
@@ -179,10 +342,10 @@
      "kind": "predicate",
      "type": "circle",
      "region": [
-      203.5668,
-      202.0,
-      209.5668,
-      208.0
+      178.5668,
+      187.0,
+      184.5668,
+      193.0
      ],
      "radius_min": 1.59,
      "radius_max": 1.61
@@ -191,10 +354,10 @@
      "kind": "predicate",
      "type": "circle",
      "region": [
-      182.0,
-      223.5668,
-      188.0,
-      229.5668
+      157.0,
+      208.5668,
+      163.0,
+      214.5668
      ],
      "radius_min": 1.59,
      "radius_max": 1.61
@@ -218,10 +381,10 @@
      "kind": "predicate",
      "type": "circle",
      "region": [
-      203.5668,
-      202.0,
-      209.5668,
-      208.0
+      178.5668,
+      187.0,
+      184.5668,
+      193.0
      ],
      "radius_min": 1.59,
      "radius_max": 1.61
@@ -230,10 +393,10 @@
      "kind": "predicate",
      "type": "circle",
      "region": [
-      160.4332,
-      202.0,
-      166.4332,
-      208.0
+      135.4332,
+      187.0,
+      141.4332,
+      193.0
      ],
      "radius_min": 1.59,
      "radius_max": 1.61
@@ -257,10 +420,10 @@
      "kind": "predicate",
      "type": "circle",
      "region": [
-      182.0,
-      223.5668,
-      188.0,
-      229.5668
+      157.0,
+      208.5668,
+      163.0,
+      214.5668
      ],
      "radius_min": 1.59,
      "radius_max": 1.61
@@ -269,10 +432,10 @@
      "kind": "predicate",
      "type": "circle",
      "region": [
-      182.0,
-      180.4332,
-      188.0,
-      186.4332
+      157.0,
+      165.4332,
+      163.0,
+      171.4332
      ],
      "radius_min": 1.59,
      "radius_max": 1.61
@@ -282,6 +445,104 @@
    "source": {
     "document": "outputs/cad/cad_params.json",
     "label": "stack_pattern * sqrt(2)"
+   }
+  },
+  {
+   "id": "N1",
+   "quantity": "count",
+   "target": {
+    "exact": 12
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "circle",
+     "radius_min": 1.59,
+     "radius_max": 1.61
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "kestrel/m7_cad/templates/kestrel_b.FCMacro.j2",
+    "label": "4 board-stack holes (stack_holes() in the macro) + 8 socket bolt holes (2 per arm, socket_bolts() in the macro)"
+   }
+  },
+  {
+   "id": "F1",
+   "quantity": "distance",
+   "target": {
+    "nominal": 87.4,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      183.1985,
+      213.1985,
+      198.6026,
+      228.6026
+     ],
+     "length_min": 20.3606,
+     "length_max": 20.3806
+    },
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      121.3974,
+      151.3974,
+      136.8015,
+      166.8015
+     ],
+     "length_min": 20.3606,
+     "length_max": 20.3806
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "2 x plate_half_side: across the edges normal to the arms (edge normal 45 deg)"
+   }
+  },
+  {
+   "id": "F2",
+   "quantity": "distance",
+   "target": {
+    "nominal": 87.4,
+    "unit": "mm"
+   },
+   "features": [
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      121.3974,
+      213.1985,
+      136.8015,
+      228.6026
+     ],
+     "length_min": 20.3606,
+     "length_max": 20.3806
+    },
+    {
+     "kind": "predicate",
+     "type": "line",
+     "region": [
+      183.1985,
+      151.3974,
+      198.6026,
+      166.8015
+     ],
+     "length_min": 20.3606,
+     "length_max": 20.3806
+    }
+   ],
+   "provenance": "explicit",
+   "source": {
+    "document": "outputs/cad/cad_params.json",
+    "label": "2 x plate_half_side: across the edges normal to the arms (edge normal 135 deg)"
    }
   }
  ]

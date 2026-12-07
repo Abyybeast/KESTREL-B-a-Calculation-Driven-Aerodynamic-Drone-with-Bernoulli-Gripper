@@ -43,6 +43,14 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "motor_height": (0.030, "m"),
     "motor_mass": (0.085, "kg"),
     "motor_bolt_circle": (0.019, "m"),
+    "motor_stator_d": (0.035, "m"),
+    "motor_stator_h": (0.008, "m"),
+    "motor_shaft_d": (0.004, "m"),
+    "motor_total_h": (0.038, "m"),
+    "motor_slots": (12.0, "-"),
+    "motor_poles": (14.0, "-"),
+    "prop_blades": (2, "-"),
+    "prop_hub_d": (0.033, "m"),
     "battery_v_nom": (14.4, "V"),
     "battery_cells": ([4, 2], "-"),
     "esc_id": ("ta_esc40", "-"),            # row of tests/data/catalog_min/avionics.csv
@@ -60,13 +68,13 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "FM_bemt": (0.68, "-"),
     "z_rotor": (0.045, "m"),
     "induced_velocity_profile": ({"r": list(np.linspace(0.02, 0.165, 12)), "v_i": list(4.5 * np.sin(np.linspace(0.3, 2.9, 12)) + 1.0)}, "m, m/s"),
+    "prop_mass": (0.020, "kg"),
     # M3
-    "canopy_params": ({"shape": "lens_dome", "R": 0.090, "c": 0.065, "L": 0.180, "W": 0.180, "H": 0.130,
-                        "t_shell": 1.2e-3, "x_center": 0.0, "z_center": 0.012}, "m"),
-    "r_canopy_arm": (0.060, "m"),
     "marginal_power": ({"dPh_dm": 100.0, "dPc_dm": 70.0, "dPc_dD": 12.0, "V_cruise": 10.0}, "W/kg, W/N"),
-    "arm_download": (0.12, "N"),
-    "thrust_loss_arm": (0.028, "-"),
+    "arm_download": (0.03, "N"),
+    "thrust_loss_arm": (0.007, "-"),
+    "body_frontal_area": (0.0055, "m^2"),
+    "CD_body": (1.10, "-"),
     "CdA_x": (0.0060, "m^2"),
     "CdA_y": (0.0085, "m^2"),
     "CdA_z": (0.0300, "m^2"),
@@ -74,20 +82,8 @@ REFERENCE_VALUES: dict[str, tuple] = {
     "V_min_power": (9.5, "m/s"),
     "V_best_range": (13.0, "m/s"),
     "theta_cruise": (0.10, "rad"),
-    # M4
-    "truss_option": ("C", "-"),
-    "L_arm": (0.229, "m"),
-    "r_arm_root": (0.031, "m"),
+    # M4 (the blade arm, its legs and the hub are added by reference_arm: built with M4's own equations)
     "plate_t": (0.001, "m"),
-    # box side: b_root 45 mm + 2 x 4 mm nodes = 53 mm (> 35.9 mm boards + 2 x 2 mm + 1 mm web);
-    # root nodes at 26.5 + 0.5 + 4 = 31 mm
-    "hub_params": ({"side": 0.053, "h_box": 0.051, "h_web": 0.050, "t_web": 0.001, "t_lug": 0.003,
-                     "m_webs": 0.017, "r_root": 0.031, "board_bay": 0.0399, "root_gap": 0.0}, "m"),
-    "rib_params": ({"spacing": 0.087, "n_ribs": 1, "depth": 0.004, "t_rib": 0.0016,
-                    "rings": [[0.0, 0.0888, 0.0848]]}, "m"),
-    "leg_params": ({"chord": 0.045, "tc": 0.15, "height": 0.110, "notch_depth": 0.004, "z_bottom": -0.125,
-                     "xy": [[0.07, 0.07], [-0.07, 0.07], [-0.07, -0.07], [0.07, -0.07]], "station": 1,
-                     "z_top": -0.039, "r": 0.10}, "m"),
     "delta_tip": (0.0008, "m"),
     "SF_min": (2.4, "-"),
     "f1_arm": (180.0, "Hz"),
@@ -103,7 +99,8 @@ REFERENCE_VALUES: dict[str, tuple] = {
                        "F": list(3.0 * (np.linspace(0.05e-3, 2.0e-3, 40) / 0.4e-3) * np.exp(1 - np.linspace(0.05e-3, 2.0e-3, 40) / 0.4e-3) - 0.6)}, "m, N"),
     "k_gap": (6000.0, "N/m"),
     "z_gripper_face": (-0.105, "m"),
-    "gripper_dims": ({"disc_t": 0.004, "fairing_h": 0.050, "blower_d": 0.070, "blower_l": 0.040}, "m"),
+    "gripper_dims": ({"disc_t": 0.004, "fairing_h": 0.0524, "fairing_r": 0.045, "blower_d": 0.070, "blower_l": 0.040,
+                      "duct_l": 0.010, "fairing_wall": 0.0008}, "m"),
     "P_blower": (25.0, "W"),
     "blower_id": ("ref_blower", "-"),
     "Q_blower": (1.5e-3, "m^3/s"),
@@ -119,28 +116,58 @@ REFERENCE_VALUES: dict[str, tuple] = {
 }
 
 
-def reference_truss() -> dict:
-    """A sized rod truss (option C type) for the fixture: L = 0.229 m, 4 bays, 40 -> 24 mm deep, root at 31 mm.
-    Built and sized here so every field of the M4 record is present and consistent."""
-    from kestrel.m1_mass.layout import plate_outline
-    from kestrel.m4_structure import truss as tr  # lazy: the M4 package imports kestrel.core
-
-    T = tr.tri_chord(0.229, 4, 0.040, 0.024, 0.045, 0.019)
-    mat = tr.Material("reference CF rod", 28e9, 1500.0, 400e6, 240e6)
-    opt = tr.Option("C: reference rods", mat, [tr.rod(d) for d in (0.0015, 0.002, 0.003, 0.004, 0.005, 0.006)],
-                    tr.JointRule("socket", tau_adh=5e6, sigma_node=37.5e6, rho_node=1180.0, wall_min=0.0012))
-    cases = [tr.LoadCase("thrust +Q", tr.thrust_loads(T, 32.0, 0.51)), tr.LoadCase("R8", tr.thrust_loads(T, 32.0, 0.0))]
-    d = tr.size(T, opt, cases, "R8", T.tip[:2], 0.12, 0.002, 160.0, None, 2.0)
-    rec = tr.to_record(d, opt)
-    rec.update({"key": "C", "r_root": 0.031, "hub_side": 0.053, "node_r": 0.004, "download": 0.12,
-                "download_members": [0.12 / len(T.members)] * len(T.members), "leg_station": 1,
-                "plate": plate_outline(0.053, 0.001, 0.031, 0.006)})
-    return rec
+# reference blade (option D): root chord, taper and t/c of the fixture; everything else from M4's equations
+REFERENCE_BLADE = {"option": "D", "c_root": 0.060, "taper": 0.5, "tc": 0.5}
+REFERENCE_LEG = {"chord": 0.045, "tc": 0.18, "notch_depth": 0.004}
 
 
-def reference_state() -> DesignState:
+def reference_arm(st: DesignState, ctx=None) -> dict:
+    """The blade arm of the fixture, evaluated by M4 (kestrel.m4_structure.evaluate) on the fixture's propulsion
+    values, so every field of the M4 record is present and consistent; plus the leg and hub keys that follow
+    from it (as M4 run writes them)."""
+    import math
+
+    from kestrel.core.context import Context
+    from kestrel.m1_mass.layout import layout
+    from kestrel.m4_structure import arm_inputs, arm_record, build_options, evaluate, hub_kwargs  # lazy: M4 imports core
+    from kestrel.m4_structure.blade import chord
+
+    ctx = ctx or Context.default(plots=False, verbose=False, run_external=False, fast=True)
+    a = arm_inputs(st, ctx, layout(st, ctx))
+    opt = build_options(ctx)[REFERENCE_BLADE["option"]]
+    row = evaluate(opt, REFERENCE_BLADE["c_root"], REFERENCE_BLADE["taper"], REFERENCE_BLADE["tc"], a, ctx,
+                   hub_kwargs(ctx))
+    rec = arm_record(row, opt, a)
+    x_leg = rec["x_leg"]
+    z_top = -float(chord(x_leg, rec["L"], rec["c_root"], rec["taper"])) - rec["w_socket"]
+    h = row["_h_leg"]
+    r_leg = rec["r_root"] + x_leg
+    angles = [math.radians(45.0 + 90.0 * i) for i in range(4)]
+    leg = dict(REFERENCE_LEG, height=h, z_bottom=z_top - h, z_top=z_top, r=r_leg, x_arm=x_leg,
+               xy=[[r_leg * math.cos(t), r_leg * math.sin(t)] for t in angles], clamp_wall=rec["w_socket"])
+    hub = {k: v for k, v in row["_hub"].items() if k != "SF"}
+    hub.update({"side": rec["hub_side"], "r_root": rec["r_root"], "L_socket": rec["L_socket"]})
+    return {"arm": rec, "arm_option": rec["key"], "leg_params": leg, "hub_params": hub, "L_arm": rec["L"],
+            "r_arm_root": rec["r_root"], "plate_t": row["t_plate"]}
+
+
+_ARM_CACHE: dict = {}
+
+
+def reference_state(ctx=None) -> DesignState:
+    """The fixture; the M4 evaluation of the reference blade is done once per process (default context) and
+    each call gets its own copy."""
+    import copy
+
     st = DesignState(iteration=0)
     for k, (v, u) in REFERENCE_VALUES.items():
-        st.set(k, v, u, "reference_fixture")
-    st.set("truss", reference_truss(), "m, N, kg", "reference_fixture")
+        st.set(k, copy.deepcopy(v), u, "reference_fixture")
+    if ctx is not None:
+        arm = reference_arm(st, ctx)
+    else:
+        if "default" not in _ARM_CACHE:
+            _ARM_CACHE["default"] = reference_arm(st)
+        arm = copy.deepcopy(_ARM_CACHE["default"])
+    for k, v in arm.items():
+        st.set(k, v, "m, N, kg", "reference_fixture")
     return st

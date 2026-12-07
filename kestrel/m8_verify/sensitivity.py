@@ -1,6 +1,6 @@
 """±10 % sensitivity study on the converged design (PLAN §11).
 
-The design (prop, motor, battery, tube, canopy) is frozen; one input at a time is
+The design (prop, motor, battery, blade arms, hub) is frozen; one input at a time is
 perturbed and the outputs that carry requirements are recomputed with the same
 models the design modules use:
 
@@ -91,13 +91,11 @@ class HoverModel:
 
 def v_min_power(state: DesignState, ctx: Context, case: Case) -> float:
     from kestrel.m1_mass.layout import layout  # noqa: PLC0415
-    from kestrel.m3_aero import canopy as cn  # noqa: PLC0415
     from kestrel.m3_aero import forward_flight, min_power_speed  # noqa: PLC0415
 
     c = _ctx_with_air(ctx, case.rho or ctx.env.rho, case.mu or ctx.env.mu)
-    canopy = cn.Canopy.from_params(state["canopy_params"])
     speeds = np.arange(4.0, 16.01, 2.0 if ctx.fast else 1.0)
-    ff = forward_flight(state, c, canopy, layout(state, c), speeds, cd_scale=case.cd, mass_scale=case.m)
+    ff = forward_flight(state, c, layout(state, c), speeds, cd_scale=case.cd, mass_scale=case.m)
     return min_power_speed(ff)
 
 

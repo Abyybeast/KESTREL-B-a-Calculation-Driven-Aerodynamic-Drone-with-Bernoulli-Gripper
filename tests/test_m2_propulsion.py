@@ -89,6 +89,22 @@ def test_wheelbase_tip_clearance():
     assert wheelbase(0.3302, 0.10) == pytest.approx(0.3302 * 1.1 / math.sin(math.pi / 4), rel=1e-6)
 
 
+def test_wheelbase_hub_body_clearance():
+    """Smallest wheelbase at which every disk clears the battery corners and the plates by the tip clearance."""
+    from kestrel.m1_mass.layout import disk_body_gap, wheelbase_body_min
+
+    # battery 130 x 43 mm, D = 330.2 mm, clearance 33.02 mm, plates 50 mm along the arm:
+    # r = D/2 + clearance = 198.12 mm; corner (a, b) = (65, 21.5) mm; disk centre (c, c), c = L / (2 sqrt 2)
+    # (c - a)^2 + (c - b)^2 = r^2  ->  c = [(a + b) + sqrt(2 r^2 - (a - b)^2)] / 2
+    #   2 r^2 = 78.503069e-3, (a - b)^2 = 1.89225e-3, sqrt(76.610819e-3) = 276.7866 mm -> c = 181.6433 mm
+    #   L_battery = 2 sqrt(2) c = 513.765 mm;   plates: L = 2 (h + r) = 2 (50 + 198.12) = 496.24 mm
+    L = wheelbase_body_min(0.3302, 0.03302, (0.13, 0.043, 0.03), 0.05)
+    assert L == pytest.approx(0.513765, rel=2e-5)
+    assert disk_body_gap(L, 0.3302, (0.13, 0.043, 0.03), 0.05) == pytest.approx(0.03302, rel=1e-9)
+    # plates reaching 100 mm govern: L = 2 (100 + 198.12) = 596.24 mm
+    assert wheelbase_body_min(0.3302, 0.03302, (0.13, 0.043, 0.03), 0.10) == pytest.approx(0.59624, rel=1e-9)
+
+
 def test_run_on_fixture(state_m1_m5, ctx_min):
     st = state_m1_m5
     assert st["prop_id"].startswith("tp_") and st["motor_id"].startswith("tm_")
@@ -99,3 +115,4 @@ def test_run_on_fixture(state_m1_m5, ctx_min):
     assert st["t_hover"] > st["t_hover_gripper"]
     assert st["k_T"] * st["omega_hover"] ** 2 == pytest.approx(st["T_hover"], rel=1e-6)
     assert st["L_wheelbase"] >= st["L_wheelbase_prop"] - 1e-12
+    assert st["L_wheelbase"] == pytest.approx(max(st["L_wheelbase_prop"], st["L_wheelbase_body"]), rel=1e-12)

@@ -7,7 +7,7 @@ Run inside the FreeCAD GUI (it needs an OpenGL view):
 
 It opens outputs/cad/kestrel_b.FCStd (KESTREL_OUTPUTS overrides outputs/), colours every part with the
 colour M7 gave it (outputs/cad/kestrel_b_preview.json), hides the navigation cube, and writes
-outputs/renders/freecad_<view>.png: iso, x-ray (transparent dome), top, below, side and one arm close up.
+outputs/renders/freecad_<view>.png: iso, x-ray (transparent top plate), top, below, side and one arm close up.
 Each view is rendered at twice the size and scaled down (anti-aliasing), with a one-line caption.
 No geometry is made here: the pictures show exactly what M7 built from the design state.
 """
@@ -40,19 +40,30 @@ SIZE = (1600, 1000)       # final image size [px]; rendered at twice this and sc
 # view name: (azimuth, elevation [deg] of the viewer, transparency per part 0-100, hidden parts, caption)
 VIEWS = {
     "iso": (-35.0, 24.0, {"prop_disk": 88}, (), "iso view, rotor disks transparent"),
-    "xray": (-35.0, 24.0, {"canopy": 78, "prop_disk": 92, "gripper_fairing": 45}, (),
-             "lens dome transparent: hub box girder, ring rib, battery, boards, blower"),
+    "xray": (-35.0, 24.0, {"top_plate": 70, "prop_disk": 92, "gripper_fairing": 45}, (),
+             "top plate and gripper fairing transparent: hub box girder, battery, boards, blower"),
     "top": (-90.0, 90.0, {"prop_disk": 80}, (), "top view"),
-    "below": (-35.0, -28.0, {"prop_disk": 90}, (), "from below: Bernoulli gripper disc, leg fins, truss bottom chords"),
+    "below": (-35.0, -28.0, {"prop_disk": 90}, (), "from below: Bernoulli gripper disc, leg fins, blade arms"),
     "side": (-90.0, 0.0, {"prop_disk": 90}, (), "side view"),
     # arm: the first arm alone (the other three hidden), seen from ahead of it and to its right; the azimuth is
     # relative to the arm direction
-    "arm": (-65.0, 22.0, {}, ("canopy", "canopy_rib", "prop_disk", "gripper_fairing", "gripper_disc", "payload",
+    "arm": (-65.0, 22.0, {}, ("prop_disk", "gripper_fairing", "gripper_disc", "payload",
                               "blower", "battery", "fc", "pcb_pdb", "pcb_fc", "stack_spacers"),
-            "one truss arm (tri-chord, socket joints) from the hub box girder to the motor pod"),
+            "one blade arm (NACA shell, bolted root socket) from the hub box girder to the motor pod"),
+    # motor: the first motor alone on its pod, bell transparent: stator teeth, coils, magnets, shaft
+    "motor": (-60.0, 28.0, {"motor_bell": 72},
+              ("prop_disk", "prop", "fasteners", "arm_blade", "arm_socket", "leg_fin", "gripper_fairing",
+               "gripper_disc", "payload", "blower", "battery", "fc", "pcb_pdb", "pcb_fc", "stack_spacers",
+               "base_plate", "top_plate", "hub_web"),
+              "motor on its pod, bell transparent: slotted stator, coils, magnets, shaft"),
 }
+ARM_VIEWS = ("arm", "motor")   # views that show the first arm only
 ZOOM = 0.78               # camera height after fitAll / fitAll height (fills the frame better)
-ARM_PARTS = ("truss_members", "truss_nodes", "motor_pod", "motor", "leg_fin")   # one solid set per arm
+ARM_PARTS = ("arm_blade", "arm_socket", "motor_pod", "motor", "motor_bell", "motor_winding", "prop", "fasteners",
+             "leg_fin")   # one solid set per arm
+SMOOTH = ("prop_disk", "prop", "arm_blade", "leg_fin")
+# parts that only the FreeCAD model has (detailed bought parts): not in the mesh preview, so coloured here
+DETAIL_COLOURS = {"motor_bell": "#C0392B", "motor_winding": "#B87333", "prop": "#1E1E1E", "fasteners": "#C8C8C8"}   # lofted or flat surfaces: drawn without the facet edges
 
 
 def _rgb(hex_colour: str) -> tuple:
@@ -62,21 +73,23 @@ def _rgb(hex_colour: str) -> tuple:
 
 def _colours() -> dict:
     data = json.loads(PREVIEW.read_text())
-    return {e["name"]: e.get("color", "#999999") for e in data["parts"]}
+    return {**DETAIL_COLOURS, **{e["name"]: e.get("color", "#999999") for e in data["parts"]}}
 
 
-def _caption() -> str:
+def _caption(by: str = "") -> str:
+    """One-line caption; by = the FreeCAD document CreatedBy (the macro writes the author from the config)."""
     try:
         st = json.loads(STATE.read_text())
         v = st.get("values", st)
-        cp = v["canopy_params"]["value"]
+        arm = v["arm"]["value"]
         auw = v["m_auw"]["value"]
         lwb = v["L_wheelbase"]["value"]
         it = v["m_auw"].get("iteration", "")
-        return (f"KESTREL-B  |  AUW {auw:.3f} kg, wheelbase {lwb * 1e3:.0f} mm, lens dome "
-                f"{2 * cp['R'] * 1e3:.0f} x {2 * cp['c'] * 1e3:.0f} mm  |  iteration {it}")
+        return (f"KESTREL-B  |  AUW {auw:.3f} kg, wheelbase {lwb * 1e3:.0f} mm, blade arms NACA 00"
+                f"{arm['tc'] * 100:02.0f}, chord {arm['c_root'] * 1e3:.0f}-{arm['c_tip'] * 1e3:.0f} mm  |  "
+                f"iteration {it}" + (f"  |  by {by}" if by else ""))
     except Exception:
-        return "KESTREL-B"
+        return "KESTREL-B" + (f"  |  by {by}" if by else "")
 
 
 def _base(obj) -> str:
@@ -102,8 +115,8 @@ def _style(doc, colours: dict, transparency: dict, hidden) -> None:
         if hasattr(vo, "Transparency"):
             vo.Transparency = int(transparency.get(name, 0))
         if hasattr(vo, "DisplayMode"):
-            # dark outlines on the frame parts read well; the smooth dome and the disks stay plain
-            mode = "Shaded" if name in ("canopy", "prop_disk") else "Flat Lines"
+            # dark outlines on the machined parts read well; the lofted blades, fins and the disks stay plain
+            mode = "Shaded" if name in SMOOTH else "Flat Lines"
             if mode in vo.listDisplayModes():
                 vo.DisplayMode = mode
         if hasattr(vo, "LineColor"):
@@ -202,7 +215,10 @@ def main() -> None:
     p = App.ParamGet("User parameter:BaseApp/Preferences/View")
     for k in VIEW_PREFS:
         p.SetBool(k, False)
-    Gui.showMainWindow()
+    # FreeCADGui imported from a plain Python (xvfb-run on Linux) must open its main window; freecad.exe runs
+    # this file inside its own running GUI, where the module has no showMainWindow
+    if hasattr(Gui, "showMainWindow"):
+        Gui.showMainWindow()
     doc = App.openDocument(str(FCSTD))
     gdoc = Gui.getDocument(doc.Name)
     Gui.ActiveDocument = gdoc
@@ -211,12 +227,12 @@ def main() -> None:
         view.setAxisCross(False)
     view.setCameraType("Orthographic")
     colours = _colours()
-    head = _caption()
+    head = _caption(getattr(doc, "CreatedBy", "") or "")
     RENDERS.mkdir(parents=True, exist_ok=True)
     for name, (az, el, transp, hidden, text) in VIEWS.items():
         _style(doc, colours, transp, hidden)
         saved = {}
-        if name == "arm":
+        if name in ARM_VIEWS:
             saved = _keep_first_arm(doc)
             az = az + _sheet(doc, "arm_psi0", 45.0)
         view.setCamera(_camera(az, el))

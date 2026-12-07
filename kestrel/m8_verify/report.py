@@ -24,13 +24,12 @@ FIGURES = [
     ("m2_propulsion", "thrust_power_vs_rpm", "Rotor thrust and power vs rpm (BEMT)"),
     ("m2_propulsion", "motor_map", "Motor efficiency map with hover and full-throttle points"),
     ("m2_propulsion", "induced_velocity", "Induced velocity along the blade (hover)"),
-    ("m3_aero", "canopy_candidates", "Canopy optimisation: candidate shapes"),
-    ("m3_aero", "arm_download", "Truss arm download in the rotor slipstream, member by member"),
+    ("m3_aero", "arm_download", "Blade arm download in the rotor slipstream, segment by segment"),
     ("m3_aero", "power_vs_speed", "Electrical power vs forward speed"),
     ("m3_aero", "drag_breakdown", "Drag breakdown at cruise"),
-    ("m4_structure", "truss_trade", "Frame trade: three ways to build the truss arm over the geometry grid"),
-    ("m4_structure", "truss_forces", "Member forces of the chosen truss arm"),
-    ("m4_structure", "campbell", "Campbell diagram of the truss arm"),
+    ("m4_structure", "arm_trade", "Frame trade: moulded CF vs printed blade arm over the geometry grid"),
+    ("m4_structure", "arm_blade", "The chosen blade arm: chord, wall stress and deflection along the span"),
+    ("m4_structure", "campbell", "Campbell diagram of the blade arm"),
     ("m4_structure", "safety_factors", "Static safety factors"),
     ("m5_gripper", "lift_vs_gap", "Gripper lift vs gap"),
     ("m5_gripper", "gap_pressure", "Pressure distribution in the gap"),
@@ -39,6 +38,7 @@ FIGURES = [
     ("m6_dynamics", "*", "Flight dynamics"),
     ("m7_cad", "*", "CAD"),
     ("m9_electronics", "current_budget", "Battery current budget"),
+    ("m8_verify", "payload_capacity", "Payload capacity: every limit, the smallest governs"),
     ("m9_electronics", "conductor_width", "IPC-2221 conductor widths on the PDB"),
     ("m9_electronics", "bec_design", "5 V buck converter design"),
     ("m9_electronics", "sense_transfer", "Current-sense transfer"),
@@ -85,7 +85,6 @@ def _g(state, k, f="{:.3g}", scale=1.0, unit=""):
 
 
 def summary_rows(state: DesignState) -> list[tuple[str, str]]:
-    cp = state.get("canopy_params") or {}
     gd = state.get("gripper_dims") or {}
     rows = [
         ("All-up mass (payload excluded)", _g(state, "m_auw", "{:.3f}", unit="kg")),
@@ -97,13 +96,14 @@ def summary_rows(state: DesignState) -> list[tuple[str, str]]:
         ("Endurance gripper off / on", f"{_g(state, 't_hover', '{:.1f}', 1 / 60)} / {_g(state, 't_hover_gripper', '{:.1f}', 1 / 60)} min"),
         ("Thrust / weight (with payload)", _g(state, "tw_ratio", "{:.2f}")),
         ("Figure of merit (BEMT)", _g(state, "FM_bemt", "{:.3f}")),
-        ("Canopy (lens dome) diameter × height", f"{cp.get('W', 0) * 1000:.0f} × {cp.get('H', 0) * 1000:.0f} mm"
-         if cp else "—"),
+        ("Hub body frontal area / C_D", f"{_g(state, 'body_frontal_area', '{:.0f}', 1e6, 'mm²')} / "
+                                       f"{_g(state, 'CD_body', '{:.2f}')}"),
         ("Minimum-power speed / cruise pitch", f"{_g(state, 'V_min_power', '{:.2f}', unit='m/s')} / "
                                                f"{_g(state, 'theta_cruise', '{:.1f}', 57.29578, 'deg')}"),
-        ("Frame: truss arms", _truss_text(state)),
+        ("Frame: blade arms", _arm_text(state)),
         ("Frame: hub box girder", _hub_text(state)),
-        ("Canopy ribs", _rib_text(state)),
+        ("Payload capacity (governing limit)", _payload_text(state)),
+        ("Payload the structure allows (landing gear)", _g(state, "payload_limit_structure", "{:.2f}", unit="kg")),
         ("Tip deflection / f1 / f1 ratio", f"{_g(state, 'delta_tip', '{:.3f}', 1000, 'mm')} / {_g(state, 'f1_arm', '{:.0f}', unit='Hz')}"
                                            f" / {_g(state, 'f1_ratio', '{:.2f}')}"),
         ("Plates (box flanges)", _g(state, "plate_t", "{:.1f}", 1000, "mm CF laminate, top and base")),
@@ -120,15 +120,15 @@ def summary_rows(state: DesignState) -> list[tuple[str, str]]:
     return rows
 
 
-def _truss_text(state) -> str:
-    tr = state.get("truss") or {}
-    if not tr:
+def _arm_text(state) -> str:
+    a = state.get("arm") or {}
+    if not a:
         return "—"
-    kinds = sorted({s["label"] for s in tr.get("sections", [])})
-    return (f"option {tr.get('key', '?')}: {tr['n_bays']} bays, {tr['L'] * 1000:.0f} mm from the hub web, depth "
-            f"{tr['h_root'] * 1000:.0f} -> {tr['h_tip'] * 1000:.0f} mm, top-chord spacing {tr['b_root'] * 1000:.0f} -> "
-            f"{tr['b_tip'] * 1000:.0f} mm, {len(tr['members'])} members (sizes in mm: {', '.join(kinds)}), "
-            f"{tr['mass'] * 1000:.1f} g per arm")
+    return (f"option {a.get('key', '?')} ({a.get('material', '')}): NACA 00{round(a['tc'] * 100):02d} blade, chord "
+            f"{a['c_root'] * 1000:.0f} -> {a['c_tip'] * 1000:.0f} mm (vertical), wall {a['t_wall'] * 1000:.2f} mm, "
+            f"{a['L'] * 1000:.0f} mm from the root clamp, root socket {a['L_socket'] * 1000:.0f} mm "
+            f"({a.get('socket_governs', '')}), {a['m_blade'] * 1000:.1f} g blade + {a['m_socket'] * 1000:.1f} g socket "
+            f"per arm; SF strength {a['SF_strength']:.1f}, buckling {a['SF_buckling']:.1f}")
 
 
 def _hub_text(state) -> str:
@@ -136,38 +136,54 @@ def _hub_text(state) -> str:
     if not h:
         return "—"
     return (f"{h['side'] * 1000:.0f} mm square (turned to face the arms), {h['h_box'] * 1000:.0f} mm deep, webs "
-            f"{h['t_web'] * 1000:.1f} mm, root nodes at {h.get('r_root', float('nan')) * 1000:.0f} mm, "
+            f"{h['t_web'] * 1000:.1f} mm, root clamp at {h.get('r_root', float('nan')) * 1000:.0f} mm, "
             f"min SF {h.get('SF_min', float('nan')):.1f}")
 
 
-def _rib_text(state) -> str:
-    r = state.get("rib_params") or {}
-    if not r:
+def _payload_text(state) -> str:
+    pc = state.get("payload_capacity") or {}
+    if not pc.get("limits"):
         return "—"
-    return (f"{r['n_ribs']} ring ribs at {r['spacing'] * 1000:.0f} mm ({r.get('governs', '')} governs), "
-            f"{r['depth'] * 1000:.1f} x {r['t_rib'] * 1000:.1f} mm")
+    return f"{pc['m_max']:.3f} kg, set by {pc['governing']}"
+
+
+def payload_lines(state) -> list[str]:
+    """Markdown: every payload limit of the design, smallest first (kestrel.m8_verify.payload)."""
+    pc = state.get("payload_capacity") or {}
+    if not pc.get("limits"):
+        return []
+    L = ["\n## Payload capacity: how much the vehicle can lift\n",
+         f"Design payload {pc.get('m_payload_design', float('nan')) * 1000:.0f} g. Each limit is the payload at "
+         "which one requirement or one structural check is met exactly; the smallest governs. The frame limit is "
+         "the strength of the structure; it is only reached if the motors could give that thrust.\n",
+         "| Limit | Payload [kg] | How |", "|---|---|---|"]
+    how = pc.get("how") or {}
+    for k, v in pc["limits"].items():
+        mark = " **(governs)**" if k == pc["governing"] else ""
+        L.append(f"| {k}{mark} | {v:.3f} | {how.get(k, '')} |")
+    return L
 
 
 def trade_lines(state) -> list[str]:
-    """Markdown: why the frame is built the way it is (M4 trade over three manufacturing options)."""
-    tt = state.get("truss_trade") or {}
+    """Markdown: why the arm is built the way it is (M4 trade over the blade options)."""
+    tt = state.get("arm_trade") or {}
     bp = tt.get("best_per_option") or {}
     if not bp:
         return []
-    L = ["\n## Frame trade: how to build the truss arms\n",
-         "Each option was sized over the geometry grid (bays, root depth, taper, root width) for the same loads "
-         "and checks; J is the mission-averaged equivalent mass: arm, hub and canopy mass plus hover download "
-         "and cruise drag converted to mass through the marginal power costs of the M3 trim model.\n",
-         "| Option | Meets all checks | Bays | Root depth | Taper | Root width | Hub box | Arm mass | Download | "
+    L = ["\n## Frame trade: how to build the blade arms\n",
+         "Each option was sized over the geometry grid (root chord, taper, thickness ratio) for the same loads "
+         "and checks; J is the mission-averaged equivalent mass: arm, socket, pod, hub webs and plates plus hover "
+         "download and cruise drag converted to mass through the marginal power costs of the M3 trim model.\n",
+         "| Option | Meets all checks | Root chord | Taper | t/c | Wall | Hub box | Arm mass | Download | "
          "Cruise drag (4 arms) | J |", "|---|---|---|---|---|---|---|---|---|---|---|"]
     for k in sorted(bp):
         b = bp[k]
-        L.append(f"| {b['option']} | {b.get('n_ok', 0)} of {b.get('n_evaluated', '?')} | {b['n_bays']} | "
-                 f"{b['h_root'] * 1000:.0f} mm | {b['taper']:.2f} | {b['b_root'] * 1000:.0f} mm | "
+        L.append(f"| {b['option']} | {b.get('n_ok', 0)} of {b.get('n_evaluated', '?')} | {b['c_root'] * 1000:.0f} mm | "
+                 f"{b['taper']:.2f} | {b['tc']:.2f} | {b['t_wall'] * 1000:.2f} mm | "
                  f"{b.get('hub_side', float('nan')) * 1000:.0f} mm | {b['mass_arm'] * 1000:.1f} g | "
                  f"{b['download']:.3f} N | {b['D_cruise']:.3f} N | {b['J'] * 1000:.1f} g-eq"
                  + ("" if b["ok"] else " (fails)") + " |")
-    L.append(f"\nChosen: {_note(state, 'truss_option')}.")
+    L.append(f"\nChosen: {_note(state, 'arm_option')}.")
     if tt.get("grid_edge"):
         L.append(f"The chosen point lies on the edge of the grid ({', '.join(tt['grid_edge'])}); the optimum may lie "
                  "beyond it.")
@@ -211,6 +227,8 @@ def markdown(state: DesignState, ctx: Context, figs) -> str:
     hist = state.history or []
     L = []
     L.append("# KESTREL-B — Design Report\n")
+    if ctx.req.author:
+        L.append(f"by {ctx.req.author}\n")
     L.append(f"Generated {dt.datetime.now().strftime('%Y-%m-%d %H:%M')} by `scripts/run_pipeline.py` "
              f"(iteration {state.iteration}). All values SI unless stated. Requirement targets are provisional (PLAN §1).\n")
     n_pass = sum(r["pass"] for r in mat)
@@ -223,6 +241,7 @@ def markdown(state: DesignState, ctx: Context, figs) -> str:
     L.append("## Design summary\n\n| Item | Value |\n|---|---|")
     L += [f"| {a} | {b} |" for a, b in summary_rows(state)]
     L += trade_lines(state)
+    L += payload_lines(state)
     L.append("\n## Requirements matrix\n\n| ID | Requirement | Value | Target | Status | Computed by |\n|---|---|---|---|---|---|")
     for r in mat:
         L.append(f"| {r['id']} | {r['text']} | {r['value_str']} {r['unit']} | {r['target']} | "
@@ -279,9 +298,9 @@ def markdown(state: DesignState, ctx: Context, figs) -> str:
             for lab, rep in (("ERC", r["erc"]), ("DRC", r["drc"])):
                 if rep.get("by_type"):
                     L.append(f"  - {lab}: {kinds(rep)}")
-        if any(r["erc"]["errors"] for r in kb.values()):
-            L.append("- The FC ERC error is BMI088 SDO1 and SDO2 on one MISO line: both are output pins in the KiCad "
-                     "symbol but tri-state while their chip select is high (SPI mode), so the tie is intended.")
+            for x in r["erc"].get("excluded", []):
+                L.append(f"  - ERC exclusion (reviewed, in the .kicad_pro): {x['type']} {' / '.join(x['items'])}: "
+                         f"{x['reason']}")
     L.append("\n## External tools\n")
     fea, cfd, cad = state.get("fea_report") or {}, state.get("cfd_report") or {}, state.get("cad_files") or {}
     L.append(f"- FEA (CalculiX): {'ran' if fea.get('ran') else 'not run — ' + str(fea.get('reason', 'n/a'))}")
@@ -327,9 +346,19 @@ def to_html(md: str, figs) -> str:
     return f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>KESTREL-B Design Report</title><style>{CSS}</style></head><body>{body}</body></html>"
 
 
+def _windows_browsers() -> list[str]:
+    """Chrome and Edge in their standard Windows install folders (both print to PDF headless)."""
+    if os.name != "nt":
+        return []
+    roots = [os.environ.get(k) for k in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+    rel = (("Google", "Chrome", "Application", "chrome.exe"), ("Microsoft", "Edge", "Application", "msedge.exe"))
+    return [str(Path(r, *p)) for p in rel for r in roots if r]
+
+
 def find_chrome() -> str | None:
     for c in (os.environ.get("CHROME_PATH"), "/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", shutil.which("chromium"),
-              shutil.which("chromium-browser"), shutil.which("google-chrome")):
+              shutil.which("chromium-browser"), shutil.which("google-chrome"), shutil.which("chrome"),
+              shutil.which("msedge"), *_windows_browsers()):
         if c and Path(c).is_file() and os.access(c, os.X_OK):
             return c
     for p in sorted(Path("/opt/pw-browsers").glob("chromium-*/chrome-linux*/chrome")) if Path("/opt/pw-browsers").exists() else []:

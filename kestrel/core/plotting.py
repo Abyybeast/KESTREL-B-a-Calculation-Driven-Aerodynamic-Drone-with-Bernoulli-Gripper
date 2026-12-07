@@ -7,6 +7,7 @@ saved under ``outputs/plots/<module>/`` as PNG (and optionally PDF).
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import matplotlib
@@ -108,14 +109,27 @@ def figure(nrows: int = 1, ncols: int = 1, size=(6.4, 4.2), **kw):
     return fig, ax
 
 
+def _savefig(fig, path: Path, tries: int = 6, wait_s: float = 0.5) -> None:
+    """fig.savefig, tried again while the file is locked: on Windows a virus scanner or the search
+    indexer can hold a freshly written PNG for a moment, and opening it then fails with EINVAL / EACCES."""
+    for k in range(tries):
+        try:
+            fig.savefig(path)
+            return
+        except OSError:
+            if k == tries - 1:
+                raise
+            time.sleep(wait_s * (k + 1))
+
+
 def save(fig, name: str, module: str, pdf: bool = False) -> Path:
     """Save a figure as outputs/plots/<module>/<name>.png and close it."""
     out = paths.PLOTS / module
     out.mkdir(parents=True, exist_ok=True)
     png = out / f"{name}.png"
-    fig.savefig(png)
+    _savefig(fig, png)
     if pdf:
-        fig.savefig(out / f"{name}.pdf")
+        _savefig(fig, out / f"{name}.pdf")
     plt.close(fig)
     return png
 

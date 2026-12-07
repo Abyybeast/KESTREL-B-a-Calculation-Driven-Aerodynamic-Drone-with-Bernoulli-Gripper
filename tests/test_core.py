@@ -64,7 +64,7 @@ def test_requirements_config_complete():
 def test_materials_reject_pla():
     mats = load_materials()
     raw = mats.model_dump()
-    raw["assignments"]["canopy"] = "pla"
+    raw["assignments"]["leg_fin"] = "pla"
     with pytest.raises(ValidationError):
         Materials(**raw)
 

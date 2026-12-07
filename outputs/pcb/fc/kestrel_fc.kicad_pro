@@ -323,5 +323,13 @@
     "legacy_lib_list": []
   },
   "sheets": [],
-  "text_variables": {}
+  "text_variables": {},
+  "erc": {
+    "erc_exclusions": [
+      [
+        "pin_to_pin|4749800|609600|bb036b62-38a6-59e8-b49a-5dd6b7989531|37981d00-54f1-5332-890d-835cad60a25e|/e8885726-85bb-580b-8ccb-2dd6907ce077|/e8885726-85bb-580b-8ccb-2dd6907ce077|/e8885726-85bb-580b-8ccb-2dd6907ce077",
+        "BMI088 SDO2 (gyro) and SDO1 (accel) share IMU_MISO: output pins in the KiCad symbol, but each is high-impedance while its own chip select is high (SPI mode), so only one drives the line"
+      ]
+    ]
+  }
 }

@@ -32,8 +32,8 @@ from kestrel.core.state import DesignState  # noqa: E402
 KEYS = ["m_auw", "m_payload", "prop_id", "motor_id", "battery_id", "esc_id", "blower_id", "prop_D", "prop_pitch",
         "L_wheelbase", "rpm_hover", "rpm_max", "throttle_hover", "P_hover", "P_hover_gripper", "t_hover",
         "t_hover_gripper", "tw_ratio", "FM_bemt", "T_hover", "T_max", "V_min_power", "V_best_range", "theta_cruise",
-        "P_cruise", "D_total_cruise", "CD_body", "canopy_params", "truss_option", "hub_params", "rib_params",
-        "m_arm_trusses", "arm_download", "r_arm_root", "L_arm", "delta_tip", "f1_arm", "f1_ratio", "f_rotor_max", "plate_t", "SF_min", "F_impact", "drop_ok",
+        "P_cruise", "D_total_cruise", "CD_body", "body_frontal_area", "arm_option", "hub_params", "leg_params",
+        "m_arm_blades", "m_arm_sockets", "payload_limit_structure", "payload_capacity", "arm_download", "r_arm_root", "L_arm", "delta_tip", "f1_arm", "f1_ratio", "f_rotor_max", "plate_t", "SF_min", "F_impact", "drop_ok",
         "gripper_type", "R_g", "r_0", "h_star", "F_peak", "F_required", "gripper_payload_capacity", "P_blower",
         "m_gripper", "gripper_compare", "a_z_max", "a_xy_max", "I_motor_peak", "wind_pos_error", "margins",
         "m_cad", "m_cad_structure", "freecad_ran", "requirements_passed", "design_closed", "polar_source", "battery_v_nom", "battery_capacity"]
@@ -71,8 +71,11 @@ def summary(st: DesignState) -> dict:
     for r in mat:
         r["text"] = req.requirements[r["id"]].text
     mass = [{k: p.get(k) for k in ("part", "category", "material", "count", "mass", "source")} for p in st.get("mass_table") or []]
+    meta = {k: st.meta.get(k) for k in ("converged", "iterations", "runtime_s", "catalog", "report_pdf_engine")}
+    meta["author"] = getattr(req, "author", "") or ""
     return _clean({
-        "meta": {k: st.meta.get(k) for k in ("converged", "iterations", "runtime_s", "catalog", "report_pdf_engine")},
+        "meta": meta,
+        "arm": arm_summary(st),
         "history": st.history,
         "values": vals,
         "requirements": mat,
@@ -86,6 +89,17 @@ def summary(st: DesignState) -> dict:
         "sensitivity_rows": (st.get("sensitivity") or {}).get("rows", []),
         "electronics": electronics(st),
     })
+
+
+ARM_FIELDS = ("key", "option", "material", "c_root", "c_tip", "taper", "tc", "t_wall", "L", "L_blade", "L_socket",
+              "r_root", "m_blade", "m_socket", "m_pod", "download", "delta_tip", "f_vertical", "f_sideways",
+              "SF_strength", "SF_buckling", "SF_case")
+
+
+def arm_summary(st: DesignState) -> dict:
+    """The sized blade arm without its station arrays (M4 'arm')."""
+    arm = st.get("arm") or {}
+    return {k: arm.get(k) for k in ARM_FIELDS if k in arm}
 
 
 def electronics(st: DesignState) -> dict:

@@ -3,10 +3,10 @@
   "V_max": 16.8,
   "V_min": 13.2,
   "n_cells": 4,
-  "I_batt": 58.811733448626555,
-  "I_esc": 13.285635102076409,
-  "I_grip": 2.5610834408727277,
-  "I_hover": 11.945725414717232,
+  "I_batt": 60.01655466999933,
+  "I_esc": 13.43022005012117,
+  "I_grip": 3.181818181818182,
+  "I_hover": 13.042346114720216,
   "bec": {
    "part": {
     "id": "lmr33630adda",
@@ -61,7 +61,7 @@
     "V_per_A": 0.025,
     "A_per_V": 40.0,
     "I_fs": 112.19999999999999,
-    "P_design": 1.7294099956161497,
+    "P_design": 1.8009934172285091,
     "amp": {
      "id": "ina240a2pw",
      "mpn": "INA240A2PWR",
@@ -80,25 +80,25 @@
      "source_url": "https://www.bourns.com/docs/product-datasheets/css2h-2512.pdf",
      "data_status": "unverified"
     },
-    "I_design": 58.811733448626555,
-    "P_hover": 0.0713501778419106
+    "I_design": 60.01655466999933,
+    "P_hover": 0.08505139608807877
    },
    "gripper": {
     "R": 0.005,
-    "G": 200.0,
+    "G": 100.0,
     "id": "shunt_5m",
-    "V_per_A": 1.0,
-    "A_per_V": 1.0,
-    "I_fs": 2.8049999999999997,
-    "P_design": 0.03279574195556245,
+    "V_per_A": 0.5,
+    "A_per_V": 2.0,
+    "I_fs": 5.609999999999999,
+    "P_design": 0.05061983471074381,
     "amp": {
-     "id": "ina240a4pw",
-     "mpn": "INA240A4PWR",
+     "id": "ina240a3pw",
+     "mpn": "INA240A3PWR",
      "manufacturer": "Texas Instruments",
-     "kicad_symbol": "Amplifier_Current:INA240A4PW",
+     "kicad_symbol": "Amplifier_Current:INA240A3PW",
      "kicad_footprint": "Package_SO:TSSOP-8_4.4x3mm_P0.65mm",
      "source_url": "http://www.ti.com/lit/ds/symlink/ina240.pdf",
-     "data_status": "unverified"
+     "data_status": "kicad_lib"
     },
     "shunt": {
      "id": "shunt_5m",
@@ -109,8 +109,8 @@
      "source_url": "https://www.vishay.com/docs/30100/wsl.pdf",
      "data_status": "unverified"
     },
-    "I_design": 2.5610834408727277,
-    "P_hover": 0.03279574195556245
+    "I_design": 3.181818181818182,
+    "P_hover": 0.05061983471074381
    },
    "vbat": {
     "R_top": 56000.0,
@@ -140,8 +140,8 @@
     "data_status": "kicad_lib"
    },
    "R_on_hot": 0.07500000000000001,
-   "P": 0.49193612933343683,
-   "Tj": 74.59680646667184,
+   "P": 0.7592975206611573,
+   "Tj": 87.96487603305786,
    "gate": {
     "R_s": 22000.0,
     "R_gs": 100000.0,
@@ -158,17 +158,17 @@
     "source_url": "https://www.onsemi.com/pub/Collateral/NDS7002A-D.PDF",
     "data_status": "kicad_lib"
    },
-   "fuse_rating": 4.0,
+   "fuse_rating": 5.0,
    "fuse": {
-    "id": "fuse_0466_4a",
-    "mpn": "0466004.NR",
+    "id": "fuse_0466_5a",
+    "mpn": "0466005.NR",
     "manufacturer": "Littelfuse",
     "kicad_symbol": "Device:Fuse",
     "kicad_footprint": "Fuse:Fuse_1206_3216Metric",
     "source_url": "https://www.littelfuse.com/products/fuses/surface-mount-fuses/thin-film-chip-fuses/466.aspx",
     "data_status": "unverified"
    },
-   "I_max": 2.5610834408727277
+   "I_max": 3.181818181818182
   },
   "conductors": {
    "t_cu_pdb": 6.958e-05,
@@ -176,9 +176,9 @@
    "dT": 20.0,
    "oz_pdb": 2.0,
    "oz_fc": 1.0,
-   "w_trunk": 0.027365914585502277,
-   "w_esc": 0.003516113209185453,
-   "w_grip": 0.00036300538505966266,
+   "w_trunk": 0.02814217530972114,
+   "w_esc": 0.003569001441555659,
+   "w_grip": 0.0004896833272644859,
    "w_bec_in": 6.977871512862965e-05,
    "w_5v_pdb": 0.0002231875688083275,
    "w_5v_fc": 0.000446375137616655,
@@ -347,8 +347,8 @@
  },
  "boards": {
   "stack_side_min": 0.0359,
-  "stack_bay_side": 0.0774,
-  "hub_inner_side": 0.0814,
+  "stack_bay_side": 0.039400000000000004,
+  "hub_inner_side": 0.0434,
   "stack_pattern": 0.0305,
   "hole_d": 0.0032,
   "hole_keepout": 0.0006,

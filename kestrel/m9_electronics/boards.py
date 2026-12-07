@@ -88,6 +88,9 @@ class Board:
     netclasses: dict[str, dict] = field(default_factory=dict)
     zones: list[dict] = field(default_factory=list)
     block_notes: dict[str, list[str]] = field(default_factory=dict)   # calculation provenance printed per block
+    # reviewed ERC violations that the circuit intends: {"type": KiCad ERC type, "pins": [[ref, pin], ...],
+    # "reason": ...}; kicad_build.erc writes each one found as a KiCad ERC exclusion carrying the reason
+    erc_accepted: list[dict] = field(default_factory=list)
     _count: dict[str, int] = field(default_factory=dict)
 
     def add(self, prefix: str, symbol: str, footprint: str, value: str, pins: dict, **kw) -> Comp:
@@ -356,7 +359,7 @@ def fc(p: dict) -> Board:
           part=f["button"], anchor=("xy", 0.55, -0.75))
     # HSE crystal and load capacitors
     b.add("Y", "Device:Crystal_GND24", f["crystal"]["kicad_footprint"], fmt(f["hse"], "Hz"),
-          {"1": "HSE_IN", "3": "HSE_OUT", "2": "GND"}, block="xtal", part=f["crystal"],
+          {"1": "HSE_IN", "3": "HSE_OUT", "2": "GND", "4": "GND"}, block="xtal", part=f["crystal"],
           anchor=("pad", mcu.ref, first("PH0")))
     for net in ("HSE_IN", "HSE_OUT"):
         _rc(b, "C", "C0402", C(f["C_xtal"]), net, "GND", block="xtal", anchor=("pad", mcu.ref, first("PH0")),
@@ -368,6 +371,10 @@ def fc(p: dict) -> Board:
                  "10": "IMU_MISO", "7": "GND", "3": "+3V3_S", "4": "GND", "11": "+3V3_S", "6": "GND",
                  "16": "IMU_INT_ACC", "1": None, "12": "IMU_INT_GYRO", "13": None},
                 block="imu", side="B", part=f["imu"], anchor=("xy", 0.0, 0.0))
+    b.erc_accepted.append({
+        "type": "pin_to_pin", "pins": [[imu.ref, "10"], [imu.ref, "15"]],
+        "reason": "BMI088 SDO2 (gyro) and SDO1 (accel) share IMU_MISO: output pins in the KiCad symbol, but each is "
+                  "high-impedance while its own chip select is high (SPI mode), so only one drives the line"})
     for pn in ("3", "11"):
         _rc(b, "C", "C0402", "100nF", "+3V3_S", "GND", block="imu", side="B", anchor=("pad", imu.ref, pn))
     # barometer on I2C2 (PS high = I2C, CSB low = address 0x77)

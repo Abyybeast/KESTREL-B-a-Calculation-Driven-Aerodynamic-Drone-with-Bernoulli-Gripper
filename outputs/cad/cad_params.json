@@ -1,89 +1,4 @@
 {
- "canopy_R": {
-  "value": 0.08173532506257779,
-  "unit": "m",
-  "desc": "lens-dome plan radius (equator)"
- },
- "canopy_c": {
-  "value": 0.0990010697734902,
-  "unit": "m",
-  "desc": "lens-dome half-height"
- },
- "canopy_t": {
-  "value": 0.0008,
-  "unit": "m",
-  "desc": "canopy shell thickness"
- },
- "canopy_zc": {
-  "value": 0.002988676652268051,
-  "unit": "m",
-  "desc": "lens-dome equator height above O"
- },
- "rib_n": {
-  "value": 3.0,
-  "unit": "-",
-  "desc": "number of canopy ring ribs"
- },
- "rib_t": {
-  "value": 0.0016,
-  "unit": "m",
-  "desc": "rib thickness (vertical)"
- },
- "rib_depth": {
-  "value": 0.004,
-  "unit": "m",
-  "desc": "rib width (radial, inward from the skin)"
- },
- "rib_spacing": {
-  "value": 0.07113703064256055,
-  "unit": "m",
-  "desc": "rib spacing along the meridian"
- },
- "rib_z_00": {
-  "value": 0.06661858673104035,
-  "unit": "m",
-  "desc": "rib 0: height above the equator"
- },
- "rib_ro_00": {
-  "value": 0.059463372194432325,
-  "unit": "m",
-  "desc": "rib 0: outer radius (on the inner skin)"
- },
- "rib_ri_00": {
-  "value": 0.05546337219443233,
-  "unit": "m",
-  "desc": "rib 0: inner radius"
- },
- "rib_z_01": {
-  "value": -1.592058626449666e-17,
-  "unit": "m",
-  "desc": "rib 1: height above the equator"
- },
- "rib_ro_01": {
-  "value": 0.08093532506257779,
-  "unit": "m",
-  "desc": "rib 1: outer radius (on the inner skin)"
- },
- "rib_ri_01": {
-  "value": 0.07693532506257779,
-  "unit": "m",
-  "desc": "rib 1: inner radius"
- },
- "rib_z_02": {
-  "value": -0.06661858673104058,
-  "unit": "m",
-  "desc": "rib 2: height above the equator"
- },
- "rib_ro_02": {
-  "value": 0.05946337219443215,
-  "unit": "m",
-  "desc": "rib 2: outer radius (on the inner skin)"
- },
- "rib_ri_02": {
-  "value": 0.05546337219443215,
-  "unit": "m",
-  "desc": "rib 2: inner radius"
- },
  "n_rotors": {
   "value": 4.0,
   "unit": "-",
@@ -95,62 +10,87 @@
   "desc": "first arm direction from +x (X configuration)"
  },
  "wheelbase": {
-  "value": 0.5136706501251556,
+  "value": 0.5171885785364918,
   "unit": "m",
   "desc": "motor-to-motor diagonal"
  },
  "r_motor": {
-  "value": 0.2568353250625778,
+  "value": 0.2585942892682459,
   "unit": "m",
   "desc": "motor axis radius from O"
  },
  "r_root": {
-  "value": 0.0454,
+  "value": 0.0437,
   "unit": "m",
-  "desc": "root-node centres from O (just outboard of the hub webs)"
+  "desc": "root clamp from O: outer end of the root sockets and of the plates"
  },
- "truss_L": {
-  "value": 0.21143532506257778,
+ "blade_L": {
+  "value": 0.21489428926824589,
   "unit": "m",
-  "desc": "truss arm length, root to tip stations"
+  "desc": "blade span, root clamp to the motor axis"
  },
- "L_arm": {
-  "value": 0.21143532506257778,
+ "blade_c_root": {
+  "value": 0.07,
   "unit": "m",
-  "desc": "free arm length r_motor - r_root"
+  "desc": "blade chord at the root clamp (vertical, leading edge up)"
  },
- "h_root": {
-  "value": 0.05,
+ "blade_c_tip": {
+  "value": 0.028000000000000004,
   "unit": "m",
-  "desc": "truss depth at the root (top chords to bottom chord)"
+  "desc": "blade chord at the motor axis (linear taper)"
  },
- "h_tip": {
-  "value": 0.034999999999999996,
-  "unit": "m",
-  "desc": "truss depth at the tip"
- },
- "b_root": {
-  "value": 0.075,
-  "unit": "m",
-  "desc": "top-chord spacing at the root"
- },
- "b_tip": {
-  "value": 0.01881,
-  "unit": "m",
-  "desc": "top-chord spacing at the tip"
- },
- "node_r": {
-  "value": 0.0037,
-  "unit": "m",
-  "desc": "root-node half-size (chord centre to plate face)"
- },
- "naca_xc": {
-  "value": 0.3,
+ "blade_tc": {
+  "value": 0.6,
   "unit": "-",
-  "desc": "member / leg axis at this chord fraction of a NACA 00xx section (max-thickness station)"
+  "desc": "blade thickness / chord, NACA 00xx with a closed trailing edge"
+ },
+ "blade_t": {
+  "value": 0.00075,
+  "unit": "m",
+  "desc": "blade shell wall (option D: Carbon fibre shell, moulded 3K twill/epoxy, quasi-isotropic (blade arms))"
+ },
+ "L_socket": {
+  "value": 0.021,
+  "unit": "m",
+  "desc": "root socket length (governed by the bolt row)"
+ },
+ "w_s": {
+  "value": 0.0012,
+  "unit": "m",
+  "desc": "printed sleeve wall of the socket, pod and leg clamp (frame.socket_wall_min)"
+ },
+ "w_tab": {
+  "value": 0.0012,
+  "unit": "m",
+  "desc": "socket tab thickness between the blade and a plate (bolt bearing)"
+ },
+ "b_socket": {
+  "value": 0.0444,
+  "unit": "m",
+  "desc": "socket width across the arm: blade thickness + 2 sleeve walls"
+ },
+ "x_stub": {
+  "value": 0.022899999999999997,
+  "unit": "m",
+  "desc": "blade stub beyond the motor axis, inside the pod sleeve (= pod floor radius)"
+ },
+ "bolt_hole_d": {
+  "value": 0.0032,
+  "unit": "m",
+  "desc": "socket bolt clearance hole (frame.bolt_hole_d, ISO 273 fine)"
+ },
+ "bolt_x1": {
+  "value": -0.006,
+  "unit": "m",
+  "desc": "first socket bolt, arm frame x (bolt_edge x bolt_d inside the clamp)"
+ },
+ "bolt_x2": {
+  "value": -0.015,
+  "unit": "m",
+  "desc": "second socket bolt, arm frame x (bolt_pitch further in)"
  },
  "hub_side": {
-  "value": 0.0824,
+  "value": 0.0444,
   "unit": "m",
   "desc": "hub box side, web centreline to centreline (each side faces one arm)"
  },
@@ -165,42 +105,42 @@
   "desc": "plate (box flange) thickness"
  },
  "z_top_plate": {
-  "value": 0.004200000000000001,
+  "value": 0.0017,
   "unit": "m",
-  "desc": "top plate mid-plane (c_node + t/2)"
+  "desc": "top plate mid-plane (w_tab + t/2: on the top socket tabs)"
  },
  "z_base_plate": {
-  "value": -0.054200000000000005,
+  "value": -0.07170000000000001,
   "unit": "m",
-  "desc": "base plate mid-plane (-(h_root + c_node + t/2))"
+  "desc": "base plate mid-plane (-(c_root + w_tab + t/2))"
  },
  "plate_z_top": {
-  "value": -0.053700000000000005,
+  "value": -0.07120000000000001,
   "unit": "m",
   "desc": "base plate top face (floor of the board stack)"
  },
  "top_plate_z_bot": {
-  "value": 0.0037000000000000006,
+  "value": 0.0012,
   "unit": "m",
   "desc": "top plate bottom face (ceiling of the board stack)"
  },
  "z_web_lo": {
-  "value": -0.053700000000000005,
+  "value": -0.07120000000000001,
   "unit": "m",
   "desc": "web bottom (base plate top face)"
  },
  "z_web_hi": {
-  "value": 0.0037000000000000006,
+  "value": 0.0012,
   "unit": "m",
   "desc": "web top (top plate bottom face)"
  },
  "plate_half_side": {
-  "value": 0.0514,
+  "value": 0.0437,
   "unit": "m",
-  "desc": "plate square half-side (turned with the box)"
+  "desc": "plate square half-side (turned with the box) = r_root"
  },
  "plate_r_clip": {
-  "value": 0.06497270555095808,
+  "value": 0.03810264786586926,
   "unit": "m",
   "desc": "plate corner clip distance from O (past the box corners)"
  },
@@ -210,12 +150,12 @@
   "desc": "motor outer diameter"
  },
  "motor_h": {
-  "value": 0.02,
+  "value": 0.0265,
   "unit": "m",
   "desc": "motor height"
  },
  "motor_bc": {
-  "value": 0.01881,
+  "value": 0.025,
   "unit": "m",
   "desc": "motor bolt circle"
  },
@@ -227,22 +167,17 @@
  "pod_t": {
   "value": 0.004,
   "unit": "m",
-  "desc": "pod floor thickness (layout: motor base = c_node + pod_base_t)"
+  "desc": "pod floor thickness"
  },
  "pod_z0": {
-  "value": 0.0037,
+  "value": 0.0011999999999999997,
   "unit": "m",
-  "desc": "pod floor underside (top of the tip top nodes, layout c_node)"
+  "desc": "pod floor underside: on the pod sleeve over the leading edge (w_s above the blade)"
  },
- "saddle_len": {
-  "value": 0.0209,
+ "pod_sleeve_len": {
+  "value": 0.045799999999999993,
   "unit": "m",
-  "desc": "pod saddle length along the arm: frame.pod_saddle_len_to_motor_d (0.5) x motor_d"
- },
- "saddle_w": {
-  "value": 0.009000000000000001,
-  "unit": "m",
-  "desc": "saddle width across the arm: node + printed wall each side"
+  "desc": "pod sleeve along the blade tip, centred on the motor axis"
  },
  "prop_D": {
   "value": 0.3302,
@@ -250,7 +185,7 @@
   "desc": "prop diameter"
  },
  "z_rotor": {
-  "value": 0.0357,
+  "value": 0.0397,
   "unit": "m",
   "desc": "prop plane height above O (layout)"
  },
@@ -258,6 +193,151 @@
   "value": 0.001651,
   "unit": "m",
   "desc": "visual thickness of the prop reference disk / prop diameter"
+ },
+ "prop_hub_d": {
+  "value": 0.03302,
+  "unit": "m",
+  "desc": "prop hub diameter (catalog, or M2's default share of D)"
+ },
+ "prop_hub_h": {
+  "value": 0.008,
+  "unit": "m",
+  "desc": "prop hub thickness = seed_dims.prop_hub_offset, centred on the prop plane"
+ },
+ "prop_blades": {
+  "value": 2.0,
+  "unit": "-",
+  "desc": "blades per prop (catalog)"
+ },
+ "prop_root_clear": {
+  "value": 0.0013822114339126085,
+  "unit": "m",
+  "desc": "lowest point of the blade root section above the motor top (must stay positive)"
+ },
+ "bolt_d": {
+  "value": 0.003,
+  "unit": "m",
+  "desc": "M3 thread diameter of the socket bolts and motor screws (frame.bolt_d)"
+ },
+ "head_d": {
+  "value": 0.0055,
+  "unit": "m",
+  "desc": "socket cap screw head diameter / thread diameter (ISO 4762, M3: 5.5 mm)"
+ },
+ "nut_af": {
+  "value": 0.0055,
+  "unit": "m",
+  "desc": "hex nut width across flats / thread diameter (ISO 4032, M3: 5.5 mm)"
+ },
+ "screw_engage": {
+  "value": 0.003,
+  "unit": "m",
+  "desc": "motor screw thread engagement in the base / screw diameter"
+ },
+ "head_h": {
+  "value": 0.003,
+  "unit": "m",
+  "desc": "socket cap screw head height (frame.bolt_head_h, ISO 4762)"
+ },
+ "nut_h": {
+  "value": 0.0024,
+  "unit": "m",
+  "desc": "hex nut height (frame.nut_h, ISO 4032)"
+ },
+ "head_clear_d": {
+  "value": 0.005866666666666667,
+  "unit": "m",
+  "desc": "spot face for a screw head: head diameter x (clearance hole / thread), as ISO 273 for the shank"
+ },
+ "mount_holes": {
+  "value": 4.0,
+  "unit": "-",
+  "desc": "motor mounting screws on the bolt circle (T-Motor MN: 4 x M3)"
+ },
+ "motor_stator_d": {
+  "value": 0.035,
+  "unit": "m",
+  "desc": "stator diameter (catalog)"
+ },
+ "motor_stator_h": {
+  "value": 0.008,
+  "unit": "m",
+  "desc": "stator stack height (catalog)"
+ },
+ "motor_slots": {
+  "value": 12.0,
+  "unit": "-",
+  "desc": "stator slots (catalog)"
+ },
+ "motor_poles": {
+  "value": 14.0,
+  "unit": "-",
+  "desc": "magnet poles (catalog)"
+ },
+ "motor_shaft_d": {
+  "value": 0.004,
+  "unit": "m",
+  "desc": "motor shaft diameter (catalog)"
+ },
+ "motor_shaft_top": {
+  "value": 0.0351,
+  "unit": "m",
+  "desc": "shaft end above the mounting face (catalog height incl. shaft; else the prop plane)"
+ },
+ "m_base_h": {
+  "value": 0.00477,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_cap_t": {
+  "value": 0.00212,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_gap": {
+  "value": 0.0007949999999999999,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_tube_r": {
+  "value": 0.007875000000000002,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_yoke_r": {
+  "value": 0.010281250000000002,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_tooth_w": {
+  "value": 0.002660983307460292,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_coil_t": {
+  "value": 0.001064393322984117,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_can_t": {
+  "value": 0.0011899999999999988,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_airgap": {
+  "value": 0.0004079999999999996,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_stator_z0": {
+  "value": 0.010972499999999998,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
+ },
+ "m_magnet_w": {
+  "value": 0.006429673284626973,
+  "unit": "m",
+  "desc": "motor inside (motor_detail: catalog envelope x motor_* ratios)"
  },
  "stack_pattern": {
   "value": 0.0305,
@@ -285,9 +365,9 @@
   "desc": "M3 round spacer outer diameter"
  },
  "leg_chord": {
-  "value": 0.02,
+  "value": 0.022,
   "unit": "m",
-  "desc": "leg fin chord"
+  "desc": "leg fin chord (along the flight direction x)"
  },
  "leg_tc": {
   "value": 0.18,
@@ -295,22 +375,22 @@
   "desc": "leg fin thickness ratio"
  },
  "leg_h": {
-  "value": 0.054299999999999994,
+  "value": 0.06542392144951727,
   "unit": "m",
   "desc": "leg fin height"
  },
  "leg_z_bottom": {
-  "value": -0.103,
+  "value": -0.1313273637611963,
   "unit": "m",
   "desc": "leg fin bottom (ground contact)"
  },
  "notch_depth": {
-  "value": 0.0003300932181273021,
+  "value": 0.0003727664979060149,
   "unit": "m",
   "desc": "breakaway notch depth per side"
  },
  "notch_h": {
-  "value": 0.0004951398271909531,
+  "value": 0.0005591497468590223,
   "unit": "m",
   "desc": "breakaway-notch height / notch depth"
  },
@@ -324,43 +404,63 @@
   "unit": "-",
   "desc": "minimum remaining thickness fraction at the notch (if notch_depth >= half thickness)"
  },
- "leg0_x": {
-  "value": 0.0819384319105795,
+ "naca_xc": {
+  "value": 0.3,
+  "unit": "-",
+  "desc": "leg axis at this chord fraction of its NACA 00xx section (max-thickness station)"
+ },
+ "x_leg": {
+  "value": 0.0271,
   "unit": "m",
-  "desc": "leg 0 x (under the bottom node of station 1)"
+  "desc": "leg station, arm frame x (the clamp centre)"
+ },
+ "c_leg": {
+  "value": 0.06470344231167903,
+  "unit": "m",
+  "desc": "blade chord at the leg station"
+ },
+ "leg_clamp_len": {
+  "value": 0.022,
+  "unit": "m",
+  "desc": "leg clamp along the blade (= leg fin chord, M4 clamp mass)"
+ },
+ "leg0_x": {
+  "value": 0.05006316010800757,
+  "unit": "m",
+  "desc": "leg 0 x (under the blade at the leg station)"
  },
  "leg0_y": {
-  "value": 0.08193843191057949,
+  "value": 0.05006316010800757,
   "unit": "m",
   "desc": "leg 0 y"
  },
  "leg1_x": {
-  "value": -0.08193843191057949,
+  "value": -0.050063160108007564,
   "unit": "m",
-  "desc": "leg 1 x (under the bottom node of station 1)"
+  "desc": "leg 1 x (under the blade at the leg station)"
  },
  "leg1_y": {
-  "value": 0.0819384319105795,
+  "value": 0.05006316010800757,
   "unit": "m",
   "desc": "leg 1 y"
  },
  "leg2_x": {
-  "value": -0.08193843191057952,
+  "value": -0.05006316010800758,
   "unit": "m",
-  "desc": "leg 2 x (under the bottom node of station 1)"
+  "desc": "leg 2 x (under the blade at the leg station)"
  },
  "leg2_y": {
-  "value": -0.08193843191057949,
+  "value": -0.050063160108007564,
   "unit": "m",
   "desc": "leg 2 y"
  },
  "leg3_x": {
-  "value": 0.08193843191057948,
+  "value": 0.05006316010800756,
   "unit": "m",
-  "desc": "leg 3 x (under the bottom node of station 1)"
+  "desc": "leg 3 x (under the blade at the leg station)"
  },
  "leg3_y": {
-  "value": -0.08193843191057952,
+  "value": -0.05006316010800758,
   "unit": "m",
   "desc": "leg 3 y"
  },
@@ -370,17 +470,17 @@
   "desc": "gripper disc radius"
  },
  "r_0": {
-  "value": 0.0,
+  "value": 0.009000000000000001,
   "unit": "m",
   "desc": "gripper inlet radius"
  },
  "h_star": {
-  "value": 0.0003,
+  "value": 0.0007276915361534903,
   "unit": "m",
   "desc": "operating gap"
  },
  "z_face": {
-  "value": -0.0927,
+  "value": -0.12060000000000001,
   "unit": "m",
   "desc": "gripper disc face height"
  },
@@ -390,17 +490,37 @@
   "desc": "gripper disc thickness"
  },
  "gfair_h": {
-  "value": 0.035,
+  "value": 0.0454,
   "unit": "m",
-  "desc": "gripper fairing height"
+  "desc": "gripper fairing height: duct + blower + nut gap under the base plate (M5)"
+ },
+ "gduct_l": {
+  "value": 0.01,
+  "unit": "m",
+  "desc": "duct between the gripper disc and the blower (M5)"
+ },
+ "bat_pad_t": {
+  "value": 0.003,
+  "unit": "m",
+  "desc": "battery pad on the top plate = socket bolt head height (frame.bolt_head_h)"
+ },
+ "gfair_r": {
+  "value": 0.051500000000000004,
+  "unit": "m",
+  "desc": "gripper fairing outer radius around the blower (M5)"
+ },
+ "gfair_t": {
+  "value": 0.0008,
+  "unit": "m",
+  "desc": "gripper fairing wall (M5)"
  },
  "blower_d": {
-  "value": 0.0521208,
+  "value": 0.097,
   "unit": "m",
   "desc": "blower diameter"
  },
  "blower_l": {
-  "value": 0.025,
+  "value": 0.033,
   "unit": "m",
   "desc": "blower length"
  },
@@ -429,6 +549,11 @@
   "unit": "m",
   "desc": "battery height"
  },
+ "bat_edge_r": {
+  "value": 0.0033500000000000005,
+  "unit": "m",
+  "desc": "battery pack edge radius / pack height (shrink-wrapped pack)"
+ },
  "bat_x": {
   "value": 0.0,
   "unit": "m",
@@ -440,7 +565,7 @@
   "desc": "battery centre y"
  },
  "bat_z": {
-  "value": 0.021450000000000004,
+  "value": 0.02195,
   "unit": "m",
   "desc": "battery centre z"
  },
