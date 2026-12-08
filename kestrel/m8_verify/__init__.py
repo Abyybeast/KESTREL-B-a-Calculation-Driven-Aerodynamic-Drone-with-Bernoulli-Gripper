@@ -269,7 +269,7 @@ def _plots(state, ctx, mat, sens):
                         ha="center", fontsize=7)
         ax.set_xticks(its, ["seed"] + [str(i) for i in its[1:]])
         ax.set_xlabel("Iteration")
-        ax.set_ylabel("m_auw [kg]")
+        ax.set_ylabel("All-up mass $m_{AUW}$ [kg]")
         ax.set_title(f"AUW loop ({'converged' if state.meta.get('converged') else 'not converged'}, tol "
                      f"{ctx.di.convergence_tol:.0%})")
         ax.legend(fontsize=8)
@@ -279,9 +279,10 @@ def _plots(state, ctx, mat, sens):
     if not rows:
         return
     outs = [("t_hover", "Hover endurance [min]", 1 / 60), ("tw_ratio", "Thrust / weight [-]", 1),
-            ("throttle_hover", "Hover throttle [-]", 1), ("cruise_power_excess", "Cruise power excess P(10 m/s)/P_min - 1 [-]", 1),
-            ("t_hover_gripper", "Endurance, gripper on [min]", 1 / 60), ("f1_ratio", "Arm f1 / f_rotor [-]", 1)]
+            ("throttle_hover", "Hover throttle [-]", 1), ("cruise_power_excess", "Cruise power excess P(10 m/s) / $P_{min}$ - 1 [-]", 1),
+            ("t_hover_gripper", "Endurance, gripper on [min]", 1 / 60), ("f1_ratio", "Arm $f_1 / f_{rotor}$ [-]", 1)]
     fig, axs = plotting.figure(3, 2, size=(10.5, 9.0))
+    legend = {}
     for ax, (key, label, sc) in zip(np.ravel(axs), outs):
         base = sens["baseline"].get(key)
         if base is None:
@@ -308,13 +309,15 @@ def _plots(state, ctx, mat, sens):
             ax.axvline(float(req.target) * sc, color=plotting.color(6), ls="--", lw=1.2, label="requirement")
         elif req is not None and req.comparator == "between":
             for t in req.target:
-                ax.axvline(t * sc, color=plotting.color(6), ls="--", lw=1.2)
+                ax.axvline(t * sc, color=plotting.color(6), ls="--", lw=1.2, label="requirement")
         elif req is not None and req.comparator == "abs_le":
             for t in (req.reference - req.target, req.reference + req.target):
-                ax.axvline(t * sc, color=plotting.color(6), ls="--", lw=1.2)
+                ax.axvline(t * sc, color=plotting.color(6), ls="--", lw=1.2, label="requirement")
         ax.set_xlabel(label)
-        h, lab = ax.get_legend_handles_labels()
-        uniq = dict(zip(lab, h))
-        ax.legend(uniq.values(), uniq.keys(), fontsize=7, loc="lower right")
+        for h, lab in zip(*ax.get_legend_handles_labels()):
+            legend.setdefault(lab, h)
+    # one legend for all panels, below them: a legend inside a panel covered the short bars
+    order = sorted(legend, key=lambda k: ("+10%", "-10%").index(k) if k in ("+10%", "-10%") else 2 + (k == "requirement"))
+    fig.legend([legend[k] for k in order], order, loc="outside lower center", ncol=len(order), fontsize=8)
     fig.suptitle("Sensitivity of the converged design (one input at a time)")
     plotting.save(fig, "sensitivity_tornado", S)

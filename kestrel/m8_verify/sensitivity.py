@@ -40,7 +40,7 @@ def cases(ctx: Context) -> list[Case]:
     rho_hot = air_density(ctx.env.p_atm, T_hot)
     out = []
     for lv, f in (("-10%", 0.9), ("+10%", 1.1)):
-        out += [Case("All-up mass", lv, m=f), Case("Prop efficiency", lv, eff=f), Case("Body drag C_D", lv, cd=f),
+        out += [Case("All-up mass", lv, m=f), Case("Prop efficiency", lv, eff=f), Case("Body drag coefficient", lv, cd=f),
                 Case("Tube modulus E", lv, E=f), Case("Air density", lv, rho=ctx.env.rho * f)]
     out.append(Case("Air density", f"hot day {T_hot - 273.15:.0f} C", rho=rho_hot, mu=air_viscosity(T_hot)))
     return out

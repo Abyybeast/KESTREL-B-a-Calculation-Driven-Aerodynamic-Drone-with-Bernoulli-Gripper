@@ -36,7 +36,7 @@ def bode(gains, veh, margins) -> str:
     a1.set_ylim(-60, 60)
     a2.set_ylim(-360, 0)
     a1.set_title(f"Open-loop rate loop: GM = {m['GM_dB']:.1f} dB, PM = {m['PM_deg']:.1f} deg, "
-                 f"f_c = {m['f_c_hz']:.1f} Hz")
+                 f"$f_c$ = {m['f_c_hz']:.1f} Hz")
     a1.legend(loc="upper right")
     return str(mp.save(fig, "rate_loop_bode", MOD))
 
@@ -100,7 +100,7 @@ def pickup(res, t_on: float = 1.0) -> str:
     t = time(res)
     fig, (a1, a2, a3) = mp.figure(3, 1, size=(6.4, 6.0), sharex=True)
     a1.plot(t, 1000 * (col(res, "z") - col(res, "z_sp")))
-    a1.set_ylabel("z - z_sp (mm)")
+    a1.set_ylabel("$z - z_{sp}$ (mm)")
     a1.set_title("Payload pickup transient (gripper on at t = %.1f s)" % t_on)
     roll, pitch = np.degrees(col(res, "roll")), np.degrees(col(res, "pitch"))
     a2.plot(t, roll, label="roll")

@@ -224,7 +224,7 @@ def _plots(cands, best, pm, motor, batt, res, state, ctx) -> None:
     a1.axhline(state["T_max"], color=plotting.color(1), ls=":", lw=1.2, label="max (full throttle)")
     a1.set_xlabel("Rotor speed [rpm]")
     a1.set_ylabel("Thrust per rotor [N]")
-    a1.set_title(f"{best.prop_id}: thrust")
+    a1.set_title(f"{plotting.part_name(best.prop_id, ctx.catalog_dir)}: thrust")
     a1.legend()
     P_bemt = pm.Q * pm.omega
     P_mom = np.array([ideal_hover_power(t, pm.prop.D, ctx.env.rho) for t in pm.T]) / ctx.di.figure_of_merit_seed
@@ -269,5 +269,5 @@ def _plots(cands, best, pm, motor, batt, res, state, ctx) -> None:
     a2.set_ylabel("Motor current [A]", color=plotting.color(1))
     a2.grid(False)
     a1.legend(loc="upper left")
-    a1.set_title(f"Motor map: {best.motor_id} on {batt.cells_s}S")
+    a1.set_title(f"Motor map: {plotting.part_name(best.motor_id, ctx.catalog_dir)} on {batt.cells_s}S")
     plotting.save(fig, "motor_map", S)

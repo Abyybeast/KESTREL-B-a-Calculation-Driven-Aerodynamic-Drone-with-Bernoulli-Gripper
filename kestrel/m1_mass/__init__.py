@@ -283,9 +283,10 @@ def _plot(table: list[dict], state: DesignState) -> None:
         cats[key] = cats.get(key, 0.0) + row["mass"]
     items = sorted(cats.items(), key=lambda kv: kv[1])
     fig, ax = plotting.figure(size=(6.4, 4.6))
-    ax.barh([k for k, _ in items], [v * 1000 for _, v in items], color=plotting.color(0))
+    ax.barh([plotting.words(k) for k, _ in items], [v * 1000 for _, v in items], color=plotting.color(0))
     for i, (_, v) in enumerate(items):
         ax.text(v * 1000 + 5, i, f"{v * 1000:.0f} g", va="center", fontsize=8)
+    ax.set_xlim(0, max(v for _, v in items) * 1000 * 1.14)  # room for the value labels
     ax.set_xlabel("Mass [g]")
     ax.set_title(f"Mass budget — AUW {state['m_auw'] * 1000:.0f} g (iteration {state.iteration})")
     ax.grid(axis="y", alpha=0.0)

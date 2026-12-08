@@ -10,7 +10,7 @@ code{background:#f3f3f3;padding:0 3px}
 
 by Afif Cahya Kautsar
 
-Generated 2026-12-07 23:26 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
+Generated 2026-12-08 09:47 by `scripts/run_pipeline.py` (iteration 3). All values SI unless stated. Requirement targets are provisional (PLAN §1).
 
 **Requirements met: 12 of 12.** Design closed: **yes**.
 
@@ -116,8 +116,8 @@ Design payload 100 g. Each limit is the payload at which one requirement or one 
 | Prop efficiency | -10% | t_hover_gripper | 993.2 | -8.1% | yes |
 | Prop efficiency | -10% | tw_ratio | 3.188 | -3.1% | yes |
 | Prop efficiency | -10% | throttle_hover | 0.5006 | +0.8% | yes |
-| Body drag C_D | -10% | V_min_power | 8.099 | +3.2% | — |
-| Body drag C_D | -10% | cruise_power_excess | 0.03861 | -26.2% | yes |
+| Body drag coefficient | -10% | V_min_power | 8.099 | +3.2% | — |
+| Body drag coefficient | -10% | cruise_power_excess | 0.03861 | -26.2% | yes |
 | Tube modulus E | -10% | delta_tip | 5.108e-05 | +11.1% | yes |
 | Tube modulus E | -10% | f1_ratio | 1.395 | -5.1% | yes |
 | Air density | -10% | t_hover | 1421 | -5.8% | **no** |
@@ -136,8 +136,8 @@ Design payload 100 g. Each limit is the payload at which one requirement or one 
 | Prop efficiency | +10% | t_hover_gripper | 1162 | +7.6% | yes |
 | Prop efficiency | +10% | tw_ratio | 3.375 | +2.6% | yes |
 | Prop efficiency | +10% | throttle_hover | 0.4936 | -0.6% | yes |
-| Body drag C_D | +10% | V_min_power | 7.627 | -2.8% | — |
-| Body drag C_D | +10% | cruise_power_excess | 0.06718 | +28.4% | yes |
+| Body drag coefficient | +10% | V_min_power | 7.627 | -2.8% | — |
+| Body drag coefficient | +10% | cruise_power_excess | 0.06718 | +28.4% | yes |
 | Tube modulus E | +10% | delta_tip | 4.179e-05 | -9.1% | yes |
 | Tube modulus E | +10% | f1_ratio | 1.542 | +4.9% | yes |
 | Air density | +10% | t_hover | 1599 | +6.0% | yes |
@@ -208,11 +208,11 @@ Design payload 100 g. Each limit is the payload at which one requirement or one 
 | ESC branch current vs ESC rating | 13.43 A | &lt;= 40 A | PASS |  |
 | BEC design current vs LMR33630 rating | 1.8 A | &lt;= 3 A | PASS |  |
 | BEC inductor peak current vs Isat (unverified) | 3.439 A | &lt;= 4 A | PASS |  |
-| BEC feedback: V_out error | 0.004 - | &lt;= 0.02 - | PASS |  |
+| BEC feedback: output voltage error | 0.004 - | &lt;= 0.02 - | PASS |  |
 | BEC input voltage vs LMR33630 VIN max | 16.8 V | &lt;= 36 V | PASS |  |
-| Battery shunt loss at I_batt_max vs rating | 1.801 W | &lt;= 3 W | PASS |  |
-| Battery sense at I_batt_max vs ADC range | 1.5 V | &lt;= 2.805 V | PASS |  |
-| Gripper sense at I_grip,max vs ADC range | 1.591 V | &lt;= 2.805 V | PASS |  |
+| Battery shunt loss at max battery current vs rating | 1.801 W | &lt;= 3 W | PASS |  |
+| Battery sense at max battery current vs ADC range | 1.5 V | &lt;= 2.805 V | PASS |  |
+| Gripper sense at max gripper current vs ADC range | 1.591 V | &lt;= 2.805 V | PASS |  |
 | Battery divider at full charge vs ADC range | 2.545 V | &lt;= 2.805 V | PASS |  |
 | Pack voltage vs INA240 common mode (unverified) | 16.8 V | &lt;= 80 V | PASS |  |
 | Gripper P-FET junction temperature | 87.96 C | &lt;= 105 C | PASS |  |

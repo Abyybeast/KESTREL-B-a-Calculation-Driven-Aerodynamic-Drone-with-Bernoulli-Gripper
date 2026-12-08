@@ -2,7 +2,7 @@
  "meta": {
   "project": "KESTREL-B",
   "iteration": 3,
-  "written": "2026-12-07T15:26:59+00:00",
+  "written": "2026-12-08T01:47:40+00:00",
   "catalog": "D:\\Kestrel B\\config\\catalog",
   "fast": false,
   "cfd": false,
@@ -13,136 +13,136 @@
    {
     "iteration": 1,
     "module": "m1",
-    "seconds": 0.27454066276550293
+    "seconds": 0.33216333389282227
    },
    {
     "iteration": 1,
     "module": "m2",
-    "seconds": 7.125369548797607
+    "seconds": 5.963335990905762
    },
    {
     "iteration": 1,
     "module": "m3",
-    "seconds": 5.358964920043945
+    "seconds": 4.940561056137085
    },
    {
     "iteration": 1,
     "module": "m4",
-    "seconds": 25.83071994781494
+    "seconds": 18.93482255935669
    },
    {
     "iteration": 1,
     "module": "m5",
-    "seconds": 2.863924503326416
+    "seconds": 2.7126920223236084
    },
    {
     "iteration": 1,
     "module": "m6",
-    "seconds": 47.81667447090149
+    "seconds": 35.10343599319458
    },
    {
     "iteration": 1,
     "module": "m7",
-    "seconds": 103.42646384239197
+    "seconds": 69.67275953292847
    },
    {
     "iteration": 1,
     "module": "m1",
-    "seconds": 0.27757740020751953
+    "seconds": 0.30583691596984863
    },
    {
     "iteration": 2,
     "module": "m1",
-    "seconds": 0.30100417137145996
+    "seconds": 0.4140162467956543
    },
    {
     "iteration": 2,
     "module": "m2",
-    "seconds": 6.358981132507324
+    "seconds": 5.952024221420288
    },
    {
     "iteration": 2,
     "module": "m3",
-    "seconds": 5.804114103317261
+    "seconds": 5.131906747817993
    },
    {
     "iteration": 2,
     "module": "m4",
-    "seconds": 13.181766271591187
+    "seconds": 11.264586687088013
    },
    {
     "iteration": 2,
     "module": "m5",
-    "seconds": 3.933260202407837
+    "seconds": 2.9584109783172607
    },
    {
     "iteration": 2,
     "module": "m6",
-    "seconds": 49.273271799087524
+    "seconds": 35.92204022407532
    },
    {
     "iteration": 2,
     "module": "m7",
-    "seconds": 106.63508796691895
+    "seconds": 71.09374642372131
    },
    {
     "iteration": 2,
     "module": "m1",
-    "seconds": 0.271359920501709
+    "seconds": 0.27306532859802246
    },
    {
     "iteration": 3,
     "module": "m1",
-    "seconds": 0.2405235767364502
+    "seconds": 0.2681694030761719
    },
    {
     "iteration": 3,
     "module": "m2",
-    "seconds": 5.830333471298218
+    "seconds": 4.165701627731323
    },
    {
     "iteration": 3,
     "module": "m3",
-    "seconds": 5.398640155792236
+    "seconds": 3.456742286682129
    },
    {
     "iteration": 3,
     "module": "m4",
-    "seconds": 12.983737707138062
+    "seconds": 9.465276956558228
    },
    {
     "iteration": 3,
     "module": "m5",
-    "seconds": 2.5397086143493652
+    "seconds": 2.6162798404693604
    },
    {
     "iteration": 3,
     "module": "m6",
-    "seconds": 50.62193965911865
+    "seconds": 30.85102152824402
    },
    {
     "iteration": 3,
     "module": "m7",
-    "seconds": 107.54377126693726
+    "seconds": 69.40531325340271
    },
    {
     "iteration": 3,
     "module": "m1",
-    "seconds": 0.2550625801086426
+    "seconds": 0.2966907024383545
    },
    {
     "iteration": 3,
     "module": "m9",
-    "seconds": 6.78275465965271
+    "seconds": 5.524512529373169
    },
    {
     "iteration": 3,
     "module": "m8",
-    "seconds": 29.229910612106323
+    "seconds": 14.150814294815063
    }
   ],
   "report_pdf_engine": "chromium",
-  "runtime_s": 602.6483249664307
+  "runtime_s": 412.78681778907776
  },
  "history": [
   {
@@ -5714,7 +5714,7 @@
      "note": ""
     },
     {
-     "name": "BEC feedback: V_out error",
+     "name": "BEC feedback: output voltage error",
      "value": 0.003999999999999915,
      "limit": 0.02,
      "comparator": "<=",
@@ -5732,7 +5732,7 @@
      "note": ""
     },
     {
-     "name": "Battery shunt loss at I_batt_max vs rating",
+     "name": "Battery shunt loss at max battery current vs rating",
      "value": 1.8009934172285091,
      "limit": 3.0,
      "comparator": "<=",
@@ -5741,7 +5741,7 @@
      "note": ""
     },
     {
-     "name": "Battery sense at I_batt_max vs ADC range",
+     "name": "Battery sense at max battery current vs ADC range",
      "value": 1.5004138667499833,
      "limit": 2.8049999999999997,
      "comparator": "<=",
@@ -5750,7 +5750,7 @@
      "note": ""
     },
     {
-     "name": "Gripper sense at I_grip,max vs ADC range",
+     "name": "Gripper sense at max gripper current vs ADC range",
      "value": 1.590909090909091,
      "limit": 2.8049999999999997,
      "comparator": "<=",
@@ -6062,7 +6062,7 @@
      849.1122,
      1762.618
     ],
-    "seconds": 0.9,
+    "seconds": 0.7,
     "delta_ratio": 1.0874203540952294,
     "f1_ratio": 0.9731836685311658
    },
@@ -9349,7 +9349,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "-10%",
       "output": "t_hover",
       "value": 1508.6606060967476,
@@ -9358,7 +9358,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "-10%",
       "output": "t_hover_gripper",
       "value": 1080.1956562599748,
@@ -9367,7 +9367,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "-10%",
       "output": "tw_ratio",
       "value": 3.288169148547832,
@@ -9376,7 +9376,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "-10%",
       "output": "throttle_hover",
       "value": 0.4967369825359022,
@@ -9385,7 +9385,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "-10%",
       "output": "V_min_power",
       "value": 8.099254281963413,
@@ -9394,7 +9394,7 @@
       "requirement_met": null
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "-10%",
       "output": "cruise_power_excess",
       "value": 0.038606522794870424,
@@ -9403,7 +9403,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "-10%",
       "output": "delta_tip",
       "value": 4.597100818624387e-05,
@@ -9412,7 +9412,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "-10%",
       "output": "f1_ratio",
       "value": 1.4703267501848498,
@@ -9709,7 +9709,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "+10%",
       "output": "t_hover",
       "value": 1508.6606060967476,
@@ -9718,7 +9718,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "+10%",
       "output": "t_hover_gripper",
       "value": 1080.1956562599748,
@@ -9727,7 +9727,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "+10%",
       "output": "tw_ratio",
       "value": 3.288169148547832,
@@ -9736,7 +9736,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "+10%",
       "output": "throttle_hover",
       "value": 0.4967369825359022,
@@ -9745,7 +9745,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "+10%",
       "output": "V_min_power",
       "value": 7.627190475300262,
@@ -9754,7 +9754,7 @@
       "requirement_met": null
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "+10%",
       "output": "cruise_power_excess",
       "value": 0.06717601507977355,
@@ -9763,7 +9763,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "+10%",
       "output": "delta_tip",
       "value": 4.597100818624387e-05,
@@ -9772,7 +9772,7 @@
       "requirement_met": true
      },
      {
-      "parameter": "Body drag C_D",
+      "parameter": "Body drag coefficient",
       "level": "+10%",
       "output": "f1_ratio",
       "value": 1.4703267501848498,

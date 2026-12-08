@@ -200,15 +200,15 @@ def _plots(state, ctx, bern, hs, R_g, F_req, F_hold, gm, vortex):
         Q = f * Qop
         F = [rd.lift(h, Q, r0, R_g, rho, mu) for h in hs]
         ax.plot(hs * 1000, F, color=plotting.color(i), lw=1.0, ls="--", label=f"Q = {Q * 60000:.0f} L/min (fixed)")
-    ax.plot(hs * 1000, bern["F"], color="k", lw=2.0, label=f"blower {bern['blower_id']} operating line")
-    ax.axhline(F_req, color=plotting.color(6), lw=1.2, label=f"F_required = {F_req:.2f} N")
+    ax.plot(hs * 1000, bern["F"], color="k", lw=2.0, label=f"blower {plotting.part_name(bern['blower_id'], ctx.catalog_dir)} operating line")
+    ax.axhline(F_req, color=plotting.color(6), lw=1.2, label=f"$F_{{required}}$ = {F_req:.2f} N")
     ax.axhline(F_hold, color=plotting.color(4), lw=1.2, ls=":", label="hold (weight + lateral friction)")
     ax.plot(h_b * 1000, F_hold, "o", ms=8, mfc="none", mec="k", mew=1.5, label=f"h* = {h_b * 1000:.2f} mm")
     ax.set_xscale("log")
     ax.set_xlabel("Gap h [mm]")
     ax.set_ylabel("Lift on payload [N]")
     ax.set_ylim(min(-1.0, np.min(bern["F"]) * 0.2), max(np.max(bern["F"]), F_req) * 1.3)
-    ax.set_title(f"5a: Bernoulli lift vs gap, R_g = {R_g * 1000:.0f} mm, r0 = {r0 * 1000:.1f} mm")
+    ax.set_title(f"5a: Bernoulli lift vs gap, $R_g$ = {R_g * 1000:.0f} mm, $r_0$ = {r0 * 1000:.1f} mm")
     ax.legend(fontsize=7, loc="center left")
     plotting.save(fig, "lift_vs_gap", S)
 
@@ -230,7 +230,7 @@ def _plots(state, ctx, bern, hs, R_g, F_req, F_hold, gm, vortex):
     # fan curve vs system curves
     fig, ax = plotting.figure(size=(6.4, 3.8))
     qq = np.linspace(0, bern["fan"].q_max, 100)
-    ax.plot(qq * 60000, bern["fan"](qq), "k", lw=2, label=f"fan curve {bern['blower_id']}")
+    ax.plot(qq * 60000, bern["fan"](qq), "k", lw=2, label=f"fan curve {plotting.part_name(bern['blower_id'], ctx.catalog_dir)}")
     for i, hh in enumerate((0.5 * h, h, 2 * h, 4 * h)):
         ax.plot(qq * 60000, [rd.system_dp(q, hh, r0, R_g, rho, mu, gm["k_turn"], gm["k_duct"], gm["duct_d"]) for q in qq],
                 color=plotting.color(i), label=f"system, h = {hh * 1000:.2f} mm")
@@ -244,10 +244,10 @@ def _plots(state, ctx, bern, hs, R_g, F_req, F_hold, gm, vortex):
     # 5f: Bernoulli vs vortex
     R_v, h_pad, F_v, P_v, gtype = vortex
     fig, (a1, a2) = plotting.figure(1, 2, size=(9.0, 3.8))
-    a1.plot(hs * 1000, bern["F"], color=plotting.color(0), lw=1.8, label=f"Bernoulli ({bern['blower_id']})")
+    a1.plot(hs * 1000, bern["F"], color=plotting.color(0), lw=1.8, label=f"Bernoulli ({plotting.part_name(bern['blower_id'], ctx.catalog_dir)})")
     a1.plot(hs * 1000, rd.vortex_lift(hs, R_v, gm["vortex_tip_speed"], gm["vortex_kappa"], rho, gm["vortex_gap_scale"]),
             color=plotting.color(1), lw=1.8, label="vortex impeller (model)")
-    a1.axhline(F_req, color=plotting.color(6), ls="--", lw=1.2, label="F_required")
+    a1.axhline(F_req, color=plotting.color(6), ls="--", lw=1.2, label="$F_{required}$")
     a1.set_xscale("log")
     a1.set_xlabel("Gap h [mm]")
     a1.set_ylabel("Lift [N]")

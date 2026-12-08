@@ -748,12 +748,13 @@ def _plots(state, ctx, rows, best, opts, sf_items):
             ax.axhline(f, color=plotting.color(3 + k), lw=2, label=f"mode {k + 1}: {f:.0f} Hz ({kind})")
     ax.axvspan(0.85 * state["rpm_hover"], 1.15 * state["rpm_hover"], color="#BBBBBB", alpha=0.35, label="hover band")
     ax.axvline(state["rpm_max"], color="k", ls=":", lw=1)
-    ax.axhline(ctx.req.requirements["R9"].target * f_rot_max, color="k", ls="--", lw=1, label="R9: 1.3 f_rot,max")
+    ax.axhline(ctx.req.requirements["R9"].target * f_rot_max, color="k", ls="--", lw=1, label=f"R9: {ctx.req.requirements['R9'].target:g} $f_{{rot,max}}$")
     ax.set_xlabel("Rotor speed [rpm]")
     ax.set_ylabel("Frequency [Hz]")
     ax.set_title("Campbell diagram — blade arm modes vs rotor orders")
     ax.legend(fontsize=7, loc="upper left")
-    ax.set_ylim(0, max(2.2 * fr[-1], rec["modes"][0][0] * 1.2))
+    shown = [f for f, _ in rec["modes"][:3] if f < 3 * fr[-1]]  # every mode line in the legend is on the axes
+    ax.set_ylim(0, max([2.2 * fr[-1]] + [1.1 * f for f in shown]))
     plotting.save(fig, "campbell", S)
 
     # safety factors

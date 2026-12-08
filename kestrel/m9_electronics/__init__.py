@@ -150,12 +150,12 @@ def size_power(state: DesignState, ctx: Context, cat: pd.DataFrame) -> dict:
         _check("ESC branch current vs ESC rating", i_esc, float(_esc_rating(state, ctx)), "<=", "A"),
         _check("BEC design current vs LMR33630 rating", i_bec, el.bec_i_rated, "<=", "A"),
         _check("BEC inductor peak current vs Isat (unverified)", i_peak, float(ind["i_max"]), "<=", "A"),
-        _check("BEC feedback: V_out error", abs(v_out_act - el.bec_v_out) / el.bec_v_out, 0.02, "<=", "-"),
+        _check("BEC feedback: output voltage error", abs(v_out_act - el.bec_v_out) / el.bec_v_out, 0.02, "<=", "-"),
         _check("BEC input voltage vs LMR33630 VIN max", v_max, float(_row(cat, "lmr33630adda")["v_max"]), "<=", "V"),
-        _check("Battery shunt loss at I_batt_max vs rating", sense["battery"]["P_design"],
+        _check("Battery shunt loss at max battery current vs rating", sense["battery"]["P_design"],
                float(_row(cat, sense["battery"]["id"])["p_max_w"]), "<=", "W"),
-        _check("Battery sense at I_batt_max vs ADC range", sense["battery"]["V_per_A"] * i_batt, v_fs, "<=", "V"),
-        _check("Gripper sense at I_grip,max vs ADC range", sense["gripper"]["V_per_A"] * i_grip, v_fs, "<=", "V"),
+        _check("Battery sense at max battery current vs ADC range", sense["battery"]["V_per_A"] * i_batt, v_fs, "<=", "V"),
+        _check("Gripper sense at max gripper current vs ADC range", sense["gripper"]["V_per_A"] * i_grip, v_fs, "<=", "V"),
         _check("Battery divider at full charge vs ADC range", v_max / v_div, v_fs, "<=", "V"),
         _check("Pack voltage vs INA240 common mode (unverified)", v_max, float(sense["battery"]["amp"] and
                _row(cat, sense["battery"]["amp"]["id"])["v_max"]), "<=", "V"),
@@ -378,9 +378,9 @@ def _plots(state: DesignState, ctx: Context, p: dict, checks: list) -> None:
     y = np.arange(len(items))
     ax.barh(y, [v for _, v in items], color=[plotting.color(0)] * n + [plotting.color(1), plotting.color(2)])
     ax.set_yticks(y, [k for k, _ in items])
-    ax.axvline(pw["I_batt"] / n, color="k", ls=":", lw=1, label=f"I_batt,max / {n} = {pw['I_batt'] / n:.1f} A")
+    ax.axvline(pw["I_batt"] / n, color="k", ls=":", lw=1, label=f"$I_{{batt,max}}$ / {n} = {pw['I_batt'] / n:.1f} A")
     ax.set_xlabel("Current at cut-off voltage [A]")
-    ax.set_title(f"Battery current budget (I_batt,max = {pw['I_batt']:.1f} A from M2)")
+    ax.set_title(f"Battery current budget ($I_{{batt,max}}$ = {pw['I_batt']:.1f} A from M2)")
     ax.legend(fontsize=8)
     ax.grid(axis="y", alpha=0)
     plotting.save(fig, "current_budget", SOURCE)
@@ -390,7 +390,7 @@ def _plots(state: DesignState, ctx: Context, p: dict, checks: list) -> None:
     fig, (a1, a2) = plotting.figure(1, 2, size=(9.6, 3.8))
     vin = np.linspace(pw["V_min"] * 0.95, pw["V_max"], 100)
     a1.plot(vin, [eq.buck_ripple(v, el.bec_v_out, el.bec_f_sw, b["L"]) for v in vin], label=f"L = {b['L'] * 1e6:.0f} uH")
-    a1.axhline(el.bec_k_ind * el.bec_i_rated, color="k", ls="--", lw=1, label="target 0.3 x I_rated")
+    a1.axhline(el.bec_k_ind * el.bec_i_rated, color="k", ls="--", lw=1, label=f"target {el.bec_k_ind:g} x $I_{{rated}}$")
     a1.set_xlabel("Pack voltage [V]")
     a1.set_ylabel("Inductor ripple [A pk-pk]")
     a1.set_title("5 V buck: inductor ripple")
@@ -399,7 +399,7 @@ def _plots(state: DesignState, ctx: Context, p: dict, checks: list) -> None:
     a2.bar(["ripple", "load step", "fitted\n(effective)"], [b["C_out_ripple"] * 1e6, b["C_out_step"] * 1e6,
            c_nom * el.mlcc_dc_bias_derating * 1e6], color=[plotting.color(0), plotting.color(1), plotting.color(4)])
     a2.set_ylabel("Output capacitance [uF]")
-    a2.set_title(f"C_out: {b['n_cout']} x {b['C_out_unit'] * 1e6:.0f} uF (x{el.mlcc_dc_bias_derating} DC bias)")
+    a2.set_title(f"$C_{{out}}$: {b['n_cout']} x {b['C_out_unit'] * 1e6:.0f} uF (x{el.mlcc_dc_bias_derating} DC bias)")
     a2.grid(axis="x", alpha=0)
     plotting.save(fig, "bec_design", SOURCE)
 
@@ -469,5 +469,5 @@ def _placement_plot(layouts: dict) -> None:
             ax.set_aspect("equal")
             ax.set_xlabel("x [mm]")
             ax.set_ylabel("y [mm]")
-            ax.set_title(f"{b.name}: {'top' if side == 'F' else 'bottom'} side, {res.side:.1f} mm square", fontsize=9)
+            ax.set_title(f"{b.name.removeprefix('kestrel_').upper()}: {'top' if side == 'F' else 'bottom'} side, {res.side:.1f} mm square", fontsize=9)
     plotting.save(fig, "placement", SOURCE)
