@@ -1,4 +1,4 @@
-"""Pure-numpy CAD of KESTREL-B (truss frame).
+"""Pure-numpy CAD of KESTREL-B (blade-arm frame).
 
 Builds the same parts as the FreeCAD macro from the same parameter set
 (:func:`kestrel.m7_cad.params.cad_params`), as watertight triangle meshes.  It is
@@ -9,41 +9,37 @@ used to
 * export STL for slicing and for CFD meshing,
 * feed the web preview and the three-view plot.
 
-A part is a set of closed shells.  Where shells of one part overlap (the socket
-plugs of a node and its core sphere or each other, a pod saddle over its node) the
-mesh volume counts the overlap twice, as the M4 mass model does; the FreeCAD macro
-fuses and cuts them, so its volume is the exact one (``freecad_vs_mesh`` in the
-results).
+A part is a set of closed shells.  Where shells of one part overlap (a socket tab over
+its sleeve) the mesh volume counts the overlap twice, as the M4 mass model does; the
+FreeCAD macro fuses them and drills the socket bolts, so its volume is the exact one
+(``freecad_vs_mesh`` in the results).
 
 Frame: body frame of docs/INTERFACES.md (x forward, y left, z up, origin on the
-top-chord plane of the truss arms).  Arm frame: x along the arm from the root
-nodes, z up; body = Rz(psi) (arm + r_root x).  All lengths in metres.
+leading edge of the blade arms).  Arm frame: x along the arm from the root clamp,
+z up; body = Rz(psi) (arm + r_root x).  All lengths in metres.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from functools import lru_cache
 
 import numpy as np
 
 from . import mesh as M
-from .params import P, arm_angles, canopy_factor, canopy_stations, naca00_loop, plate_polygon
+from .params import P, arm_angles, naca00_loop, plate_polygon, section_points
 
 
 @dataclass
 class Resolution:
     """Mesh resolution (counts, not geometry)."""
-    circ: int = 64          # points around circles / ellipses
-    stations: int = 41      # canopy loft stations
-    naca: int = 40          # points per NACA surface
-    revolve: int = 24       # profile stations for revolved parts (spheres included)
-    rod: int = 24           # points around a truss rod or sleeve
+    circ: int = 64          # points around circles
+    naca: int = 40          # points per NACA surface of the legs
+    revolve: int = 24       # profile stations for revolved parts
 
     @classmethod
     def preview(cls) -> "Resolution":
-        return cls(circ=28, stations=19, naca=14, revolve=10, rod=12)
+        return cls(circ=28, naca=14, revolve=10)
 
 
 @dataclass
@@ -60,10 +56,8 @@ class Part:
 
 
 COLORS = {
-    "canopy": "#D9D9D9",
-    "canopy_rib": "#BDBDBD",
-    "truss_members": "#2B2B2B",
-    "truss_nodes": "#0072BD",
+    "arm_blade": "#2B2B2B",
+    "arm_socket": "#0072BD",
     "hub_web": "#5A5A5A",
     "base_plate": "#3A3A3A",
     "top_plate": "#3A3A3A",
@@ -72,6 +66,10 @@ COLORS = {
     "gripper_fairing": "#EDB120",
     "gripper_disc": "#D95319",
     "motor": "#A2142F",
+    "motor_bell": "#C0392B",
+    "motor_winding": "#B87333",
+    "prop": "#1E1E1E",
+    "fasteners": "#C8C8C8",
     "prop_disk": "#B0B0B0",
     "battery": "#4D4D4D",
     "fc": "#2E8B57",
@@ -82,17 +80,15 @@ COLORS = {
     "payload": "#9ACD32",
 }
 
-# parts that are not truss parts: materials.yaml assignment key = part name
-FIXED_MATERIAL = ["canopy", "canopy_rib", "hub_web", "base_plate", "top_plate", "motor_pod", "leg_fin",
+# parts whose materials.yaml assignment key is the part name (the blade's depends on the M4 option)
+FIXED_MATERIAL = ["arm_socket", "hub_web", "base_plate", "top_plate", "motor_pod", "leg_fin",
                   "gripper_fairing", "gripper_disc"]
 
 
 def part_materials(p: dict[str, P]) -> dict[str, str]:
     """materials.yaml assignment key of every structural part."""
     out = {k: k for k in FIXED_MATERIAL}
-    out["truss_members"] = p.truss["member_material"]
-    if p.truss["node_material"]:
-        out["truss_nodes"] = p.truss["node_material"]
+    out["arm_blade"] = p.blade["material"]
     return out
 
 
@@ -100,36 +96,13 @@ def _v(p: dict[str, P], k: str) -> float:
     return p[k].value
 
 
-# ---------------------------------------------------------------------------
-# primitives with the true volume (polygon radius scaled to the circle's area)
-# ---------------------------------------------------------------------------
-
 def _k_circle(n: int) -> float:
     """Radius factor that gives an n-gon the area of its circle."""
     return math.sqrt(2.0 * math.pi / (n * math.sin(2.0 * math.pi / n)))
 
 
-@lru_cache(maxsize=16)
-def _k_sphere(n_circ: int, n_st: int) -> float:
-    th = np.linspace(0.0, np.pi, n_st)
-    unit = M.revolve(np.sin(th), -np.cos(th), n=n_circ)
-    return (4.0 / 3.0 * math.pi / unit.volume) ** (1.0 / 3.0)
-
-
-def sphere(R: float, centre, res: Resolution) -> M.Mesh:
-    n_st = max(res.revolve, 6)
-    th = np.linspace(0.0, np.pi, n_st)
-    Rk = R * _k_sphere(res.circ, n_st)
-    return M.revolve(Rk * np.sin(th), -Rk * np.cos(th), n=res.circ, centre=centre)
-
-
 def rod(r: float, s0: float, s1: float, n: int, origin, axis) -> M.Mesh:
     return M.cylinder(r * _k_circle(n), s0, s1, n=n, centre=origin, axis=axis)
-
-
-def sleeve(r_out: float, r_in: float, s0: float, s1: float, n: int, origin, axis) -> M.Mesh:
-    k = _k_circle(n)
-    return M.tube(r_out * k, r_in * k, s0, s1, n=n, origin=origin, axis=axis)
 
 
 def _to_body(m: M.Mesh, psi: float, r_root: float) -> M.Mesh:
@@ -139,144 +112,67 @@ def _to_body(m: M.Mesh, psi: float, r_root: float) -> M.Mesh:
 
 
 # ---------------------------------------------------------------------------
-# canopy and ribs
+# blade arm, root socket, motor pod, leg clamp (arm frame)
 # ---------------------------------------------------------------------------
 
-def canopy_sections(p: dict[str, P], res: Resolution):
-    """Stations (x positions) and semi-axes of the outer and inner (shell) surfaces."""
-    L, W, H, t = _v(p, "canopy_L"), _v(p, "canopy_W"), _v(p, "canopy_H"), _v(p, "canopy_t")
-    xm = _v(p, "canopy_xmax")
-    xi = canopy_stations(res.stations, xm, _v(p, "canopy_tip_xi"))
-    f = canopy_factor(xi, xm, _v(p, "canopy_nnose"), _v(p, "canopy_ntail"))
-    x = _v(p, "canopy_xc") + (xm - xi) * L  # nose at +x, max-thickness station at x = x_center
-    a, b = f * W / 2.0, f * H / 2.0
-    ai, bi = a - t, b - t
-    inner = (ai > t) & (bi > t)
-    return x, a, b, ai, bi, inner
+def blade_stations(p: dict[str, P]) -> list[tuple[float, str]]:
+    """(x, section) of the blade loft: socket start and root clamp at the root chord, motor axis and stub end at
+    the tip chord (linear taper between root clamp and motor axis: the ruled loft is exact)."""
+    L = _v(p, "blade_L")
+    return [(-_v(p, "L_socket"), "root"), (0.0, "root"), (L, "tip"), (L + _v(p, "x_stub"), "tip")]
 
 
-def _ellipse_loop(x: float, a: float, b: float, zc: float, n: int) -> np.ndarray:
-    th = np.linspace(0.0, 2.0 * np.pi, n, endpoint=False)
-    return np.column_stack([np.full(n, x), a * np.cos(th), zc + b * np.sin(th)])
+def blade_mesh(p: dict[str, P]) -> M.Mesh:
+    """Hollow tapered NACA shell, open at both ends (the ends sit in the socket and in the pod sleeve)."""
+    B = p.blade
+    st = blade_stations(p)
+    return M.loft_ring([section_points(B[s]["outer"], x) for x, s in st],
+                       [section_points(B[s]["inner"], x) for x, s in st])
 
 
-def _canopy_frame(p: dict[str, P], m: M.Mesh) -> M.Mesh:
-    """Nose-up incidence = rotation about +y by -inc around the canopy axis (x-forward, z-up frame)."""
-    zc = _v(p, "canopy_zc")
-    R = M.rot_y(-math.radians(_v(p, "canopy_inc")))
-    c = np.array([0.0, 0.0, zc])
-    return M.Mesh((m.vertices - c) @ R.T + c, m.faces)
+def _sleeve(sec0: dict, sec1: dict, x0: float, x1: float) -> M.Mesh:
+    """Printed sleeve of wall w_s around the blade from x0 (section sec0) to x1 (section sec1): the ruled loft
+    between the two sections follows the blade's linear taper exactly, so the bore is the blade's own surface."""
+    return M.loft_ring([section_points(sec0["sleeve"], x0), section_points(sec1["sleeve"], x1)],
+                       [section_points(sec0["outer"], x0), section_points(sec1["outer"], x1)])
 
 
-def build_canopy(p: dict[str, P], res: Resolution) -> M.Mesh:
-    x, a, b, ai, bi, inner = canopy_sections(p, res)
-    zc = _v(p, "canopy_zc")
-    outer = M.loft([_ellipse_loop(xx, aa, bb, zc, res.circ) for xx, aa, bb in zip(x, a, b)])
-    idx = np.where(inner)[0]
-    parts = [outer]
-    if len(idx) >= 2:
-        inn = M.loft([_ellipse_loop(x[i], ai[i], bi[i], zc, res.circ) for i in idx])
-        parts.append(inn.flipped())
-    return _canopy_frame(p, M.Mesh.merge(parts))
+def socket_meshes(p: dict[str, P]) -> list[M.Mesh]:
+    """Root socket: sleeve around the blade root over L_socket, plus a tab between the blade and each plate
+    (b_socket wide, w_tab thick); the tabs overlap the sleeve at the leading and trailing edge (M4 counts both)."""
+    x0, b2, w = -_v(p, "L_socket"), _v(p, "b_socket") / 2.0, _v(p, "w_tab")
+    c = _v(p, "blade_c_root")
+    return [_sleeve(p.blade["root"], p.blade["root"], x0, 0.0), M.box((x0, -b2, 0.0), (0.0, b2, w)),
+            M.box((x0, -b2, -c - w), (0.0, b2, -c))]
 
 
-def rib_count(p: dict[str, P]) -> int:
-    return int(round(_v(p, "rib_n"))) if "rib_n" in p else 0
+def pod_meshes(p: dict[str, P], res: Resolution) -> list[M.Mesh]:
+    """Motor pod: floor disc under the motor on a sleeve around the blade tip, pod_sleeve_len long (M4 pod):
+    its inboard half on the tapering blade, its outboard half on the stub (tip chord)."""
+    L, h = _v(p, "blade_L"), _v(p, "pod_sleeve_len") / 2.0
+    z0 = _v(p, "pod_z0")
+    B = p.blade
+    floor = rod(_v(p, "pod_r"), z0, z0 + _v(p, "pod_t"), res.circ, (L, 0.0, 0.0), (0, 0, 1))
+    return [floor, _sleeve(B["pod_in"], B["tip"], L - h, L), _sleeve(B["tip"], B["tip"], L, L + h)]
 
 
-def build_rib(p: dict[str, P], res: Resolution, k: int) -> M.Mesh | None:
-    """Ring rib k: inside the skin (outer edge on the inner skin surface), rib_depth deep, rib_t thick."""
-    L, W, H, t = _v(p, "canopy_L"), _v(p, "canopy_W"), _v(p, "canopy_H"), _v(p, "canopy_t")
-    xi, f = _v(p, f"rib_xi_{k:02d}"), _v(p, f"rib_f_{k:02d}")
-    d, tr = _v(p, "rib_depth"), _v(p, "rib_t")
-    ao, bo = f * W / 2.0 - t, f * H / 2.0 - t
-    ai, bi = ao - d, bo - d
-    if ai <= 0.0 or bi <= 0.0:
-        return None
-    x = _v(p, "canopy_xc") + (_v(p, "canopy_xmax") - xi) * L
-    th = np.linspace(0.0, 2.0 * np.pi, res.circ, endpoint=False)
-    outer = np.column_stack([ao * np.cos(th), bo * np.sin(th)])
-    inner = np.column_stack([ai * np.cos(th), bi * np.sin(th)])
-    ring = M.extrude_ring(outer, inner, x - tr / 2.0, x + tr / 2.0, origin=(0.0, 0.0, _v(p, "canopy_zc")),
-                          e_u=(0, 1, 0), e_v=(0, 0, 1), axis=(1, 0, 0))
-    return _canopy_frame(p, ring)
+def clamp_mesh(p: dict[str, P]) -> M.Mesh:
+    """Leg saddle clamp: a sleeve around the tapering blade, leg_clamp_len long, centred on the leg station."""
+    x, h = _v(p, "x_leg"), _v(p, "leg_clamp_len") / 2.0
+    return _sleeve(p.blade["leg_in"], p.blade["leg_out"], x - h, x + h)
 
 
-# ---------------------------------------------------------------------------
-# truss arm (arm frame)
-# ---------------------------------------------------------------------------
-
-def member_profile(kind: str, deep: float, thin: float, xc: float, res: Resolution) -> np.ndarray:
-    """Section outline in (deep direction, thin direction); airfoil leading edge at +deep."""
-    if kind == "rod":
-        return M.circle(deep / 2.0 * _k_circle(res.rod), res.rod)
-    if kind == "strip":
-        return np.array([[-deep / 2, -thin / 2], [deep / 2, -thin / 2], [deep / 2, thin / 2], [-deep / 2, thin / 2]])
-    if kind == "airfoil":
-        loop = naca00_loop(deep, thin / deep, res.naca)
-        return np.column_stack([xc * deep - loop[:, 0], loop[:, 1]])
-    raise ValueError(kind)
+def build_motor(p, res, psi) -> M.Mesh:
+    d = np.array([math.cos(psi), math.sin(psi), 0.0])
+    z0 = _v(p, "pod_z0") + _v(p, "pod_t")
+    return M.cylinder(_v(p, "motor_d") / 2.0, z0, z0 + _v(p, "motor_h"), n=res.circ, centre=d * _v(p, "r_motor"))
 
 
-def _member_basis(T: dict, i: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    ax = np.asarray(T["axis"][i])
-    dd = np.asarray(T["deep_dir"][i])
-    return ax, dd, np.cross(ax, dd)
-
-
-def truss_member_meshes(p: dict[str, P], res: Resolution) -> list[M.Mesh]:
-    """One closed prism per member, between the trimmed ends (arm frame)."""
-    T, xc = p.truss, _v(p, "naca_xc")
-    out = []
-    for i, (a, _) in enumerate(T["members"]):
-        ax, dd, tv = _member_basis(T, i)
-        s0, s1 = T["trim"][i]
-        prof = member_profile(T["kind"][i], T["deep"][i], T["thin"][i], xc, res)
-        out.append(M.extrude(prof, s0, T["length"][i] - s1, origin=T["nodes"][a], e_u=dd, e_v=tv, axis=ax))
-    return out
-
-
-def _end_dir(T: dict, i: int, end: int) -> np.ndarray:
-    """Unit vector along member i pointing away from its node at `end` (0: first node, 1: second)."""
-    ax = np.asarray(T["axis"][i])
-    return ax if end == 0 else -ax
-
-
-def truss_node_meshes(p: dict[str, P], res: Resolution, solid_sleeves: bool = False) -> list[M.Mesh]:
-    """Joint solids of one arm (arm frame): socket core spheres, plugs and sleeves, or gusset cheeks.
-
-    Socket end: solid plug of the socket radius from where it leaves the core (s0) to the rod end (trim,
-    M4 s_end), then the sleeve to s1 = s_end + l_e.  Gusset: two cheeks from the node centre to the strip
-    end (trim, M4 setback) plus l_ov.
-    solid_sleeves: plug + sleeve as one full cylinder (outer surface only, for CFD)."""
-    T = p.truss
-    out = []
-    if T["joint"] == "socket":
-        for n, R in enumerate(T["node_R"]):
-            if R > 0.0:
-                out.append(sphere(R, T["nodes"][n], res))
-        for s in T["sleeves"]:
-            d = _end_dir(T, s["member"], s["end"])
-            c = T["nodes"][s["node"]]
-            s_end = T["trim"][s["member"]][s["end"]]
-            if solid_sleeves:
-                out.append(rod(s["r_out"], s["s0"], s["s1"], res.rod, c, d))
-                continue
-            if s_end > s["s0"]:
-                out.append(rod(s["r_out"], s["s0"], s_end, res.rod, c, d))
-            out.append(sleeve(s["r_out"], s["r_in"], s_end, s["s1"], res.rod, c, d))
-    elif T["joint"] == "gusset":
-        for c in T["cheeks"]:
-            i = c["member"]
-            _, dd, tv = _member_basis(T, i)
-            d = _end_dir(T, i, c["end"])
-            h, t = c["w"] / 2.0 + c["t"], c["t"]
-            for sgn in (+1.0, -1.0):
-                v0, v1 = sgn * c["thin"] / 2.0, sgn * (c["thin"] / 2.0 + t)
-                rect = np.array([[-h, v0], [h, v0], [h, v1], [-h, v1]])
-                out.append(M.extrude(rect, 0.0, T["trim"][i][c["end"]] + c["l_ov"], origin=T["nodes"][c["node"]],
-                                     e_u=dd, e_v=tv, axis=d))
-    return out
+def build_prop(p, res, psi) -> M.Mesh:
+    d = np.array([math.cos(psi), math.sin(psi), 0.0])
+    zr = _v(p, "z_rotor")
+    t = _v(p, "prop_t")
+    return M.cylinder(_v(p, "prop_D") / 2.0, zr - t / 2.0, zr + t / 2.0, n=res.circ, centre=d * _v(p, "r_motor"))
 
 
 # ---------------------------------------------------------------------------
@@ -289,7 +185,7 @@ def build_webs(p: dict[str, P]) -> list[M.Mesh]:
     a, t = _v(p, "hub_side"), _v(p, "t_web")
     z0, z1 = _v(p, "z_web_lo"), _v(p, "z_web_hi")
     out = []
-    for k, psi in enumerate(arm_angles(4)):
+    for k, psi in enumerate(arm_angles(int(round(_v(p, "n_rotors"))))):
         n = np.array([math.cos(psi), math.sin(psi)])
         tv = np.array([-math.sin(psi), math.cos(psi)])
         half = (a + (t if k % 2 == 0 else -t)) / 2.0
@@ -310,35 +206,14 @@ def build_plate(p: dict[str, P], z_mid: float) -> M.Mesh:
     return M.extrude(plate_outline(p), z_mid - t / 2.0, z_mid + t / 2.0)
 
 
-# ---------------------------------------------------------------------------
-# motor pods, motors, props
-# ---------------------------------------------------------------------------
-
-def pod_meshes(p: dict[str, P], res: Resolution, psi: float) -> list[M.Mesh]:
-    """Floor disc under the motor plus a saddle over each tip top node (M4 pod model)."""
-    d = np.array([math.cos(psi), math.sin(psi), 0.0])
-    z0, t = _v(p, "pod_z0"), _v(p, "pod_t")
-    floor = rod(_v(p, "pod_r"), z0, z0 + t, res.circ, d * _v(p, "r_motor"), (0, 0, 1))
-    out = [floor]
-    xl, hl, hw = _v(p, "truss_L"), _v(p, "saddle_len") / 2.0, _v(p, "saddle_w") / 2.0
-    for sgn in (+1.0, -1.0):
-        y = sgn * _v(p, "b_tip") / 2.0
-        box = M.box((xl - hl, y - hw, -z0), (xl + hl, y + hw, z0))
-        out.append(_to_body(box, psi, _v(p, "r_root")))
+def socket_bolt_xy(p: dict[str, P]) -> list[tuple[float, float]]:
+    """Body-frame xy of every socket bolt (two per arm, on the arm axis)."""
+    r0 = _v(p, "r_root")
+    out = []
+    for psi in arm_angles(int(round(_v(p, "n_rotors")))):
+        for xb in (_v(p, "bolt_x1"), _v(p, "bolt_x2")):
+            out.append(((r0 + xb) * math.cos(psi), (r0 + xb) * math.sin(psi)))
     return out
-
-
-def build_motor(p, res, psi) -> M.Mesh:
-    d = np.array([math.cos(psi), math.sin(psi), 0.0])
-    z0 = _v(p, "pod_z0") + _v(p, "pod_t")
-    return M.cylinder(_v(p, "motor_d") / 2.0, z0, z0 + _v(p, "motor_h"), n=res.circ, centre=d * _v(p, "r_motor"))
-
-
-def build_prop(p, res, psi) -> M.Mesh:
-    d = np.array([math.cos(psi), math.sin(psi), 0.0])
-    zr = _v(p, "z_rotor")
-    t = _v(p, "prop_t")
-    return M.cylinder(_v(p, "prop_D") / 2.0, zr - t / 2.0, zr + t / 2.0, n=res.circ, centre=d * _v(p, "r_motor"))
 
 
 # ---------------------------------------------------------------------------
@@ -360,8 +235,10 @@ def leg_loops(p: dict[str, P], res: Resolution, x0: float, y0: float):
     return [np.column_stack([u, y0 + s * v, np.full(len(u), z)]) for z, s in levels]
 
 
-def build_leg(p, res, i) -> M.Mesh:
-    return M.loft(leg_loops(p, res, _v(p, f"leg{i}_x"), _v(p, f"leg{i}_y")))
+def build_leg(p, res, i, psi) -> M.Mesh:
+    """Leg fin (NACA, chord along the flight direction) under its saddle clamp on arm i."""
+    fin = M.loft(leg_loops(p, res, _v(p, f"leg{i}_x"), _v(p, f"leg{i}_y")))
+    return M.Mesh.merge([fin, _to_body(clamp_mesh(p), psi, _v(p, "r_root"))])
 
 
 # ---------------------------------------------------------------------------
@@ -386,12 +263,15 @@ def build_gripper_disc(p, res) -> M.Mesh:
 
 
 def gripper_fairing_profile(p: dict[str, P], res: Resolution):
+    """(z, r_outer, r_inner) of the revolved fairing wall: the disc radius R_g at the disc, a cosine blend over
+    the duct length gduct_l to M5's fairing radius gfair_r, then straight up around the blower."""
     z0 = _v(p, "z_face") + _v(p, "disc_t")
+    duct = _v(p, "gduct_l")
     zeta = np.linspace(0.0, 1.0, res.revolve)
-    r_top = _v(p, "blower_d") / 2.0 + _v(p, "canopy_t")
-    r_bot = _v(p, "R_g")
-    r_out = r_top + (r_bot - r_top) * 0.5 * (1.0 + np.cos(np.pi * zeta))
-    return z0 + zeta * _v(p, "gfair_h"), r_out, r_out - _v(p, "canopy_t")
+    r_bot, r_f = _v(p, "R_g"), _v(p, "gfair_r")
+    r_out = np.append(r_f + (r_bot - r_f) * 0.5 * (1.0 + np.cos(np.pi * zeta)), r_f)
+    z = np.append(z0 + zeta * duct, z0 + _v(p, "gfair_h"))
+    return z, r_out, r_out - _v(p, "gfair_t")
 
 
 def build_gripper_fairing(p, res) -> M.Mesh:
@@ -400,7 +280,8 @@ def build_gripper_fairing(p, res) -> M.Mesh:
 
 
 def build_blower(p, res) -> M.Mesh:
-    z0 = _v(p, "z_face") + _v(p, "disc_t") + (_v(p, "gfair_h") - _v(p, "blower_l")) / 2.0
+    # on top of the duct; the nut gap of the socket bolts is between it and the base plate (M1 layout)
+    z0 = _v(p, "z_face") + _v(p, "disc_t") + _v(p, "gduct_l")
     return M.cylinder(_v(p, "blower_d") / 2.0, z0, z0 + _v(p, "blower_l"), n=res.circ)
 
 
@@ -447,28 +328,28 @@ def build_assembly(p: dict[str, P], res: Resolution | None = None) -> dict[str, 
                            exterior=exterior, color=COLORS.get(name, "#999999"), unit_mesh=meshes[0],
                            notes=list(notes or []))
 
-    add("canopy", [build_canopy(p, res)], mat["canopy"])
-    add("canopy_rib", [build_rib(p, res, k) for k in range(rib_count(p))], mat["canopy_rib"], exterior=False)
-    members = M.Mesh.merge(truss_member_meshes(p, res))
-    add("truss_members", [_to_body(members, s, r_root) for s in psis], mat["truss_members"],
-        notes=[f"{p.truss['joint']} joints, sections {sorted(set(p.truss['label']))}"] + p.truss["notes"])
-    if "truss_nodes" in mat:
-        nodes = M.Mesh.merge(truss_node_meshes(p, res))
-        add("truss_nodes", [_to_body(nodes, s, r_root) for s in psis], mat["truss_nodes"])
+    blade = blade_mesh(p)
+    add("arm_blade", [_to_body(blade, s, r_root) for s in psis], mat["arm_blade"],
+        notes=[f"option {p.blade['option']}, wall {_v(p, 'blade_t') * 1e3:.2f} mm; socket bolt holes in FreeCAD only"])
+    sock = M.Mesh.merge(socket_meshes(p))
+    add("arm_socket", [_to_body(sock, s, r_root) for s in psis], mat["arm_socket"],
+        notes=["tabs over the sleeve counted twice in the mesh (as in M4); FreeCAD fuses them"])
     add("hub_web", build_webs(p), mat["hub_web"], exterior=False)
     add("base_plate", [build_plate(p, _v(p, "z_base_plate"))], mat["base_plate"], exterior=False)
     add("top_plate", [build_plate(p, _v(p, "z_top_plate"))], mat["top_plate"], exterior=False)
-    add("motor_pod", [M.Mesh.merge(pod_meshes(p, res, s)) for s in psis], mat["motor_pod"])
+    pod = M.Mesh.merge(pod_meshes(p, res))
+    add("motor_pod", [_to_body(pod, s, r_root) for s in psis], mat["motor_pod"])
     leg_notes = []
     if _v(p, "notch_depth") >= _v(p, "leg_tc") * _v(p, "leg_chord") / 2.0:
         leg_notes.append("notch depth >= fin half-thickness; notch clamped to notch_min_fraction")
-    add("leg_fin", [build_leg(p, res, i) for i in range(4) if f"leg{i}_x" in p], mat["leg_fin"], notes=leg_notes)
+    add("leg_fin", [build_leg(p, res, i, s) for i, s in enumerate(psis) if f"leg{i}_x" in p], mat["leg_fin"],
+        notes=leg_notes)
     add("gripper_fairing", [build_gripper_fairing(p, res)], mat["gripper_fairing"])
     add("gripper_disc", [build_gripper_disc(p, res)], mat["gripper_disc"])
     # reference bodies (bought parts / payload): visual and CFD only
     add("motor", [build_motor(p, res, s) for s in psis], None, structural=False)
     add("prop_disk", [build_prop(p, res, s) for s in psis], None, structural=False, exterior=False)
-    add("battery", [build_battery(p, res)], None, structural=False, exterior=False)
+    add("battery", [build_battery(p, res)], None, structural=False)
     add("fc", [build_fc(p, res)], None, structural=False, exterior=False)
     add("blower", [build_blower(p, res)], None, structural=False, exterior=False)
     add("payload", [build_payload(p, res)], None, structural=False, exterior=False)
@@ -479,10 +360,17 @@ def build_assembly(p: dict[str, P], res: Resolution | None = None) -> dict[str, 
 # wetted solids for CFD (outer surfaces only, closed, may overlap each other)
 # ---------------------------------------------------------------------------
 
-def build_canopy_outer_solid(p: dict[str, P], res: Resolution) -> M.Mesh:
-    x, a, b, _, _, _ = canopy_sections(p, res)
-    zc = _v(p, "canopy_zc")
-    return _canopy_frame(p, M.loft([_ellipse_loop(xx, aa, bb, zc, res.circ) for xx, aa, bb in zip(x, a, b)]))
+def blade_outer_solid(p: dict[str, P]) -> M.Mesh:
+    """The blade's outer skin as a closed solid (socket start to stub end)."""
+    B = p.blade
+    return M.loft([section_points(B[s]["outer"], x) for x, s in blade_stations(p)])
+
+
+def build_hub_solid(p: dict[str, P]) -> list[M.Mesh]:
+    """The hub body that meets the flow: both plates and the box between them, closed (no board bay)."""
+    t = _v(p, "plate_t")
+    out = M.extrude(plate_outline(p), _v(p, "z_base_plate") - t / 2.0, _v(p, "z_top_plate") + t / 2.0)
+    return [out]
 
 
 def build_gripper_solid(p: dict[str, P], res: Resolution) -> list[M.Mesh]:
@@ -494,22 +382,25 @@ def build_gripper_solid(p: dict[str, P], res: Resolution) -> list[M.Mesh]:
 def cfd_solids(p: dict[str, P], res: Resolution | None = None) -> dict[str, list[M.Mesh]]:
     """Closed outer surfaces of every wetted body, grouped by CFD patch name.
 
-    "arms" holds every truss member and joint solid (socket plug + sleeve as one full cylinder) of the four arms.
-    Shell cavities, bores and internal parts are left out; the bodies overlap where they join
-    (snappyHexMesh keeps the fluid region around all of them).  Rotors are not bodies here (Case 3
-    models them as momentum sources).
+    "hub" is the plate stack closed between the plates plus the battery on top; "arms" the blade outer skins (the
+    sockets sit between the plates, inside "hub").  Shell cavities, bores and internal parts are left out; the bodies overlap where they
+    join (snappyHexMesh keeps the fluid region around all of them).  Rotors are not bodies here (Case 3 models
+    them as momentum sources).
     """
     res = res or Resolution()
     psis = _psis(p)
     r_root = _v(p, "r_root")
-    arm = truss_member_meshes(p, res) + truss_node_meshes(p, res, solid_sleeves=True)
-    groups: dict[str, list[M.Mesh]] = {"canopy": [build_canopy_outer_solid(p, res)], "arms": [], "pods": [],
+    groups: dict[str, list[M.Mesh]] = {"hub": build_hub_solid(p) + [build_battery(p, res)], "arms": [], "pods": [],
                                        "motors": [], "legs": [], "gripper": build_gripper_solid(p, res)}
+    blade = blade_outer_solid(p)
+    pod = pod_meshes(p, res)
+    sleeve = M.loft([section_points(p.blade["tip"]["sleeve"], x) for x in
+                     (_v(p, "blade_L") - _v(p, "pod_sleeve_len") / 2.0, _v(p, "blade_L") + _v(p, "pod_sleeve_len") / 2.0)])
     for s in psis:
-        groups["arms"] += [_to_body(m, s, r_root) for m in arm]
-        groups["pods"] += pod_meshes(p, res, s)
+        groups["arms"].append(_to_body(blade, s, r_root))
+        groups["pods"] += [_to_body(pod[0], s, r_root), _to_body(sleeve, s, r_root)]
         groups["motors"].append(build_motor(p, res, s))
-    groups["legs"] = [build_leg(p, res, i) for i in range(4) if f"leg{i}_x" in p]
+    groups["legs"] = [build_leg(p, res, i, s) for i, s in enumerate(psis) if f"leg{i}_x" in p]
     return {k: v for k, v in groups.items() if v}
 
 

@@ -9,49 +9,64 @@
   "n_iter": 2000,
   "timeout_s": 4800.0,
   "write_only": false,
-  "V": 5.872760310842112,
-  "v_i_mean": 4.6600106577491776,
-  "slipstream_factor": 1.260246111471063,
-  "section": "bare_tube",
-  "section_length": 0.025,
-  "section_width": 0.025,
-  "span": 0.0125,
-  "A_ref": 0.00031250000000000006,
+  "V": 6.69077648210095,
+  "v_i_mean": 4.529291831966655,
+  "member": 11,
+  "group": "bottom_chord",
+  "section": {
+    "kind": "rod",
+    "deep": 0.005,
+    "thin": 0.005,
+    "A": 1.963495408493621e-05,
+    "I_min": 3.067961575771282e-11,
+    "label": "rod 5.0"
+  },
+  "section_length": 0.005,
+  "section_width": 0.005,
+  "span": 0.0025,
+  "phi_deg": 85.98929029846488,
+  "sin_phi": 0.9975509939840557,
+  "V_max": 6.795429483402373,
+  "L_wetted": 0.07148684673858295,
+  "cdl_model": 0.0055000000000000005,
+  "D_member_model": 0.010754322911181287,
+  "D_arm_model": 0.05936647679380896,
+  "A_ref": 1.25e-05,
   "A_ref_def": "section width normal to the jet x slab span",
-  "l_ref": 0.025,
-  "L_immersed": 0.1651,
+  "l_ref": 0.005,
+  "force_arm_def": "D_arm_model x (CFD member download / model member download)",
   "drag_dir": [
     0.0,
     0.0,
     -1.0
   ],
-  "h0": 0.00625,
-  "h_surface_min": 0.0001953125,
+  "h0": 0.00125,
+  "h_surface_min": 3.90625e-05,
   "cells_background": [
     40,
     2,
     60
   ],
   "domain_lo": [
-    -0.125,
-    -0.00625,
-    -0.25
+    -0.025,
+    -0.00125,
+    -0.05
   ],
   "domain_hi": [
-    0.125,
-    0.00625,
-    0.125
+    0.025,
+    0.00125,
+    0.024999999999999994
   ],
   "patches": [
-    "arm"
+    "member"
   ],
   "U_inf": [
     0.0,
     0.0,
-    -5.872760310842112
+    -6.69077648210095
   ],
-  "k_inf": 0.0012933492625725874,
-  "omega_inf": 8.85608075266305,
-  "ref_length": 0.025,
+  "k_inf": 0.001678743372503819,
+  "omega_inf": 11.495028682600214,
+  "ref_length": 0.005,
   "disks": []
 }

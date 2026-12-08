@@ -29,7 +29,7 @@ from kestrel.core import paths
 
 from . import geometry as G
 from . import mesh as M
-from .params import DERIVED_RATIOS, arm_angles, cad_params, canopy_factor, canopy_stations
+from .params import DERIVED_RATIOS, arm_angles, cad_params
 
 SOURCE = "m7_cad"
 TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -38,9 +38,8 @@ NACA_COEFFS = [0.2969, -0.1260, -0.3516, 0.2843, -0.1036, 5.0]  # NACA 4-digit, 
 # M1 part groups (cad key -> CAD parts).  M1 reads cad_parts[<group>]["mass"]; M8 compares each group with the
 # sizing-module estimate (m_<group>).
 GROUPS = {
-    "canopy": ["canopy"],
-    "canopy_ribs": ["canopy_rib"],
-    "arm_trusses": ["truss_members", "truss_nodes"],
+    "arm_blades": ["arm_blade"],
+    "arm_sockets": ["arm_socket"],
     "hub_webs": ["hub_web"],
     "plates": ["base_plate", "top_plate"],
     "motor_pods": ["motor_pod"],
@@ -49,113 +48,84 @@ GROUPS = {
 }
 
 # parameter aliases each FreeCAD part needs
-_ARM = ["n_rotors", "arm_psi0"]
-_CANOPY = ["canopy_L", "canopy_W", "canopy_H", "canopy_xmax", "canopy_t", "canopy_zc", "canopy_xc", "canopy_inc"]
-_PLATE = _ARM + ["plate_half_side", "plate_r_clip", "plate_t"]
-_POD = _ARM + ["r_motor", "r_root", "truss_L", "b_tip", "pod_r", "pod_t", "pod_z0", "saddle_len", "saddle_w", "naca_xc"]
+_ARM = ["n_rotors", "arm_psi0", "r_root"]
+_BOLTS = ["bolt_hole_d", "bolt_x1", "bolt_x2"]
+_PLATE = _ARM + ["plate_half_side", "plate_r_clip", "plate_t"] + _BOLTS
+_MOTOR = _ARM + ["pod_z0", "pod_t", "motor_d", "motor_h", "r_motor", "motor_bc", "bolt_d", "mount_holes"]
+_MOTOR_IN = ["motor_stator_d", "motor_stator_h", "motor_slots", "motor_poles", "motor_shaft_d", "motor_shaft_top", "m_base_h", "m_cap_t", "m_gap", "m_tube_r", "m_yoke_r", "m_tooth_w", "m_coil_t", "m_can_t", "m_airgap", "m_stator_z0", "m_magnet_w"]
 NEEDS_BASE = {
-    "canopy": _CANOPY,
-    "canopy_rib": _CANOPY + ["rib_n", "rib_t", "rib_depth"],
-    "truss_members": _ARM + ["r_root", "naca_xc"],
-    "truss_nodes": _ARM + ["r_root"],
+    "arm_blade": _ARM + ["L_socket", "blade_L", "x_stub", "blade_c_root", "w_tab", "plate_t"] + _BOLTS,
+    "arm_socket": _ARM + ["L_socket", "b_socket", "w_tab", "blade_c_root", "plate_t"] + _BOLTS,
     "hub_web": _ARM + ["hub_side", "t_web", "z_web_lo", "z_web_hi"],
     "base_plate": _PLATE + ["z_base_plate"],
     "top_plate": _PLATE + ["z_top_plate"],
-    "motor_pod": _POD,
-    "leg_fin": ["leg_chord", "leg_tc", "notch_depth", "leg_z_bottom", "leg_h", "notch_z_frac", "notch_h", "naca_xc", "notch_min"]
+    "motor_pod": _ARM + ["blade_L", "pod_r", "pod_t", "pod_z0", "pod_sleeve_len", "motor_bc", "bolt_hole_d",
+                         "mount_holes", "head_clear_d", "head_h"],
+    "leg_fin": _ARM + ["leg_chord", "leg_tc", "notch_depth", "leg_z_bottom", "leg_h", "notch_z_frac", "notch_h",
+                       "naca_xc", "notch_min", "x_leg", "leg_clamp_len", "L_socket", "blade_L", "x_stub"]
     + [f"leg{i}_{c}" for i in range(4) for c in "xy"],
-    "gripper_fairing": ["z_face", "disc_t", "blower_d", "canopy_t", "R_g", "gfair_h"],
+    "gripper_fairing": ["z_face", "disc_t", "gduct_l", "gfair_t", "gfair_r", "R_g", "gfair_h"],
     "gripper_disc": ["R_g", "disc_t", "z_face", "r_0", "pad_count", "pad_size", "h_star"],
-    "motor": _ARM + ["pod_z0", "pod_t", "motor_d", "motor_h", "r_motor"],
+    "motor": _MOTOR,
+    # detailed bought parts (FreeCAD only): present when the catalog gives the motor's stator, slots and poles
+    "motor_bell": _MOTOR + _MOTOR_IN + ["prop_hub_d", "prop_hub_h", "z_rotor"],
+    "motor_winding": _MOTOR + _MOTOR_IN,
+    "prop": _ARM + ["r_motor", "z_rotor", "prop_hub_d", "prop_hub_h", "prop_blades"],
+    "fasteners": _ARM + _BOLTS + ["bolt_d", "head_d", "head_h", "nut_af", "nut_h", "screw_engage", "mount_holes",
+                                  "blade_c_root", "w_tab", "plate_t", "blade_L", "motor_bc", "pod_z0", "pod_t"],
     "prop_disk": _ARM + ["prop_D", "prop_t", "r_motor", "z_rotor"],
-    "battery": ["bat_L", "bat_W", "bat_H", "bat_x", "bat_y", "bat_z"],
+    "battery": ["bat_L", "bat_W", "bat_H", "bat_x", "bat_y", "bat_z", "bat_edge_r"],
     "fc": ["fc_L", "fc_W", "fc_H", "bat_z", "bat_H"],
-    "blower": ["z_face", "disc_t", "gfair_h", "blower_l", "blower_d"],
+    "blower": ["z_face", "disc_t", "gduct_l", "blower_l", "blower_d"],
     "payload": ["payload_d", "payload_t", "z_face", "h_star"],
 }
 # optional aliases: appended to a part when present (plate holes need the M9 stack pattern)
 _STACK = ["stack_pattern", "stack_hole_d", "pcb_yaw"]
-OPTIONAL_NEEDS = {"base_plate": _STACK, "top_plate": _STACK}
+OPTIONAL_NEEDS = {"base_plate": _STACK, "top_plate": _STACK, "motor": _MOTOR_IN, "prop": ["motor_shaft_d"]}
 # KiCad board models stacked between the plates, bottom first (scripts/build_pcb.py writes them)
 PCB_BOARDS = ["pdb", "fc"]
-STRUCTURAL = ["canopy", "canopy_rib", "truss_members", "truss_nodes", "hub_web", "base_plate", "top_plate",
-              "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc"]
-EXTERIOR = ["canopy", "truss_members", "truss_nodes", "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc",
-            "motor"]
-# part kinds whose FreeCAD solids are fused and cut where the mesh path only sums closed shells:
-# socket node = sphere U sleeves - bores; pod = floor U saddles - node seats (see freecad_vs_mesh)
-BOOLEAN_PARTS = ["truss_nodes", "motor_pod"]
-MACRO_STATIONS = 21
+STRUCTURAL = ["arm_blade", "arm_socket", "hub_web", "base_plate", "top_plate", "motor_pod", "leg_fin",
+              "gripper_fairing", "gripper_disc"]
+EXTERIOR = ["arm_blade", "arm_socket", "base_plate", "top_plate", "motor_pod", "leg_fin", "gripper_fairing",
+            "gripper_disc", "motor", "battery"]
+# part kinds whose FreeCAD solids are fused and drilled where the mesh path only sums closed shells:
+# socket = sleeve U tabs - bolt holes; blade and plates - bolt holes; pod = floor U sleeve; leg fin = fin run up
+# to the clamp, minus clamp and blade, U clamp ring (the mesh stops the fin at leg_h and overlaps the clamp)
+BOOLEAN_PARTS = ["arm_blade", "arm_socket", "base_plate", "top_plate", "motor_pod", "leg_fin"]
 
 
 # ---------------------------------------------------------------------------
 # macro
 # ---------------------------------------------------------------------------
 
-def macro_params(p: dict, n_stations: int = MACRO_STATIONS) -> tuple[list[dict], list[list[str]]]:
-    """Params rows for the spreadsheet (mm at the CAD boundary) and canopy station aliases."""
+def macro_params(p: dict) -> list[dict]:
+    """Params rows for the spreadsheet (mm at the CAD boundary)."""
     rows = []
     for k, v in p.items():
         if v.unit == "m":
             rows.append({"alias": k, "value": round(v.value * 1e3, 6), "unit": "mm", "desc": v.desc})
         else:
             rows.append({"alias": k, "value": round(v.value, 9), "unit": v.unit, "desc": v.desc})
-    xi = canopy_stations(n_stations, p["canopy_xmax"].value, p["canopy_tip_xi"].value)
-    f = canopy_factor(xi, p["canopy_xmax"].value, p["canopy_nnose"].value, p["canopy_ntail"].value)
-    stations = []
-    for i, (a, b) in enumerate(zip(xi, f)):
-        ka, kb = f"cs_xi_{i:02d}", f"cs_f_{i:02d}"
-        rows.append({"alias": ka, "value": round(float(a), 9), "unit": "-", "desc": f"canopy station {i}: s/L"})
-        rows.append({"alias": kb, "value": round(float(b), 9), "unit": "-", "desc": f"canopy station {i}: section factor"})
-        stations.append([ka, kb])
-    return rows, stations
+    return rows
 
 
-def rib_aliases(p: dict) -> list[list[str]]:
-    """[xi alias, section-factor alias] of every canopy rib, nose first."""
-    return [[f"rib_xi_{k:02d}", f"rib_f_{k:02d}"] for k in range(G.rib_count(p))]
-
-
-def truss_macro_data(T: dict) -> dict:
-    """The truss of params.truss_cad in mm (CAD boundary) for the macro's TRUSS block."""
+def blade_macro_data(B: dict) -> dict:
+    """The section loops of params.blade_sections in mm (CAD boundary) for the macro's BLADE block."""
     mm = 1e3
-
-    def scale(rows, keys):
-        return [{k: (v * mm if k in keys else v) for k, v in r.items()} for r in rows]
-
-    return {
-        "joint": T["joint"],
-        "nodes": (np.asarray(T["nodes"]) * mm).round(6).tolist(),
-        "members": T["members"],
-        "kind": T["kind"],
-        "deep": [d * mm for d in T["deep"]],
-        "thin": [d * mm for d in T["thin"]],
-        "axis": T["axis"],
-        "deep_dir": T["deep_dir"],
-        "length": [d * mm for d in T["length"]],
-        "trim": (np.asarray(T["trim"]) * mm).tolist(),
-        "node_R": [r * mm for r in T["node_R"]],
-        "sleeves": scale(T["sleeves"], {"r_in", "r_out", "s0", "s1"}),
-        "cheeks": scale(T["cheeks"], {"l_ov", "w", "thin", "t"}),
-        "tip_top": T["tip_top"],
-    }
+    return {name: {k: (np.asarray(B[name][k]) * mm).round(6).tolist() for k in ("outer", "inner", "sleeve")}
+            for name in B if isinstance(B[name], dict)}
 
 
 def render_macro(p: dict, ctx, out_dir: Path, iteration: int = 0) -> str:
     env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), undefined=StrictUndefined, keep_trailing_newline=True)
     tpl = env.get_template("kestrel_b.FCMacro.j2")
-    rows, stations = macro_params(p)
-    st_aliases = [a for pair in stations for a in pair]
-    ribs = rib_aliases(p)
+    rows = macro_params(p)
     needs = {}
     for part, aliases in NEEDS_BASE.items():
         if any(a not in p for a in aliases):
-            continue  # optional part (e.g. fc without fc_dims, no ribs)
-        if part == "truss_nodes" and not p.truss["node_material"]:
-            continue  # integral joints: no node solids
-        extra = st_aliases if part == "canopy" else [a for pair in ribs for a in pair] if part == "canopy_rib" else []
+            continue  # optional part (e.g. fc without fc_dims)
         opt = [a for a in OPTIONAL_NEEDS.get(part, []) if a in p]
-        needs[part] = aliases + extra + opt
+        needs[part] = aliases + opt
     mat = G.part_materials(p)
     printed = [k for k in STRUCTURAL if k in mat and ctx.mats.materials[ctx.mats.assignments[mat[k]]].kind == "printed"]
     return tpl.render(
@@ -163,16 +133,26 @@ def render_macro(p: dict, ctx, out_dir: Path, iteration: int = 0) -> str:
         out_dir=str(out_dir),
         params=rows,
         needs=needs,
-        canopy_stations=stations,
-        rib_stations=ribs,
-        truss=truss_macro_data(p.truss),
+        blade=blade_macro_data(p.blade),
+        prop={"stations": [{"r": round(s["r"] * 1e3, 6), "loop": (np.asarray(s["loop"]) * 1e3).round(6).tolist()}
+                           for s in p.prop["stations"]], "spin": p.prop["spin"]},
+        author=getattr(ctx.req, "author", "") or "",
         naca_coeffs=NACA_COEFFS,
         res={"naca": 40, "revolve": 24, "stl_lin_mm": 0.05, "stl_ang_rad": 0.2, "preview_mm": 0.5},
         structural=STRUCTURAL,
         printed=printed,
         exterior=EXTERIOR,
-        pcb_steps=[[b, str(paths.OUTPUTS / "pcb" / b / f"kestrel_{b}.step")] for b in PCB_BOARDS],
+        # relative to the macro's folder (forward slashes), so the macro is not tied to one checkout or OS
+        pcb_steps=[[b, _relpath(paths.OUTPUTS / "pcb" / b / f"kestrel_{b}.step", out_dir)] for b in PCB_BOARDS],
     )
+
+
+def _relpath(target: Path, start: Path) -> str:
+    """target relative to start, with forward slashes; absolute when there is no relative path (two drives)."""
+    try:
+        return Path(os.path.relpath(Path(target).resolve(), Path(start).resolve())).as_posix()
+    except ValueError:
+        return Path(target).resolve().as_posix()
 
 
 def find_freecadcmd() -> str | None:
@@ -188,11 +168,13 @@ def run_freecad(macro: Path, timeout: float = 600.0) -> dict:
         return {"ran": False, "reason": "freecadcmd not found (set KESTREL_FREECADCMD or install FreeCAD)"}
     t0 = time.time()
     try:
-        proc = subprocess.run([exe, str(macro)], capture_output=True, text=True, timeout=timeout, cwd=str(macro.parent))
+        # FreeCAD prints UTF-8; decode it as such whatever the console code page (Windows)
+        proc = subprocess.run([exe, str(macro)], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=timeout, cwd=str(macro.parent))
     except subprocess.TimeoutExpired:
         return {"ran": False, "reason": f"freecadcmd timed out after {timeout:.0f} s"}
     log = macro.parent / "freecad_build.log"
-    log.write_text(proc.stdout + "\n--- stderr ---\n" + proc.stderr)
+    log.write_text(proc.stdout + "\n--- stderr ---\n" + proc.stderr, encoding="utf-8")
     mp = macro.parent / "kestrel_b_massprops_freecad.json"
     if not mp.exists():
         return {"ran": False, "reason": f"macro produced no mass properties (exit {proc.returncode}); see {log}"}
@@ -441,8 +423,8 @@ def run(state, ctx) -> dict:
 def template_numeric_literals(text: str) -> list[str]:
     """Numeric literals in the template outside the allowed set (test helper)."""
     # pure numbers, not dimensions: indices, halves, full turn / right angle in degrees,
-    # polynomial powers of the NACA thickness law, version-tuple slice
-    allowed = {"0", "1", "2", "3", "4", "0.0", "1.0", "2.0", "0.5", "360", "360.0", "90"}
+    # polynomial powers of the NACA thickness law, version-tuple slice, sides of a hexagon (nut)
+    allowed = {"0", "1", "2", "3", "4", "6", "0.0", "1.0", "2.0", "0.5", "360", "360.0", "90"}
     code = re.sub(r"#.*", "", text)
     code = re.sub(r"\"[^\"]*\"|'[^']*'", "", code)
     lits = re.findall(r"(?<![\w.%])(\d+\.\d+|\d+)(?![\w.])", code)

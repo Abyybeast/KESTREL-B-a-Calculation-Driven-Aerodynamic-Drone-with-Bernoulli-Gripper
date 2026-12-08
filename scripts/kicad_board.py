@@ -14,6 +14,13 @@ import sys
 
 import pcbnew
 
+try:  # a wx assert (date stamp of WriteDRCReport, Windows) opens a dialog that hangs or traps a headless run
+    import wx
+
+    wx.DisableAsserts()
+except Exception:  # pragma: no cover - KiCad without wxPython
+    pass
+
 import kicad_route  # same folder (scripts/): via-site checks against the board's own rules
 
 FP_DIR = os.environ.get("KICAD9_FOOTPRINT_DIR", "/usr/share/kicad/footprints")
@@ -32,6 +39,12 @@ def main(spec_path, pcb_path):
     spec = json.load(open(spec_path))
     board = pcbnew.NewBoard(pcb_path)
     board.SetCopperLayerCount(spec["layers"])
+    tb = board.GetTitleBlock()
+    tb.SetTitle(spec.get("title", ""))
+    tb.SetRevision(spec.get("rev", ""))
+    tb.SetCompany("KESTREL-B")
+    if spec.get("author"):
+        tb.SetComment(0, f"by {spec['author']}")
     ds = board.GetDesignSettings()
     r = spec["rules"]
     ds.SetBoardThickness(mm(spec["thickness_mm"]))

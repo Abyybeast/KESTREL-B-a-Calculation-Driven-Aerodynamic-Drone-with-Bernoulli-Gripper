@@ -1,0 +1,23 @@
+# KESTREL-B DEMO VIDEO SCENES
+# format:  key | seconds on screen | caption (empty = no caption; " // " new line; " || " next caption)
+# Delete or move lines to change the order. Text is free.
+# 3D keys:  hero anatomy takeoff approach section pressure grip carry land
+#   (a 3D scene is rendered once at the length in RENDER_D and played faster to fit its seconds)
+# Screen-recording keys (files in rec\):  rec_fly rec_views rec_pick rec_study rec_elec rec_report
+#   (played at the speed in REC_SPEED)
+judul    | KESTREL-B  |  by Afif Cahya Kautsar
+penutup  | by Afif Cahya Kautsar
+
+rec_fly   | 7.5 | CAE lab: the M6 mission flown live, 6-DOF model with a Kalman estimate
+rec_views | 8   |
+rec_pick  | 7.5 | Pickup study: the flight log replayed through the gripper model
+rec_study | 8   | 3D study: blade arm stress and vibration modes (CalculiX)
+rec_elec  | 7.8 | Electronics: voltage drop and heating on the routed boards
+hero      | 4   |
+anatomy   | 5   |
+approach  | 4   |
+section   | 8   | The blower air turns 90° and spreads out through a 0.73 mm gap (drawn 6×)
+pressure  | 8   | The air slows from 72 to 13 m/s as it spreads. // By Bernoulli, the fast air at the centre has low pressure, −2.6 kPa
+grip      | 6   | The low pressure lifts the 100 g part with 1.76 N at a 0.73 mm gap
+carry     | 7   | Maximum payload 0.12 kg: peak lift 2.63 N, safety factor 2
+land      | 10  | Pro: lifts up to 0.12 kg on a 0.73 mm air film, with no seal or suction cup. // The 97 mm disc suits a 4-inch wafer or a light, flat sheet. || Con: lift is vertical only, and the blower draws 42 W all flight. // A vortex gripper gives 2.4× more lift per watt.

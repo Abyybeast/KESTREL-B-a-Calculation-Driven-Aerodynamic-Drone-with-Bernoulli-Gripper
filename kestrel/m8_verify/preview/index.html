@@ -68,6 +68,7 @@ pre{overflow-x:auto;background:var(--axes);border:1px solid var(--line);padding:
 <body>
 <header class="band"><div class="wrap">
 <h1>KESTREL-B: the calculated airframe</h1>
+<p class="note" id="byline"></p>
 <p class="lead" id="finding">Loading the design state…</p>
 <div class="kf" id="kf"></div>
 </div></header>
@@ -138,7 +139,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const f=(v,d=2)=>v==null||!isFinite(+v)?'—':(+v).toFixed(d);
 let S,MESH,MIS;const V=k=>S.values[k]?.value;
 const MOD={m1_mass:'M1 Mass',m2_propulsion:'M2 Propulsion',m3_aero:'M3 Aero',m4_structure:'M4 Structure',m5_gripper:'M5 Gripper',m6_dynamics:'M6 Dynamics',m7_cad:'M7 CAD',m8_verify:'M8 Verify',m9_electronics:'M9 Electronics',drawings:'2-D drawings'};
-const NAME={canopy:'Canopy',canopy_rib:'Canopy ring ribs',canopy_ribs:'Canopy ring ribs',arm_truss:'Truss arms',arm_trusses:'Truss arms',truss_member:'Truss members',truss_node:'Truss nodes',hub_web:'Hub box webs',hub_webs:'Hub box webs',plates:'Plates (box flanges)',motor_pod:'Motor pods',base_plate:'Base plate',top_plate:'Top plate',leg_fin:'Leg fins',gripper_fairing:'Gripper fairing',gripper_disc:'Gripper disc',motor:'Motors',prop_disk:'Prop disks',battery:'Battery',blower:'Blower / impeller',payload:'Payload',pcb_pdb:'Power / gripper board (KiCad)',pcb_fc:'Flight controller (KiCad)',stack_spacers:'Stack spacers'};
+const NAME={arm_blade:'Blade arms (NACA shell)',arm_blades:'Blade arms (NACA shell)',arm_socket:'Root sockets',arm_sockets:'Root sockets',hub_web:'Hub box webs',hub_webs:'Hub box webs',plates:'Plates (box flanges)',motor_pod:'Motor pods',base_plate:'Base plate',top_plate:'Top plate',leg_fin:'Leg fins',gripper_fairing:'Gripper fairing',gripper_disc:'Gripper disc',motor:'Motors',prop_disk:'Prop disks',battery:'Battery',blower:'Blower / impeller',payload:'Payload',pcb_pdb:'Power / gripper board (KiCad)',pcb_fc:'Flight controller (KiCad)',stack_spacers:'Stack spacers'};
 const get=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
 
 function text(){
@@ -146,9 +147,11 @@ function text(){
  const bad=S.requirements.filter(r=>!r.pass).map(r=>r.id);
  const fails=S.cross_checks.filter(c=>c.status==='fail');
  const closure=fails.length?` The design is <b>not closed yet</b>: ${fails.length} cross-method check${fails.length>1?'s disagree':' disagrees'} beyond tolerance (${esc(fails.map(c=>c.check.split(':')[0].toLowerCase()).join('; '))}), reported below and not tuned away.`:' Every cross-method check agrees within tolerance.';
+ $('#byline').textContent=S.meta.author?'by '+S.meta.author:'';
  $('#finding').innerHTML=`The design loop ${conv?'converged':'<b>did not converge</b>'} in <b>${esc(it)} iterations</b> at <b>${f(V('m_auw'),3)} kg</b> all-up mass, and <b>${n} of ${N}</b> requirements are met${bad.length?' (open: '+esc(bad.join(', '))+')':''}.${closure}`;
+ const PC=V('payload_capacity')||{};
  const K=[['All-up mass',f(V('m_auw'),3)+' kg','R1 ≤ 2.0 kg'],['Hover endurance',f(V('t_hover')/60,1)+' min','gripper on '+f(V('t_hover_gripper')/60,1)+' min'],['Thrust / weight',f(V('tw_ratio'),2),'hover throttle '+f(V('throttle_hover'),2)],
-  ['Gripper capacity',f(V('gripper_payload_capacity')*1000,0)+' g',esc(V('gripper_type'))+', need 100 g'],['Min-power speed',f(V('V_min_power'),2)+' m/s','R7: 10 ± 2 m/s'],['Arm f1 / f_rotor',f(V('f1_ratio'),2),'R9 ≥ 1.3']];
+  ['Payload capacity',PC.m_max==null?'—':f(PC.m_max,2)+' kg',PC.governing?'limited by '+esc(PC.governing):'gripper '+f(V('gripper_payload_capacity')*1000,0)+' g'],['Min-power speed',f(V('V_min_power'),2)+' m/s','R7: 10 ± 2 m/s'],['Arm f1 / f_rotor',f(V('f1_ratio'),2),'R9 ≥ 1.3']];
  $('#kf').innerHTML=K.map(k=>`<div><small>${k[0]}</small><b>${k[1]}</b><br><i>${k[2]}</i></div>`).join('');
  $('#rqh').textContent=`Requirements R1–R12: ${n} of ${N} met`;
  $('#rq tbody').innerHTML=S.requirements.map(r=>{const m=r.margin==null?0:Math.max(0,Math.min(1,r.margin));
@@ -156,13 +159,13 @@ function text(){
  $('#cc tbody').innerHTML=S.cross_checks.map(c=>{const rel=(c.kind||'rel')==='rel';const e=c.error==null?'—':(rel?(c.error*100).toFixed(1)+' %':f(c.error,3));const t=rel?(c.tolerance*100).toFixed(0)+' %':f(c.tolerance,3);
   const cls=c.status==='pass'?'ok':c.status==='fail'?'bad':'na';
   return `<tr><td>${esc(c.check)}${c.note?`<br><span class="note">${esc(c.note)}</span>`:''}</td><td class="n">${esc(c.a)} = ${c.value_a==null?'—':esc((+c.value_a).toPrecision(4))}</td><td class="n">${esc(c.b)} = ${c.value_b==null?'—':esc((+c.value_b).toPrecision(4))}</td><td class="n">${e}</td><td class="n">${t}</td><td class="st ${cls}">${esc(c.status)}</td></tr>`}).join('');
- const cp=V('canopy_params')||{},gc=V('gripper_compare')||{},mg=V('margins')||{},rl=mg.roll||Object.values(mg)[0]||{};
+ const AR=S.arm||{},HP=V('hub_params')||{},LP=V('leg_params')||{},gc=V('gripper_compare')||{},mg=V('margins')||{},rl=mg.roll||Object.values(mg)[0]||{};
  const D=[['Prop / motor / battery',`${V('prop_id')} / ${V('motor_id')} / ${V('battery_id')}`],['ESC',V('esc_id')],['Wheelbase',f(V('L_wheelbase')*1000,0)+' mm'],
-  ['Hover',`${f(V('rpm_hover'),0)} rpm, ${f(V('P_hover'),0)} W, FM ${f(V('FM_bemt'),3)}`],['Canopy L × W × H',`${f(cp.L*1000,0)} × ${f(cp.W*1000,0)} × ${f(cp.H*1000,0)} mm, C_D ${f(V('CD_body'),3)}`],
+  ['Hover',`${f(V('rpm_hover'),0)} rpm, ${f(V('P_hover'),0)} W, FM ${f(V('FM_bemt'),3)}`],['Hub (plate stack) frontal area / C_D',`${f(V('body_frontal_area')*1e4,1)} cm², C_D ${f(V('CD_body'),3)}`],
   ['Cruise pitch / drag',`${f(V('theta_cruise')*57.2958,1)}°, ${f(V('D_total_cruise'),2)} N at 10 m/s`],
-  ['Truss arms (bridge-like)',`option ${esc(V('truss_option'))}: ${esc((S.values.truss_option?.note||'').split(':')[0])}; ${f(V('L_arm')*1000,0)} mm from the hub web, ${f((V('m_arm_trusses')||0)*250,1)} g per arm, download ${f(V('arm_download'),3)} N`],
-  ['Hub box girder',`${f((V('hub_params')||{}).side*1000,0)} mm square turned to face the arms, ${f((V('hub_params')||{}).h_box*1000,0)} mm deep, webs ${f((V('hub_params')||{}).t_web*1000,1)} mm, plates ${f(V('plate_t')*1000,1)} mm`],
-  ['Canopy ring ribs',`${(V('rib_params')||{}).n_ribs} ribs at ${f((V('rib_params')||{}).spacing*1000,0)} mm, ${f((V('rib_params')||{}).depth*1000,1)} mm deep`],['Arm tip deflection / f1',`${f(V('delta_tip')*1000,3)} mm / ${f(V('f1_arm'),0)} Hz`],
+  ['Blade arms (X frame)',`option ${esc(AR.key)}: ${esc((AR.option||'').split(':')[0])}; NACA 00${f((AR.tc||0)*100,0).padStart(2,'0')} shell, chord ${f(AR.c_root*1000,0)} → ${f(AR.c_tip*1000,0)} mm (vertical), wall ${f(AR.t_wall*1000,2)} mm, ${f(AR.L*1000,0)} mm free span, ${f((AR.m_blade||0)*1000,1)} g per blade, download ${f(V('arm_download'),3)} N`],
+  ['Hub box girder',`${f(HP.side*1000,0)} mm square turned to face the arms, ${f(HP.h_box*1000,0)} mm deep, webs ${f(HP.t_web*1000,1)} mm, plates ${f(V('plate_t')*1000,1)} mm`],
+  ['Landing gear (leg fins)',`NACA 00${f((LP.tc||0)*100,0).padStart(2,'0')}, chord ${f(LP.chord*1000,0)} mm, ${f(LP.height*1000,0)} mm high; structural payload limit ${f(V('payload_limit_structure'),2)} kg`],['Arm tip deflection / f1',`${f(V('delta_tip')*1000,3)} mm / ${f(V('f1_arm'),0)} Hz`],
   ['Min. safety factor',`${f(V('SF_min'),2)} (${S.values.SF_min?.note||''})`],['Gripper',`${V('gripper_type')}, R_g ${f(V('R_g')*1000,1)} mm, peak ${f(V('F_peak'),2)} N vs ${f(V('F_required'),2)} N required`],
   ['Lift per watt','Bernoulli '+f(gc.bernoulli?.lift_per_watt,3)+' N/W, vortex '+f(gc.vortex?.lift_per_watt,3)+' N/W'],
   ['Roll loop margins',`GM ${f(rl.GM_dB,1)} dB, PM ${f(rl.PM_deg,0)}°, f_c ${f(rl.f_c_hz,1)} Hz`],['Peak accelerations (M6 → M5)',`a_z ${f(V('a_z_max'),2)}, a_xy ${f(V('a_xy_max'),2)} m/s²`],
@@ -216,7 +219,7 @@ function fig(){
  const asm=new T.Group(),mis=new T.Group(),drone=new T.Group(),axg=new T.Group();scene.add(asm,mis,axg);mis.add(drone);drone.scale.setScalar(.001);
  const byName={};const pk=[];
  for(const p of MESH.parts){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(p.vertices.flat()),3));g.setIndex(p.faces.flat());g.computeVertexNormals();
-  const a=p.name==='prop_disk'?.25:p.name==='canopy'?.88:1;const mt=new T.MeshLambertMaterial({color:p.color,side:T.DoubleSide,transparent:a<1,opacity:a,depthWrite:a>.5});
+  const a=p.name==='prop_disk'?.25:1;const mt=new T.MeshLambertMaterial({color:p.color,side:T.DoubleSide,transparent:a<1,opacity:a,depthWrite:a>.5});
   const m=new T.Mesh(g,mt);m.userData=p;asm.add(m);pk.push(m);const l=[m];if(p.name!=='payload'){const d=new T.Mesh(g,mt);d.userData=p;drone.add(d);l.push(d)}byName[p.name]=l}
  const bb=new T.Box3().setFromObject(asm);
  $('#lg').innerHTML=MESH.parts.map(p=>`<label><input type="checkbox" checked data-p="${esc(p.name)}"><span class="sw" style="background:${esc(p.color)}"></span>${esc(NAME[p.name]||p.name)}<small>${p.count>1?'×'+esc(p.count):''}</small></label>`).join('');

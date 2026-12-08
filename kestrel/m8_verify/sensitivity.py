@@ -1,6 +1,6 @@
 """±10 % sensitivity study on the converged design (PLAN §11).
 
-The design (prop, motor, battery, tube, canopy) is frozen; one input at a time is
+The design (prop, motor, battery, blade arms, hub) is frozen; one input at a time is
 perturbed and the outputs that carry requirements are recomputed with the same
 models the design modules use:
 
@@ -40,7 +40,7 @@ def cases(ctx: Context) -> list[Case]:
     rho_hot = air_density(ctx.env.p_atm, T_hot)
     out = []
     for lv, f in (("-10%", 0.9), ("+10%", 1.1)):
-        out += [Case("All-up mass", lv, m=f), Case("Prop efficiency", lv, eff=f), Case("Body drag C_D", lv, cd=f),
+        out += [Case("All-up mass", lv, m=f), Case("Prop efficiency", lv, eff=f), Case("Body drag coefficient", lv, cd=f),
                 Case("Tube modulus E", lv, E=f), Case("Air density", lv, rho=ctx.env.rho * f)]
     out.append(Case("Air density", f"hot day {T_hot - 273.15:.0f} C", rho=rho_hot, mu=air_viscosity(T_hot)))
     return out
@@ -89,23 +89,23 @@ class HoverModel:
                 "throttle_hover": hov.throttle}
 
 
-def v_min_power(state: DesignState, ctx: Context, case: Case) -> float:
+def forward_outputs(state: DesignState, ctx: Context, case: Case) -> dict:
+    """Minimum-power speed and the R7 cruise power excess for one case."""
     from kestrel.m1_mass.layout import layout  # noqa: PLC0415
-    from kestrel.m3_aero import canopy as cn  # noqa: PLC0415
-    from kestrel.m3_aero import forward_flight, min_power_speed  # noqa: PLC0415
+    from kestrel.m3_aero import cruise_power_excess, forward_flight, min_power_speed  # noqa: PLC0415
 
     c = _ctx_with_air(ctx, case.rho or ctx.env.rho, case.mu or ctx.env.mu)
-    canopy = cn.Canopy(**state["canopy_params"])
     speeds = np.arange(4.0, 16.01, 2.0 if ctx.fast else 1.0)
-    ff = forward_flight(state, c, canopy, layout(state, c), speeds, cd_scale=case.cd, mass_scale=case.m)
-    return min_power_speed(ff)
+    ff = forward_flight(state, c, layout(state, c), speeds, cd_scale=case.cd, mass_scale=case.m)
+    return {"V_min_power": min_power_speed(ff), "cruise_power_excess": cruise_power_excess(ff, ctx.di.cruise_speed)}
 
 
 def run_study(state: DesignState, ctx: Context) -> dict:
     hm = HoverModel(state, ctx)
     base_h = hm()
     base = dict(base_h)
-    base["V_min_power"] = v_min_power(state, ctx, Case("base", "base"))
+    base_f = forward_outputs(state, ctx, Case("base", "base"))
+    base.update(base_f)
     base["delta_tip"] = float(state["delta_tip"])
     base["f1_ratio"] = float(state["f1_ratio"])
     rows = []
@@ -116,9 +116,9 @@ def run_study(state: DesignState, ctx: Context) -> dict:
         else:
             out.update(base_h)
         if c.m != 1 or c.cd != 1 or c.rho is not None:
-            out["V_min_power"] = v_min_power(state, ctx, c)
+            out.update(forward_outputs(state, ctx, c))
         else:
-            out["V_min_power"] = base["V_min_power"]
+            out.update(base_f)
         out["delta_tip"] = base["delta_tip"] / c.E
         out["f1_ratio"] = base["f1_ratio"] * math.sqrt(c.E)
         for k, v in out.items():

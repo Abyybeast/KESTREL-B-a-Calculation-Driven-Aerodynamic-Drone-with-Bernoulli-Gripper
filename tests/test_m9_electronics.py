@@ -7,6 +7,7 @@ marked ``external``.
 
 import json
 import math
+import os
 import shutil
 
 import pytest
@@ -202,6 +203,20 @@ def test_m9_runs_on_reference(params):
         assert set(c) >= {"name", "value", "limit", "comparator", "unit", "pass"}
 
 
+def test_fc_usb_is_a_jst_gh_header(params):
+    """FC USB port: 4-pin JST-GH, Holybro Pixhawk baseboard USB pinout (1 VBUS, 2 DM, 3 DP, 4 GND), no CC nets."""
+    from kestrel.m9_electronics import boards as bd
+
+    st, _ = params
+    b = bd.fc(st["pcb_params"])
+    usb = [c for c in b.comps if c.block == "usb" and c.ref.startswith("J")]
+    assert len(usb) == 1
+    j = usb[0]
+    assert j.fields["MPN"] == "SM04B-GHS-TB" and "JST_GH_SM04B" in j.footprint
+    assert j.pins == {"1": "VBUS", "2": "USB_DM", "3": "USB_DP", "4": "GND"}
+    assert not {"CC1", "CC2"} & set(b.nets())
+
+
 @needs_kicad
 def test_mcu_pin_functions_exist(ctx_min):
     """Every STM32 pin the FC uses offers the peripheral function the net needs."""
@@ -277,7 +292,7 @@ def test_pdb_pour_links_and_shunt_orientation(params):
 
 @pytest.mark.external
 @needs_kicad
-@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
+@pytest.mark.skipif(shutil.which(os.environ.get("KICAD_CLI", "kicad-cli")) is None, reason="kicad-cli not installed")
 def test_schematic_netlist_round_trip(params, tmp_path):
     """The generated schematic, read back by KiCad, has exactly the connectivity of boards.py."""
     from kestrel.m9_electronics import boards as bd
@@ -287,7 +302,7 @@ def test_schematic_netlist_round_trip(params, tmp_path):
     p = json.loads(json.dumps(st["pcb_params"], default=float))
     for b in (bd.pdb(p), bd.fc(p)):
         sch = tmp_path / f"{b.name}.kicad_sch"
-        sch.write_text(kicad_sch.build(b)[0])
+        sch.write_text(kicad_sch.build(b)[0], encoding="utf-8")
         assert kicad_build.verify_netlist(b, kicad_build.export_netlist(sch)) == []
         erc = kicad_build.erc(sch)
         # the only accepted ERC error: BMI088 SDO1/SDO2 (output pins in the KiCad symbol, tri-state

@@ -64,7 +64,7 @@ def test_requirements_config_complete():
 def test_materials_reject_pla():
     mats = load_materials()
     raw = mats.model_dump()
-    raw["assignments"]["canopy"] = "pla"
+    raw["assignments"]["leg_fin"] = "pla"
     with pytest.raises(ValidationError):
         Materials(**raw)
 
@@ -107,3 +107,48 @@ def test_real_catalog_has_sources():
     for name in CATALOG_FILES:
         df = load_catalog(name)
         assert df["has_source"].all(), f"{name}: every real part must cite a source"
+
+
+def test_plot_text_has_no_code_names(tmp_path):
+    """Plot text: raw underscores outside $...$ are flagged; mathtext and catalog display names pass."""
+    from kestrel.core import plotting
+
+    fig, ax = plotting.figure()
+    ax.plot([0, 1], [0, 1], label="$V_{mp}$ = 7.9 m/s")
+    ax.set_xlabel("All-up mass $m_{AUW}$ [kg]")
+    ax.set_title("m_auw [kg]")
+    ax.legend()
+    assert plotting.stray_underscores(fig) == ["m_auw [kg]"]
+    ax.set_title("Motor map")
+    assert plotting.stray_underscores(fig) == []
+    plotting.plt.close(fig)
+
+    (tmp_path / "motors.csv").write_text(
+        "id,manufacturer,model,source_url\ntm_mn3508_kv580,T-Motor,MN3508 KV580,https://store.tmotor.com\n")
+    assert plotting.part_name("tm_mn3508_kv580", tmp_path) == "T-Motor MN3508 KV580"
+    assert plotting.part_name("unknown_part_x", tmp_path) == "unknown part x"
+
+
+def test_legend_moved_off_data():
+    """A legend placed over a line is moved so that it covers no data point."""
+    from kestrel.core import plotting
+
+    fig, ax = plotting.figure()
+    x = np.linspace(0, 1, 50)
+    ax.plot(x, x, label="diagonal")            # runs through the upper-right corner
+    ax.axhline(0.5, color="k", label="limit")  # full-width line: allowed under a legend
+    ax.legend(loc="upper right")
+    fig.canvas.draw()
+    assert plotting._covered(ax, fig.canvas.get_renderer()) > 0
+    moved = plotting.unclutter_legends(fig)
+    assert moved and plotting._covered(ax, fig.canvas.get_renderer()) == 0
+    plotting.plt.close(fig)
+
+
+def test_plot_words():
+    from kestrel.core import plotting
+
+    assert plotting.words("arm_blade") == "arm blade"
+    assert plotting.words("plate_base_plate") == "base plate"
+    assert plotting.words("rotor H (4)") == "rotor H (4)"
+    assert plotting.words("esc") == "ESC"

@@ -16,14 +16,15 @@ import numpy as np
 from kestrel.core import paths, plotting
 from kestrel.core.context import Context
 from kestrel.core.state import DesignState
+from kestrel.m1_mass.layout import disk_body_gap  # noqa: F401  (M8 checks the gap M2 sized)
 
-from . import report, sensitivity
+from . import payload, report, sensitivity
 
 SOURCE = "m8_verify"
 
 FMT = {"m_auw": ("{:.3f}", 1), "gripper_payload_capacity": ("{:.3f}", 1), "t_hover": ("{:.1f}", 1 / 60),
        "t_hover_gripper": ("{:.1f}", 1 / 60), "tw_ratio": ("{:.2f}", 1), "throttle_hover": ("{:.3f}", 1),
-       "V_min_power": ("{:.2f}", 1), "delta_tip": ("{:.3f}", 1000), "f1_ratio": ("{:.2f}", 1), "SF_min": ("{:.2f}", 1),
+       "V_min_power": ("{:.2f}", 1), "cruise_power_excess": ("{:.3f}", 1), "delta_tip": ("{:.3f}", 1000), "f1_ratio": ("{:.2f}", 1), "SF_min": ("{:.2f}", 1),
        "wind_pos_error": ("{:.3f}", 1)}
 DISPLAY_UNIT = {"t_hover": "min", "t_hover_gripper": "min", "delta_tip": "mm"}
 
@@ -48,7 +49,7 @@ def fmt_target(req) -> str:
         return f"{lo * s:g} – {hi * s:g} {u}".strip()
     if req.comparator == "abs_le":
         return f"{req.reference:g} ± {req.target * s:g} {u}"
-    return f"{req.comparator} {req.target * s:g} {u}".replace(" -", "")
+    return f"{req.comparator} {req.target * s:g} {u}".strip()
 
 
 def requirements_matrix(state: DesignState, ctx: Context) -> list[dict]:
@@ -74,8 +75,8 @@ def _check(name, a_label, a, b_label, b, tol, kind="rel", note="") -> dict:
 
 
 # CAD part group -> mass estimate written by the sizing module before any CAD exists
-SIZING_MASS = {"canopy": "m_canopy", "canopy_ribs": "m_canopy_ribs", "arm_trusses": "m_arm_trusses",
-               "hub_webs": "m_hub_webs", "plates": "m_plates", "leg_fins": "m_leg_fins", "motor_pods": "m_motor_pods"}
+SIZING_MASS = {"arm_blades": "m_arm_blades", "arm_sockets": "m_arm_sockets", "hub_webs": "m_hub_webs",
+               "plates": "m_plates", "leg_fins": "m_leg_fins", "motor_pods": "m_motor_pods"}
 
 
 def cad_mass_pairs(state: DesignState) -> dict[str, tuple[float, float]]:
@@ -90,20 +91,20 @@ def cad_mass_pairs(state: DesignState) -> dict[str, tuple[float, float]]:
 
 
 def cad_mass_checks(state: DesignState, di) -> list[dict]:
-    """CAD solids (M7) vs the analytic part masses of M3/M4/M5: total and the worst part group.
+    """CAD solids (M7) vs the analytic part masses of M4/M5: total and the worst part group.
 
     Once M7 has run, M1 uses the CAD masses, so comparing m_cad with m_auw would be circular;
     the independent comparison is CAD geometry vs the sizing modules' own volume models.
     """
     pairs = cad_mass_pairs(state)
     if not pairs:
-        return [_check("Structure mass: CAD solids vs sizing estimates", "CAD", None, "M3/M4/M5", None,
+        return [_check("Structure mass: CAD solids vs sizing estimates", "CAD", None, "M4/M5", None,
                        di.cad_mass_tolerance, note="M7 not run")]
     a, b = sum(p[0] for p in pairs.values()), sum(p[1] for p in pairs.values())
     detail = ", ".join(f"{g} {pa * 1e3:.0f}/{pb * 1e3:.0f} g" for g, (pa, pb) in pairs.items())
     worst = max(pairs, key=lambda g: abs(pairs[g][0] / pairs[g][1] - 1.0))
     wa, wb = pairs[worst]
-    return [_check("Structure mass: CAD solids vs sizing estimates (total)", "CAD", a, "M3/M4/M5", b,
+    return [_check("Structure mass: CAD solids vs sizing estimates (total)", "CAD", a, "M4/M5", b,
                    di.cad_mass_tolerance, note=f"CAD/sizing per group: {detail}"),
             _check(f"Worst part group: {worst.replace('_', ' ')}, CAD vs sizing estimate", "CAD", wa, "sizing", wb,
                    di.cad_part_mass_tolerance, note="the design uses the CAD mass (M1 after M7)")]
@@ -118,46 +119,52 @@ def _cfd_note(case: dict, level: str) -> str:
     return "; ".join(parts)
 
 
+def disk_gap_check(state: DesignState, ctx: Context) -> dict:
+    """With no canopy the battery is the tallest thing on the hub and can reach above the prop plane: the
+    disks must clear it (and the plates) in plan by the prop-to-prop tip clearance."""
+    from kestrel.m1_mass.layout import layout  # noqa: PLC0415
+
+    L, D = state.get("L_wheelbase"), state.get("prop_D")
+    name = "Prop disk to hub body (battery, plates) gap in plan"
+    need = ctx.di.tip_clearance_ratio * float(D or 0.0)
+    if L is None or D is None:
+        return _check(name, "gap", None, "required", need, 0.0, kind="abs")
+    lay = layout(state, ctx)
+    gap = disk_body_gap(float(L), float(D), lay["battery_dims"], lay["plate"]["half_side"])
+    ok = gap >= need - 1e-9
+    return {"check": name, "a": "gap", "b": "required", "value_a": gap, "value_b": need,
+            "error": max(0.0, need - gap), "tolerance": 0.0, "kind": "abs", "status": "pass" if ok else "fail",
+            "note": "required: the prop-to-prop tip clearance (tip_clearance_ratio x D)"}
+
+
 def cross_checks(state: DesignState, ctx: Context) -> list[dict]:
     di = ctx.di
-    out = []
+    out = [disk_gap_check(state, ctx)]
     out.append(_check("Hover shaft power: momentum (FM seed) vs BEMT", "momentum", state.get("P_shaft_momentum"),
                       "BEMT", state.get("P_shaft_bemt"), di.bemt_tolerance, note="Phase 2 gate"))
     fea = state.get("fea_report") or {}
-    if fea.get("ran"):
-        pin, frame = fea.get("truss") or {}, fea.get("frame") or {}
-        # same model, other solver: pin-jointed truss elements must reproduce the direct stiffness method
-        out.append(_check("Arm tip deflection: direct stiffness vs CalculiX truss elements (pin joints)", "FEA",
-                          pin.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_solver_tolerance,
-                          note="verifies the M4 solver chain; T3D2, same nodes, sections and loads"))
-        out.append(_check("Arm first mode: direct stiffness vs CalculiX truss elements (pin joints)", "FEA",
-                          pin.get("f1"), "DSM", state.get("f1_arm"), di.fea_solver_tolerance,
-                          note="lumped node and tip masses in both"))
-        # other physics: bonded joints are closer to rigid; the sizing assumes pins (conservative for stiffness)
-        out.append(_check("Arm tip deflection: pin-jointed design vs rigid-jointed frame (CalculiX B32R)", "FEA frame",
-                          frame.get("delta_tip"), "DSM", state.get("delta_tip"), di.fea_tolerance,
-                          note="joint rigidity effect; the frame is expected to be stiffer"))
-        out.append(_check("Arm first mode: pin-jointed design vs rigid-jointed frame (CalculiX B32R)", "FEA frame",
-                          frame.get("f1"), "DSM", state.get("f1_arm"), di.fea_tolerance,
-                          note="joint rigidity effect; the frame is expected to be stiffer"))
-    else:
-        out.append(_check("Arm tip deflection: direct stiffness vs FEA (CalculiX)", "FEA", None, "DSM",
-                          state.get("delta_tip"), di.fea_tolerance, note=fea.get("reason", "FEA not run")))
+    note = "S4 shell on the mid-surface, root clamped, tip body on a rigid body (mass cluster)"
+    out.append(_check("Arm tip deflection: beam model vs CalculiX shell model", "FEA", fea.get("delta_tip"),
+                      "beam", state.get("delta_tip"), di.fea_tolerance,
+                      note=note if fea.get("ran") else fea.get("reason", "FEA not run")))
+    out.append(_check("Arm first mode: beam model vs CalculiX shell model", "FEA", fea.get("f1"), "beam",
+                      state.get("f1_arm"), di.fea_tolerance,
+                      note=note if fea.get("ran") else fea.get("reason", "FEA not run")))
     cfd = state.get("cfd_report") or {}
     if cfd.get("ran") and cfd.get("D_cfd"):
         out.append(_check(f"Body drag at {cfd.get('V', di.cruise_speed):g} m/s: build-up vs CFD (OpenFOAM)", "CFD",
                           cfd.get("D_cfd"), "build-up", cfd.get("D_model"), di.cfd_tolerance,
                           note="rotors not modelled; " + _cfd_note(cfd.get("case1") or {}, cfd.get("level", "coarse"))))
         if cfd.get("cdl_cfd") is not None:
-            note2 = (f"member {cfd.get('case2_member')} in the slipstream, 2-D slab at its effective normal speed; "
+            note2 = (f"section {cfd.get('case2_member')} in the slipstream, 2-D slab at its effective normal speed; "
                      "steady RANS averaged over the last writes; "
                      + _cfd_note(cfd.get("case2") or {}, cfd.get("level", "coarse")))
-            out.append(_check("Truss member drag area per length in the rotor slipstream: cross-flow model vs CFD "
+            out.append(_check("Blade drag area per length in the rotor slipstream: cross-flow model vs CFD "
                               "case 2", "CFD", cfd.get("cdl_cfd"), "cross-flow model", cfd.get("cdl_model"),
                               di.cfd_tolerance, note=note2))
-            out.append(_check("Arm download in hover: member model vs CFD case 2 (scaled by the member ratio)", "CFD",
-                              cfd.get("arm_download_cfd"), "member model", cfd.get("arm_download_model"),
-                              di.cfd_tolerance, note="the CFD/model ratio of the governing member applied to the "
+            out.append(_check("Arm download in hover: segment model vs CFD case 2 (scaled by the section ratio)",
+                              "CFD", cfd.get("arm_download_cfd"), "segment model", cfd.get("arm_download_model"),
+                              di.cfd_tolerance, note="the CFD/model ratio of the governing section applied to the "
                               "whole arm"))
     else:
         out.append(_check("Body drag: build-up vs CFD (OpenFOAM)", "CFD", None, "build-up", state.get("D_total_cruise"),
@@ -188,6 +195,12 @@ def run(state: DesignState, ctx: Context) -> dict:
         sens = sensitivity.run_study(state, ctx)
     except Exception as exc:  # report the gap instead of losing the whole report
         sens = {"baseline": {}, "rows": [], "error": f"{type(exc).__name__}: {exc}"}
+    try:
+        cap = payload.capacity(state, ctx)
+        state.set("payload_capacity", cap, "kg", S, f"{cap['m_max']:.3f} kg, set by {cap['governing']}")
+    except (KeyError, TypeError, ValueError) as exc:   # a missing input: report the gap, keep the report
+        cap = {"limits": {}, "error": f"{type(exc).__name__}: {exc}"}
+        state.set("payload_capacity", cap, "kg", S, "not computed")
     n_pass = sum(r["pass"] for r in mat)
     state.set("requirements_matrix", mat, "-", S)
     state.set("cross_checks", cc, "-", S)
@@ -198,11 +211,32 @@ def run(state: DesignState, ctx: Context) -> dict:
               and all(c["pass"] for c in ec), "-", S, "requirements, cross-checks and M9 electrical checks")
     if ctx.plots:
         _plots(state, ctx, mat, sens)
+        if cap.get("limits"):
+            _payload_plot(cap)
     files = report.write(state, ctx)
     state.set("report_files", {k: str(v) for k, v in files.items()}, "-", S)
     return {"passed": n_pass, "total": len(mat), "failed": [r["id"] for r in mat if not r["pass"]],
             "cross_checks": {c["check"]: c["status"] for c in cc}, "report": {k: str(v) for k, v in files.items()},
-            "sensitivity_error": sens.get("error")}
+            "sensitivity_error": sens.get("error"), "payload_max_kg": cap.get("m_max"),
+            "payload_governing": cap.get("governing")}
+
+
+def _payload_plot(cap: dict) -> None:
+    """Every payload limit as a bar, the design payload as a line; the governing limit in red."""
+    names = list(cap["limits"])[::-1]
+    vals = [cap["limits"][k] for k in names]
+    fig, ax = plotting.figure(size=(7.6, 3.8))
+    cols = [plotting.color(6) if k == cap["governing"] else plotting.color(0) for k in names]
+    ax.barh(names, vals, color=cols, edgecolor="k", lw=0.5)
+    for i, v in enumerate(vals):
+        ax.text(max(v, 0.0), i, f"  {v:.3f} kg", va="center", fontsize=8)
+    ax.axvline(cap["m_payload_design"], color="k", ls="--", lw=1.2, label="design payload")
+    ax.axvline(0.0, color="k", lw=0.8)
+    ax.set_xscale("symlog", linthresh=0.1)
+    ax.set_xlabel("Payload [kg] (symmetric log scale)")
+    ax.set_title(f"Payload capacity: {cap['m_max']:.3f} kg, set by {cap['governing']}")
+    ax.legend(loc="lower right")
+    plotting.save(fig, "payload_capacity", SOURCE)
 
 
 def _plots(state, ctx, mat, sens):
@@ -235,7 +269,7 @@ def _plots(state, ctx, mat, sens):
                         ha="center", fontsize=7)
         ax.set_xticks(its, ["seed"] + [str(i) for i in its[1:]])
         ax.set_xlabel("Iteration")
-        ax.set_ylabel("m_auw [kg]")
+        ax.set_ylabel("All-up mass $m_{AUW}$ [kg]")
         ax.set_title(f"AUW loop ({'converged' if state.meta.get('converged') else 'not converged'}, tol "
                      f"{ctx.di.convergence_tol:.0%})")
         ax.legend(fontsize=8)
@@ -245,9 +279,10 @@ def _plots(state, ctx, mat, sens):
     if not rows:
         return
     outs = [("t_hover", "Hover endurance [min]", 1 / 60), ("tw_ratio", "Thrust / weight [-]", 1),
-            ("throttle_hover", "Hover throttle [-]", 1), ("V_min_power", "Minimum-power speed [m/s]", 1),
-            ("t_hover_gripper", "Endurance, gripper on [min]", 1 / 60), ("f1_ratio", "Arm f1 / f_rotor [-]", 1)]
+            ("throttle_hover", "Hover throttle [-]", 1), ("cruise_power_excess", "Cruise power excess P(10 m/s) / $P_{min}$ - 1 [-]", 1),
+            ("t_hover_gripper", "Endurance, gripper on [min]", 1 / 60), ("f1_ratio", "Arm $f_1 / f_{rotor}$ [-]", 1)]
     fig, axs = plotting.figure(3, 2, size=(10.5, 9.0))
+    legend = {}
     for ax, (key, label, sc) in zip(np.ravel(axs), outs):
         base = sens["baseline"].get(key)
         if base is None:
@@ -274,13 +309,15 @@ def _plots(state, ctx, mat, sens):
             ax.axvline(float(req.target) * sc, color=plotting.color(6), ls="--", lw=1.2, label="requirement")
         elif req is not None and req.comparator == "between":
             for t in req.target:
-                ax.axvline(t * sc, color=plotting.color(6), ls="--", lw=1.2)
+                ax.axvline(t * sc, color=plotting.color(6), ls="--", lw=1.2, label="requirement")
         elif req is not None and req.comparator == "abs_le":
             for t in (req.reference - req.target, req.reference + req.target):
-                ax.axvline(t * sc, color=plotting.color(6), ls="--", lw=1.2)
+                ax.axvline(t * sc, color=plotting.color(6), ls="--", lw=1.2, label="requirement")
         ax.set_xlabel(label)
-        h, lab = ax.get_legend_handles_labels()
-        uniq = dict(zip(lab, h))
-        ax.legend(uniq.values(), uniq.keys(), fontsize=7, loc="lower right")
+        for h, lab in zip(*ax.get_legend_handles_labels()):
+            legend.setdefault(lab, h)
+    # one legend for all panels, below them: a legend inside a panel covered the short bars
+    order = sorted(legend, key=lambda k: ("+10%", "-10%").index(k) if k in ("+10%", "-10%") else 2 + (k == "requirement"))
+    fig.legend([legend[k] for k in order], order, loc="outside lower center", ncol=len(order), fontsize=8)
     fig.suptitle("Sensitivity of the converged design (one input at a time)")
     plotting.save(fig, "sensitivity_tornado", S)

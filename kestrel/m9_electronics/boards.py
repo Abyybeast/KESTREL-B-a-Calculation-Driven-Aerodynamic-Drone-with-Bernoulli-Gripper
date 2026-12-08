@@ -88,6 +88,9 @@ class Board:
     netclasses: dict[str, dict] = field(default_factory=dict)
     zones: list[dict] = field(default_factory=list)
     block_notes: dict[str, list[str]] = field(default_factory=dict)   # calculation provenance printed per block
+    # reviewed ERC violations that the circuit intends: {"type": KiCad ERC type, "pins": [[ref, pin], ...],
+    # "reason": ...}; kicad_build.erc writes each one found as a KiCad ERC exclusion carrying the reason
+    erc_accepted: list[dict] = field(default_factory=list)
     _count: dict[str, int] = field(default_factory=dict)
 
     def add(self, prefix: str, symbol: str, footprint: str, value: str, pins: dict, **kw) -> Comp:
@@ -356,7 +359,7 @@ def fc(p: dict) -> Board:
           part=f["button"], anchor=("xy", 0.55, -0.75))
     # HSE crystal and load capacitors
     b.add("Y", "Device:Crystal_GND24", f["crystal"]["kicad_footprint"], fmt(f["hse"], "Hz"),
-          {"1": "HSE_IN", "3": "HSE_OUT", "2": "GND"}, block="xtal", part=f["crystal"],
+          {"1": "HSE_IN", "3": "HSE_OUT", "2": "GND", "4": "GND"}, block="xtal", part=f["crystal"],
           anchor=("pad", mcu.ref, first("PH0")))
     for net in ("HSE_IN", "HSE_OUT"):
         _rc(b, "C", "C0402", C(f["C_xtal"]), net, "GND", block="xtal", anchor=("pad", mcu.ref, first("PH0")),
@@ -368,6 +371,10 @@ def fc(p: dict) -> Board:
                  "10": "IMU_MISO", "7": "GND", "3": "+3V3_S", "4": "GND", "11": "+3V3_S", "6": "GND",
                  "16": "IMU_INT_ACC", "1": None, "12": "IMU_INT_GYRO", "13": None},
                 block="imu", side="B", part=f["imu"], anchor=("xy", 0.0, 0.0))
+    b.erc_accepted.append({
+        "type": "pin_to_pin", "pins": [[imu.ref, "10"], [imu.ref, "15"]],
+        "reason": "BMI088 SDO2 (gyro) and SDO1 (accel) share IMU_MISO: output pins in the KiCad symbol, but each is "
+                  "high-impedance while its own chip select is high (SPI mode), so only one drives the line"})
     for pn in ("3", "11"):
         _rc(b, "C", "C0402", "100nF", "+3V3_S", "GND", block="imu", side="B", anchor=("pad", imu.ref, pn))
     # barometer on I2C2 (PS high = I2C, CSB low = address 0x77)
@@ -393,16 +400,15 @@ def fc(p: dict) -> Board:
     _rc(b, "C", "C0603", "1uF", "+5V_FC", "GND", block="power", anchor=("pad", lu.ref, "6"))
     _rc(b, "C", "C0805", "10uF", "+3V3", "GND", block="power", anchor=("pad", lu.ref, "1"))
 
-    # USB-C device port with ESD protection and VBUS sense
-    b.add("J", "Connector:USB_C_Receptacle_USB2.0_16P", f["usb"]["kicad_footprint"], "USB-C",
-          {"S1": "GND", "A1": "GND", "A4": "VBUS", "A5": "CC1", "B5": "CC2", "A7": "USB_DM", "B7": "USB_DM",
-           "A6": "USB_DP", "B6": "USB_DP", "A8": None, "B8": None}, block="usb", side="B", part=f["usb"],
-          anchor=("edge", "left"))
+    # USB device port on a 4-pin JST-GH header (Holybro Pixhawk baseboard USB pinout: VBUS, DM, DP, GND), with ESD
+    # protection and VBUS sense.  A header instead of a USB-C receptacle: the receptacle's shell holes broke the
+    # fab hole clearance, and a header needs no CC pull-downs (the cable's USB plug side is a legacy device port).
+    b.add("J", f["usb"]["kicad_symbol"], f["usb"]["kicad_footprint"], "USB",
+          {"1": "VBUS", "2": "USB_DM", "3": "USB_DP", "4": "GND"}, block="usb", side="B", part=f["usb"],
+          anchor=("edge", "left", 0.0))
     b.add("U", "Power_Protection:USBLC6-2SC6", f["esd"]["kicad_footprint"], "USBLC6-2SC6",
           {"1": "USB_DP", "6": "USB_DP", "3": "USB_DM", "4": "USB_DM", "5": "VBUS", "2": "GND"}, block="usb",
           side="B", part=f["esd"], anchor=("xy", -0.55, 0.0))
-    for net in ("CC1", "CC2"):
-        _rc(b, "R", "R0402", R(f["R_cc"]), net, "GND", block="usb", side="B", anchor=("xy", -0.6, 0.15))
     _rc(b, "R", "R0402", R(f["vbus_div"]["R_top"]), "VBUS", "VBUS_SENSE", block="usb", side="B",
         anchor=("xy", -0.5, 0.2))
     _rc(b, "R", "R0402", R(f["vbus_div"]["R_bottom"]), "VBUS_SENSE", "GND", block="usb", side="B",
@@ -431,7 +437,7 @@ def fc(p: dict) -> Board:
 
     # Pixhawk connector standard: JST-GH for power, telemetry, GPS, RC and the PDB link, JST-SH for debug.
     # Edge slots (between the stack holes) per side: top F POWER, top B GPS + DEBUG, bottom F PDB,
-    # bottom B microSD, right F TELEM1, right B RC, left USB-C (occupies both sides).
+    # bottom B microSD, right F TELEM1, right B RC, left B USB (JST-GH 4).
     gh = "Connector_JST:JST_GH_SM0{n}B-GHS-TB_1x0{n}-1MP_P1.25mm_Horizontal"
     sh = "Connector_JST:JST_SH_SM0{n}B-SRSS-TB_1x0{n}-1MP_P1.00mm_Horizontal"
     conns = [("POWER", 6, gh, "GHS", {"1": "+5V", "2": "+5V", "3": "ISENSE", "4": "VSENSE", "5": "GND", "6": "GND"},

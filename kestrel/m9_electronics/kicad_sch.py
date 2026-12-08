@@ -34,7 +34,7 @@ BLOCK_TITLES = {
     "mcu": "STM32H743 MCU", "mcu_dec": "MCU decoupling, reset and boot",
     "xtal": "8 MHz HSE crystal", "imu": "IMU (BMI088, SPI1) and sensor supply",
     "baro": "Barometer (MS5611, I2C2)", "i2c": "I2C pull-ups", "power": "5 V OR-ing and 3.3 V regulator",
-    "usb": "USB-C device port", "sd": "microSD (SDMMC1, 4-bit)", "adc": "Battery / gripper sense anti-alias filters",
+    "usb": "USB device port (JST-GH 4)", "sd": "microSD (SDMMC1, 4-bit)", "adc": "Battery / gripper sense anti-alias filters",
     "ui": "Status LEDs and boot button", "pwr_flags": "ERC power flags",
 }
 

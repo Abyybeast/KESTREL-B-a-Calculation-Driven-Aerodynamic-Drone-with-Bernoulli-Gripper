@@ -1,19 +1,18 @@
-2026-12-03 09:08:12.818 INFO   Freerouting v2.6.0 (build-date: 2026-11-25)
-2026-12-03 09:08:13.186 INFO   Hardware: 4 CPU cores, 313 CPU score, 3420 MB RAM
-2026-12-03 09:08:13.190 WARN   GUI is disabled and you don't have a console available, so the only feedback from Freerouting is in the log.
-2026-12-03 09:08:13.196 INFO   Configured network proxy: 127.0.0.1:39803
-2026-12-03 09:08:14.357 WARN   The '-mp' command-line flag is deprecated and will be removed in a future release; use '--router.autorouter.max_passes' instead.
-2026-12-03 09:08:14.357 WARN   The '-mt' command-line flag is deprecated and will be removed in a future release; use '--router.max_threads=<n>' instead.
-2026-12-03 09:08:14.505 INFO   Using the KiCad project '/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/pcb/fc/route/kestrel_fc.kicad_pro': minimum track width 127.0 um, minimum connection width not set: default neck width is 127.0 um (unless overridden).
-2026-12-03 09:08:14.648 INFO   [ED307F\4A981A] Loading board file 'kestrel_fc.dsn'...
-2026-12-03 09:08:14.937 INFO   Layer 'In1.Cu' contains a power plane / large copper pour covering >=30% of the board; associated net(s) configured for plane routing.
-2026-12-03 09:08:14.937 INFO   Layer 'In2.Cu' contains a power plane / large copper pour covering >=30% of the board; associated net(s) configured for plane routing.
-2026-12-03 09:08:14.938 INFO   [ED307F\4A981A] KiCad project: no automatic narrowing below the minimum track width of 127.0 um.
-2026-12-03 09:08:15.015 INFO   Applied drill-hole clearance override: 250.0 um (2500 board units), 24 hole keepouts reclassified.
-2026-12-03 09:08:15.033 INFO   4 multi-pin net-tie cluster(s) identified and indexed.
-2026-12-03 09:08:15.047 INFO   Auto-detected differential pair: /USB (/USB_DP, /USB_DM)
-2026-12-03 09:08:15.067 INFO   [ED307F\4A981A] Job 'ED307F\4A981A' started at 2026-12-03T09:08:15.067390324Z.
-2026-12-03 09:08:15.280 WARN   Design Warning: Board has 16 pre-existing clearance violation(s) in the loaded design (before routing):
+2026-12-07 22:31:10.993 INFO   Freerouting v2.6.0 (build-date: 2026-11-25)
+2026-12-07 22:31:11.103 WARN   [startup] freerouting.json contains a stale 'logging.file.location' value: 'C:\Users\afifc\AppData\Local\freerouting\logs\kicad\freerouting.log'. The actual log file is being written to 'C:\Users\afifc\AppData\Local\freerouting\logs\freerouting.log' (as resolved at startup). The stale value will be corrected in freerouting.json on next save. If you see this in Docker, the old JSON was written by an earlier version that stored the host path; the fix is to delete freerouting.json so it is regenerated with the correct path.
+2026-12-07 22:31:11.329 INFO   Hardware: 12 CPU cores, 452 CPU score, 3928 MB RAM
+2026-12-07 22:31:11.332 WARN   GUI is disabled and you don't have a console available, so the only feedback from Freerouting is in the log.
+2026-12-07 22:31:12.607 WARN   The '-mp' command-line flag is deprecated and will be removed in a future release; use '--router.autorouter.max_passes' instead.
+2026-12-07 22:31:12.608 WARN   The '-mt' command-line flag is deprecated and will be removed in a future release; use '--router.max_threads=<n>' instead.
+2026-12-07 22:31:12.753 INFO   Using the KiCad project 'D:\Kestrel B\outputs\pcb\fc\route\kestrel_fc.kicad_pro': minimum track width 127.0 um, minimum connection width not set: default neck width is 127.0 um (unless overridden).
+2026-12-07 22:31:12.907 INFO   [D17825\8259FA] Loading board file 'kestrel_fc.dsn'...
+2026-12-07 22:31:13.139 INFO   Layer 'In1.Cu' contains a power plane / large copper pour covering >=30% of the board; associated net(s) configured for plane routing.
+2026-12-07 22:31:13.140 INFO   Layer 'In2.Cu' contains a power plane / large copper pour covering >=30% of the board; associated net(s) configured for plane routing.
+2026-12-07 22:31:13.143 INFO   [D17825\8259FA] KiCad project: no automatic narrowing below the minimum track width of 127.0 um.
+2026-12-07 22:31:13.215 INFO   Applied drill-hole clearance override: 250.0 um (2500 board units), 16 hole keepouts reclassified.
+2026-12-07 22:31:13.252 INFO   Auto-detected differential pair: /USB (/USB_DP, /USB_DM)
+2026-12-07 22:31:13.264 INFO   [D17825\8259FA] Job 'D17825\8259FA' started at 2026-12-07T14:31:13.264598500Z.
+2026-12-07 22:31:13.439 WARN   Design Warning: Board has 16 pre-existing clearance violation(s) in the loaded design (before routing):
   - 16 unfixable violation(s) (cannot be resolved by Freerouting):
       * 16 pin-to-pin clearance violations (first 5 shown):
           - U1.100 [net /+3V3] <-> U1.99 [net /GND]
@@ -25,134 +24,158 @@
   - 0 potentially fixable violations
 Notice: Freerouting does not modify component placement, board outlines, or fixed items.
 Resolving these 16 unfixable violation(s) is the responsibility of the board author in their EDA tool (e.g. KiCad).
-2026-12-03 09:08:15.454 INFO   [ED307F\4A981A] Pipeline thread limits: autorouter pass is single-threaded, optimizer.max_threads=1.
-2026-12-03 09:08:15.696 INFO   [ED307F\4A981A] Fanout stage started on board '48b855a7b10dc03c22f3dd66ebcc0192' with 261 of 323 SMD pins needing fanout (45 already connected, 17 netless, 0 ignored).
-2026-12-03 09:08:15.711 INFO   BGA detector: evaluated 65 SMD component(s); none met the BGA area-array threshold (minPins=9).
-2026-12-03 09:08:15.711 INFO   [ED307F\4A981A] BGA detector: evaluated 65 SMD component(s); none met the BGA area-array threshold (minPins=9).
-2026-12-03 09:08:23.229 INFO   [ED307F\4A981A] Fanout pass #1 on board 'c6770c389f408594b39c9d48961f970b' completed in 7.45 seconds with 244 SMD pins fanouted, 13 not routed, 0 insert errors, +128 extra vias (0 SMD pins still to check in pass, ripup costs=100).
-2026-12-03 09:08:26.735 INFO   [ED307F\4A981A] Fanout pass #2 on board '0060f0f4acd18fb44d5aafb3b25c59e3' completed in 3.49 seconds with 73 SMD pins fanouted, 15 not routed, 0 insert errors, +21 extra vias (0 SMD pins still to check in pass, ripup costs=200).
-2026-12-03 09:08:28.953 INFO   [ED307F\4A981A] Fanout pass #3 on board '7192c2b3caed5d4ccfea4cdcc2a6b7fb' completed in 2.20 seconds with 48 SMD pins fanouted, 14 not routed, 0 insert errors, +6 extra vias (0 SMD pins still to check in pass, ripup costs=300).
-2026-12-03 09:08:31.119 INFO   [ED307F\4A981A] Fanout pass #4 on board 'e019272d0d48a84813bf2d2a50582741' completed in 2.15 seconds with 40 SMD pins fanouted, 14 not routed, 0 insert errors, +8 extra vias (0 SMD pins still to check in pass, ripup costs=400).
-2026-12-03 09:08:32.788 INFO   [ED307F\4A981A] Fanout pass #5 on board '0792cf41f352c7c22dde82ecc4ce100a' completed in 1.66 seconds with 35 SMD pins fanouted, 13 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=500).
-2026-12-03 09:08:34.467 INFO   [ED307F\4A981A] Fanout pass #6 on board 'e1e79a32d57991365bc6ceed796ebc56' completed in 1.67 seconds with 30 SMD pins fanouted, 15 not routed, 0 insert errors, +3 extra vias (0 SMD pins still to check in pass, ripup costs=600).
-2026-12-03 09:08:36.046 INFO   [ED307F\4A981A] Fanout pass #7 on board '85abdd1fd1ad5d614a1b42ca1911d085' completed in 1.57 seconds with 29 SMD pins fanouted, 12 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=700).
-2026-12-03 09:08:37.584 INFO   [ED307F\4A981A] Fanout pass #8 on board '445e6fa33174eb256b6d5337d1945beb' completed in 1.53 seconds with 26 SMD pins fanouted, 10 not routed, 0 insert errors, +2 extra vias (0 SMD pins still to check in pass, ripup costs=800).
-2026-12-03 09:08:38.944 INFO   [ED307F\4A981A] Fanout pass #9 on board 'a3491af05300f9548a919450539d213e' completed in 1.35 seconds with 22 SMD pins fanouted, 10 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=900).
-2026-12-03 09:08:40.225 INFO   [ED307F\4A981A] Fanout pass #10 on board '348c45caa22c84212b138fc32d9d7b1b' completed in 1.27 seconds with 22 SMD pins fanouted, 10 not routed, 0 insert errors, +1 extra via (0 SMD pins still to check in pass, ripup costs=1000).
-2026-12-03 09:08:41.350 INFO   [ED307F\4A981A] Fanout pass #11 on board 'd443da9fc7cf01786cf4391a4d7fac75' completed in 1.11 seconds with 20 SMD pins fanouted, 10 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1100).
-2026-12-03 09:08:42.565 INFO   [ED307F\4A981A] Fanout pass #12 on board '5dfe69d70b5fd0a87589723286480ebe' completed in 1.19 seconds with 20 SMD pins fanouted, 10 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1200).
-2026-12-03 09:08:43.841 INFO   [ED307F\4A981A] Fanout pass #13 on board '1ed5278dbd50061f5b732117021f2d94' completed in 1.26 seconds with 20 SMD pins fanouted, 10 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1300).
-2026-12-03 09:08:44.935 INFO   [ED307F\4A981A] Fanout pass #14 on board 'c9666da1243760c1f6b09722b744c79a' completed in 1.08 seconds with 20 SMD pins fanouted, 10 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1400).
-2026-12-03 09:08:44.935 INFO   Fanout stopped after 14 passes: no progress for 3 consecutive passes.
-2026-12-03 09:08:44.952 INFO   [ED307F\4A981A] Fanout stage completed: started with 306 total SMD pins, completed in 29.19 seconds, escaped pins: 238/306 (77.8%), using 27.45 total CPU seconds, 20.39 GB total allocated, and 304.5 MB peak heap usage.
-2026-12-03 09:08:45.037 INFO   [ED307F\4A981A] Auto-routing stage started on board 'c9666da1243760c1f6b09722b744c79a' with baseline score 507.39 for 75 unrouted items.
-2026-12-03 09:08:45.148 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:08:45.485 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:08:47.618 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:08:59.563 INFO   Necked retry routed net '/VBUS' at 127.0 um trace width.
-2026-12-03 09:09:00.162 INFO   [ED307F\4A981A] Auto-routing pass #1 on board 'c9666da1243760c1f6b09722b744c79a' was completed in 15.07 seconds with score 829.23 (26 unrouted and 16 violations), using 40.74 CPU seconds and the job allocated 26.97 GB of memory so far.
-2026-12-03 09:09:05.263 INFO   [ED307F\4A981A] Auto-routing pass #2 on board '7028d6b22d40ad1941ef1a6c8f32af80' was completed in 5.00 seconds with score 855.50 (22 unrouted and 16 violations), using 45.54 CPU seconds and the job allocated 29.45 GB of memory so far.
-2026-12-03 09:09:08.731 INFO   [ED307F\4A981A] Auto-routing pass #3 on board 'a77d7f5424218cccb6db35acd3dd190c' was completed in 3.40 seconds with score 908.05 (14 unrouted and 16 violations), using 48.35 CPU seconds and the job allocated 31.07 GB of memory so far.
-2026-12-03 09:09:15.082 INFO   [ED307F\4A981A] Auto-routing pass #4 on board '3e987358b379cdf7b9786eeea63704f7' was completed in 6.26 seconds with score 934.32 (10 unrouted and 16 violations), using 54.10 CPU seconds and the job allocated 33.68 GB of memory so far.
-2026-12-03 09:09:20.302 INFO   [ED307F\4A981A] Auto-routing pass #5 on board '298023f420e89d477242244efd2c3d37' was completed in 5.15 seconds with score 947.45 (8 unrouted and 16 violations), using 59.81 CPU seconds and the job allocated 36.03 GB of memory so far.
-2026-12-03 09:09:24.467 INFO   [ED307F\4A981A] Auto-routing pass #6 on board '5454f9a62b1a7e3048da5789b6003c6e' was completed in 4.07 seconds with score 967.16 (5 unrouted and 16 violations), using 63.62 CPU seconds and the job allocated 37.56 GB of memory so far.
-2026-12-03 09:09:28.696 INFO   [ED307F\4A981A] Auto-routing pass #7 on board '2fbf1f727dc67a039198f956c96631c9' was completed in 4.14 seconds with score 940.89 (9 unrouted and 16 violations), using 67.10 CPU seconds and the job allocated 38.96 GB of memory so far.
-2026-12-03 09:09:36.195 INFO   [ED307F\4A981A] Auto-routing pass #8 on board '936073de0b9c5f1f23712333d36dcdc2' was completed in 7.40 seconds with score 980.30 (3 unrouted and 16 violations), using 73.79 CPU seconds and the job allocated 41.81 GB of memory so far.
-2026-12-03 09:09:39.372 INFO   [ED307F\4A981A] Auto-routing pass #9 on board '72bac5577fc26d82e0e44a6dfc0375a2' was completed in 3.09 seconds with score 954.02 (7 unrouted and 16 violations), using 76.65 CPU seconds and the job allocated 42.92 GB of memory so far.
-2026-12-03 09:09:42.659 INFO   [ED307F\4A981A] Auto-routing pass #10 on board '122af73c6f3e6ef22f61237401660aa2' was completed in 3.23 seconds with score 986.86 (2 unrouted and 16 violations), using 79.53 CPU seconds and the job allocated 43.92 GB of memory so far.
-2026-12-03 09:09:45.692 INFO   [ED307F\4A981A] Auto-routing pass #11 on board '3f0683a9e37a6bf940b9c0ba01644eab' was completed in 2.94 seconds with score 973.73 (4 unrouted and 16 violations), using 82.36 CPU seconds and the job allocated 44.93 GB of memory so far.
-2026-12-03 09:09:48.399 INFO   [ED307F\4A981A] Auto-routing pass #12 on board '04b2b71cc30764bcc80409a4e3bd8b32' was completed in 2.64 seconds with score 986.86 (2 unrouted and 16 violations), using 85.27 CPU seconds and the job allocated 46.01 GB of memory so far.
-2026-12-03 09:09:51.889 INFO   [ED307F\4A981A] Auto-routing pass #13 on board '06a842cfdbebe82f6891dc0c73dd0ca8' was completed in 3.38 seconds with score 986.86 (2 unrouted and 16 violations), using 88.11 CPU seconds and the job allocated 46.97 GB of memory so far.
-2026-12-03 09:09:55.835 INFO   [ED307F\4A981A] Auto-routing pass #14 on board '95744834eb9d7c6cab22012b9febb152' was completed in 3.45 seconds with score 986.86 (2 unrouted and 16 violations), using 91.58 CPU seconds and the job allocated 47.99 GB of memory so far.
-2026-12-03 09:09:59.013 INFO   [ED307F\4A981A] Auto-routing pass #15 on board 'dbde1ba2bb15707b148d35901a3f567a' was completed in 3.04 seconds with score 973.73 (4 unrouted and 16 violations), using 94.35 CPU seconds and the job allocated 48.91 GB of memory so far.
-2026-12-03 09:10:01.639 INFO   [ED307F\4A981A] Auto-routing pass #16 on board '05a2a3f61a67f35ba96327669bfd1717' was completed in 2.50 seconds with score 986.86 (2 unrouted and 16 violations), using 97.18 CPU seconds and the job allocated 49.84 GB of memory so far.
-2026-12-03 09:10:01.735 INFO   [ED307F\4A981A] Last-mile rip-up removed 24 blocking trace(s) or via(s) around 2 remaining connection(s).
-2026-12-03 09:10:06.775 INFO   [ED307F\4A981A] Auto-routing pass #17 on board 'b9772cbcd56cbf9f677256ee775c857d' was completed in 5.00 seconds with score 954.02 (7 unrouted and 16 violations), using 101.47 CPU seconds and the job allocated 51.86 GB of memory so far.
-2026-12-03 09:10:09.935 INFO   [ED307F\4A981A] Auto-routing pass #18 on board '47ba79bc793502a6aa1fb690cc0150dc' was completed in 2.98 seconds with score 967.16 (5 unrouted and 16 violations), using 103.04 CPU seconds and the job allocated 52.52 GB of memory so far.
-2026-12-03 09:10:15.881 INFO   [ED307F\4A981A] Auto-routing pass #19 on board '33568fb74625f6f885facd960febb462' was completed in 5.81 seconds with score 973.73 (4 unrouted and 16 violations), using 108.09 CPU seconds and the job allocated 55.24 GB of memory so far.
-2026-12-03 09:10:21.725 INFO   [ED307F\4A981A] Auto-routing pass #20 on board '0b5b689163f4d7036e241b62303d8697' was completed in 5.75 seconds with score 986.86 (2 unrouted and 16 violations), using 113.87 CPU seconds and the job allocated 57.33 GB of memory so far.
-2026-12-03 09:10:22.200 INFO   [ED307F\4A981A] Auto-routing pass #21 on board '43c25ad1b9af28df843ba0969a75c202' was completed in 0.40 seconds with score 973.73 (4 unrouted and 16 violations), using 114.85 CPU seconds and the job allocated 57.77 GB of memory so far.
-2026-12-03 09:10:24.187 INFO   [ED307F\4A981A] Auto-routing pass #22 on board '683c664168896b264cbb38ed8f5f4eab' was completed in 1.93 seconds with score 993.43 (1 unrouted and 16 violations), using 115.78 CPU seconds and the job allocated 58.22 GB of memory so far.
-2026-12-03 09:10:25.182 INFO   [ED307F\4A981A] Auto-routing pass #23 on board '9d6eba1cf6918f2cf2130e45538faa91' was completed in 0.91 seconds with score 986.86 (2 unrouted and 16 violations), using 116.75 CPU seconds and the job allocated 58.70 GB of memory so far.
-2026-12-03 09:10:26.465 INFO   [ED307F\4A981A] Auto-routing pass #24 on board '9d6eba1cf6918f2cf2130e45538faa91' was completed in 1.22 seconds with score 993.43 (1 unrouted and 16 violations), using 118.66 CPU seconds and the job allocated 59.60 GB of memory so far.
-2026-12-03 09:10:27.522 INFO   [ED307F\4A981A] Auto-routing pass #25 on board '9d6eba1cf6918f2cf2130e45538faa91' was completed in 1.04 seconds with score 986.86 (2 unrouted and 16 violations), using 119.53 CPU seconds and the job allocated 59.97 GB of memory so far.
-2026-12-03 09:10:28.717 INFO   [ED307F\4A981A] Auto-routing pass #26 on board 'b796549b23ba1a68ed6d37f30a15b37d' was completed in 1.11 seconds with score 986.86 (2 unrouted and 16 violations), using 120.53 CPU seconds and the job allocated 60.36 GB of memory so far.
-2026-12-03 09:10:28.843 INFO   [ED307F\4A981A] Last-mile rip-up removed 24 blocking trace(s) or via(s) around 2 remaining connection(s).
-2026-12-03 09:10:34.028 INFO   [ED307F\4A981A] Auto-routing pass #27 on board '249ce48d8d19d686b1106092f32c8562' was completed in 5.12 seconds with score 908.05 (14 unrouted and 16 violations), using 125.32 CPU seconds and the job allocated 62.65 GB of memory so far.
-2026-12-03 09:10:39.351 INFO   [ED307F\4A981A] Auto-routing pass #28 on board '9d6eba1cf6918f2cf2130e45538faa91' was completed in 5.27 seconds with score 993.43 (1 unrouted and 16 violations), using 131.06 CPU seconds and the job allocated 65.72 GB of memory so far.
-2026-12-03 09:10:40.315 INFO   [ED307F\4A981A] Auto-routing pass #29 on board '9d6eba1cf6918f2cf2130e45538faa91' was completed in 0.93 seconds with score 986.86 (2 unrouted and 16 violations), using 132.01 CPU seconds and the job allocated 66.15 GB of memory so far.
-2026-12-03 09:10:41.156 INFO   [ED307F\4A981A] Auto-routing pass #30 on board 'b796549b23ba1a68ed6d37f30a15b37d' was completed in 0.82 seconds with score 986.86 (2 unrouted and 16 violations), using 132.01 CPU seconds and the job allocated 66.15 GB of memory so far.
-2026-12-03 09:10:41.985 INFO   [ED307F\4A981A] Auto-routing pass #31 on board '8c15bb7b606ac665242dcc684773d5fe' was completed in 0.77 seconds with score 986.86 (2 unrouted and 16 violations), using 132.97 CPU seconds and the job allocated 66.68 GB of memory so far.
-2026-12-03 09:10:43.030 INFO   [ED307F\4A981A] Auto-routing pass #32 on board '24bf094bb68f7ba8ce97828e88315dea' was completed in 0.99 seconds with score 993.43 (1 unrouted and 16 violations), using 133.95 CPU seconds and the job allocated 67.23 GB of memory so far.
-2026-12-03 09:10:43.062 INFO   [ED307F\4A981A] The router's best score (993.43) has not improved by more than 0.5 points since pass #22. Stopping the auto-router after 32 passes (1 item still unconnected).
+2026-12-07 22:31:13.599 INFO   [D17825\8259FA] Pipeline thread limits: autorouter pass is single-threaded, optimizer.max_threads=1.
+2026-12-07 22:31:13.690 INFO   [D17825\8259FA] Fanout stage started on board 'cde881f115009248b4236cc71cdf7ea4' with 247 of 309 SMD pins needing fanout (43 already connected, 19 netless, 0 ignored).
+2026-12-07 22:31:13.699 INFO   BGA detector: evaluated 63 SMD component(s); none met the BGA area-array threshold (minPins=9).
+2026-12-07 22:31:13.699 INFO   [D17825\8259FA] BGA detector: evaluated 63 SMD component(s); none met the BGA area-array threshold (minPins=9).
+2026-12-07 22:31:20.220 INFO   [D17825\8259FA] Fanout pass #1 on board '21c21e7a88b19a7b2760a8a30f4839ad' completed in 6.45 seconds with 232 SMD pins fanouted, 13 not routed, 0 insert errors, +117 extra vias (0 SMD pins still to check in pass, ripup costs=100).
+2026-12-07 22:31:23.624 INFO   [D17825\8259FA] Fanout pass #2 on board '74391318be2e101345bcf3b1a86c3d5b' completed in 3.38 seconds with 81 SMD pins fanouted, 13 not routed, 0 insert errors, +15 extra vias (0 SMD pins still to check in pass, ripup costs=200).
+2026-12-07 22:31:25.794 INFO   [D17825\8259FA] Fanout pass #3 on board '9e4006ffeba8dfbf59f37df45690620d' completed in 2.16 seconds with 54 SMD pins fanouted, 9 not routed, 0 insert errors, +10 extra vias (0 SMD pins still to check in pass, ripup costs=300).
+2026-12-07 22:31:28.143 INFO   [D17825\8259FA] Fanout pass #4 on board '1d3f13afa3ba662f65111bd5aacb9b08' completed in 2.33 seconds with 45 SMD pins fanouted, 10 not routed, 0 insert errors, +2 extra vias (0 SMD pins still to check in pass, ripup costs=400).
+2026-12-07 22:31:29.705 INFO   [D17825\8259FA] Fanout pass #5 on board 'b77e89e0d9b2b8c09685df5bcb24f5cf' completed in 1.55 seconds with 33 SMD pins fanouted, 8 not routed, 0 insert errors, +9 extra vias (0 SMD pins still to check in pass, ripup costs=500).
+2026-12-07 22:31:30.811 INFO   [D17825\8259FA] Fanout pass #6 on board 'f23b518b9e22e612b83b6e56372d79f0' completed in 1.09 seconds with 25 SMD pins fanouted, 9 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=600).
+2026-12-07 22:31:31.851 INFO   [D17825\8259FA] Fanout pass #7 on board 'd27b61ef69c12277ea580efeb767ae6e' completed in 1.03 seconds with 20 SMD pins fanouted, 9 not routed, 0 insert errors, +1 extra via (0 SMD pins still to check in pass, ripup costs=700).
+2026-12-07 22:31:32.876 INFO   [D17825\8259FA] Fanout pass #8 on board '07b709909bf45dae1472a528b3013bfe' completed in 1.01 seconds with 22 SMD pins fanouted, 9 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=800).
+2026-12-07 22:31:34.001 INFO   [D17825\8259FA] Fanout pass #9 on board '72d4a4bc919f100035b1a55ddc1e67d1' completed in 1.11 seconds with 22 SMD pins fanouted, 9 not routed, 0 insert errors, +2 extra vias (0 SMD pins still to check in pass, ripup costs=900).
+2026-12-07 22:31:35.187 INFO   [D17825\8259FA] Fanout pass #10 on board '1892ea7442c2aa572a454e459be2243f' completed in 1.17 seconds with 20 SMD pins fanouted, 9 not routed, 0 insert errors, +1 extra via (0 SMD pins still to check in pass, ripup costs=1000).
+2026-12-07 22:31:36.040 INFO   [D17825\8259FA] Fanout pass #11 on board '0ea64396a679b08738371f221c88fec9' completed in 0.84 seconds with 15 SMD pins fanouted, 10 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1100).
+2026-12-07 22:31:36.896 INFO   [D17825\8259FA] Fanout pass #12 on board 'b5c46f8009db1290f01d737854041be4' completed in 0.84 seconds with 16 SMD pins fanouted, 9 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1200).
+2026-12-07 22:31:37.762 INFO   [D17825\8259FA] Fanout pass #13 on board 'bf0880fec362882567c8f520df78ad55' completed in 0.85 seconds with 16 SMD pins fanouted, 9 not routed, 0 insert errors, +1 extra via (0 SMD pins still to check in pass, ripup costs=1300).
+2026-12-07 22:31:38.515 INFO   [D17825\8259FA] Fanout pass #14 on board '7131e2397c6bd5aec8d1024fa89ec0ec' completed in 0.74 seconds with 14 SMD pins fanouted, 9 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1400).
+2026-12-07 22:31:39.348 INFO   [D17825\8259FA] Fanout pass #15 on board '8c2057b85a0b5a66b82aebd6b3fe46e0' completed in 0.82 seconds with 16 SMD pins fanouted, 9 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1500).
+2026-12-07 22:31:40.176 INFO   [D17825\8259FA] Fanout pass #16 on board '9e72b1ca54615a7e6e54af52c7da3ef0' completed in 0.81 seconds with 16 SMD pins fanouted, 9 not routed, 0 insert errors, +1 extra via (0 SMD pins still to check in pass, ripup costs=1600).
+2026-12-07 22:31:40.940 INFO   [D17825\8259FA] Fanout pass #17 on board '956e4298f17df5f7fe532aa3a8b2d741' completed in 0.75 seconds with 14 SMD pins fanouted, 9 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1700).
+2026-12-07 22:31:41.780 INFO   [D17825\8259FA] Fanout pass #18 on board '9328e254251d81b848a1f8113af140d0' completed in 0.83 seconds with 16 SMD pins fanouted, 9 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=1800).
+2026-12-07 22:31:42.665 INFO   [D17825\8259FA] Fanout pass #19 on board '2594b63609e8397e3111d408e1d3448e' completed in 0.87 seconds with 16 SMD pins fanouted, 9 not routed, 0 insert errors, +1 extra via (0 SMD pins still to check in pass, ripup costs=1900).
+2026-12-07 22:31:43.444 INFO   [D17825\8259FA] Fanout pass #20 on board '5f985dd2b932d0cf8da7f0f692db7634' completed in 0.77 seconds with 14 SMD pins fanouted, 9 not routed, 0 insert errors, +0 extra vias (0 SMD pins still to check in pass, ripup costs=2000).
+2026-12-07 22:31:43.461 INFO   [D17825\8259FA] Fanout stage completed: started with 290 total SMD pins, completed in 29.72 seconds, escaped pins: 226/290 (77.9%), using 28.83 total CPU seconds, 21.40 GB total allocated, and 184.7 MB peak heap usage.
+2026-12-07 22:31:43.543 INFO   [D17825\8259FA] Auto-routing stage started on board '5f985dd2b932d0cf8da7f0f692db7634' with baseline score 508.02 for 69 unrouted items.
+2026-12-07 22:31:43.650 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:31:44.140 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
+2026-12-07 22:31:58.154 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
+2026-12-07 22:31:58.321 INFO   [D17825\8259FA] Auto-routing pass #1 on board '5f985dd2b932d0cf8da7f0f692db7634' was completed in 14.73 seconds with score 836.01 (23 unrouted and 16 violations), using 42.92 CPU seconds and the job allocated 29.04 GB of memory so far.
+2026-12-07 22:32:03.989 INFO   [D17825\8259FA] Auto-routing pass #2 on board 'c784fa33a7d4ad87f01af77ceb21130d' was completed in 5.61 seconds with score 871.66 (18 unrouted and 16 violations), using 48.86 CPU seconds and the job allocated 32.04 GB of memory so far.
+2026-12-07 22:32:08.947 INFO   [D17825\8259FA] Auto-routing pass #3 on board '8821337afb530b3956bc95698d035f68' was completed in 4.90 seconds with score 928.70 (10 unrouted and 16 violations), using 53.81 CPU seconds and the job allocated 34.40 GB of memory so far.
+2026-12-07 22:32:13.937 INFO   [D17825\8259FA] Auto-routing pass #4 on board 'e4684e1c38928557f1f5b7cb0e4b68ca' was completed in 4.93 seconds with score 921.57 (11 unrouted and 16 violations), using 58.77 CPU seconds and the job allocated 36.49 GB of memory so far.
+2026-12-07 22:32:18.980 INFO   [D17825\8259FA] Auto-routing pass #5 on board '7bf30ea3d90494c73d6feebf1cc24e73' was completed in 4.98 seconds with score 928.70 (10 unrouted and 16 violations), using 63.63 CPU seconds and the job allocated 38.48 GB of memory so far.
+2026-12-07 22:32:25.187 INFO   [D17825\8259FA] Auto-routing pass #6 on board '0eed0d417afb7e93d74fdd7a8d15d1f0' was completed in 6.14 seconds with score 957.22 (6 unrouted and 16 violations), using 69.59 CPU seconds and the job allocated 40.82 GB of memory so far.
+2026-12-07 22:32:29.159 INFO   [D17825\8259FA] Auto-routing pass #7 on board '66cf350f129f08f2c60d037fce6e7dbb' was completed in 3.90 seconds with score 964.35 (5 unrouted and 16 violations), using 73.56 CPU seconds and the job allocated 42.32 GB of memory so far.
+2026-12-07 22:32:32.278 INFO   [D17825\8259FA] Auto-routing pass #8 on board 'f703feaca3e0eed9266d8bd0f3c61501' was completed in 3.06 seconds with score 985.74 (2 unrouted and 16 violations), using 76.58 CPU seconds and the job allocated 43.48 GB of memory so far.
+2026-12-07 22:32:34.998 INFO   [D17825\8259FA] Auto-routing pass #9 on board '5a1425669fd8ddb5e3056625f61ec40e' was completed in 2.65 seconds with score 985.74 (2 unrouted and 16 violations), using 79.56 CPU seconds and the job allocated 44.63 GB of memory so far.
+2026-12-07 22:32:37.580 INFO   [D17825\8259FA] Auto-routing pass #10 on board 'c129a0ddabef755fcdad25c66d69901d' was completed in 2.51 seconds with score 985.74 (2 unrouted and 16 violations), using 81.56 CPU seconds and the job allocated 45.38 GB of memory so far.
+2026-12-07 22:32:40.305 INFO   [D17825\8259FA] Auto-routing pass #11 on board 'd3db2d497e66834806547a24208e8c3e' was completed in 2.66 seconds with score 985.74 (2 unrouted and 16 violations), using 84.53 CPU seconds and the job allocated 46.43 GB of memory so far.
+2026-12-07 22:32:42.956 INFO   [D17825\8259FA] Auto-routing pass #12 on board '5a1425669fd8ddb5e3056625f61ec40e' was completed in 2.48 seconds with score 985.74 (2 unrouted and 16 violations), using 86.53 CPU seconds and the job allocated 47.27 GB of memory so far.
+2026-12-07 22:32:45.395 INFO   [D17825\8259FA] Auto-routing pass #13 on board '5a1425669fd8ddb5e3056625f61ec40e' was completed in 2.42 seconds with score 985.74 (2 unrouted and 16 violations), using 89.52 CPU seconds and the job allocated 48.39 GB of memory so far.
+2026-12-07 22:32:47.892 INFO   [D17825\8259FA] Auto-routing pass #14 on board 'ca5db3597e96a40702eb9314e264ceaf' was completed in 2.44 seconds with score 985.74 (2 unrouted and 16 violations), using 91.52 CPU seconds and the job allocated 49.19 GB of memory so far.
+2026-12-07 22:32:47.961 INFO   [D17825\8259FA] Last-mile rip-up removed 24 blocking trace(s) or via(s) around 2 remaining connection(s).
+2026-12-07 22:32:54.341 INFO   [D17825\8259FA] Auto-routing pass #15 on board '0bc454bcc93b93c4b38daa3acd2e3c35' was completed in 6.34 seconds with score 928.70 (10 unrouted and 16 violations), using 98.47 CPU seconds and the job allocated 52.43 GB of memory so far.
+2026-12-07 22:33:02.773 INFO   [D17825\8259FA] Auto-routing pass #16 on board '5a1425669fd8ddb5e3056625f61ec40e' was completed in 8.37 seconds with score 985.74 (2 unrouted and 16 violations), using 106.27 CPU seconds and the job allocated 56.10 GB of memory so far.
+2026-12-07 22:33:05.071 INFO   [D17825\8259FA] Auto-routing pass #17 on board '5a1425669fd8ddb5e3056625f61ec40e' was completed in 2.28 seconds with score 985.74 (2 unrouted and 16 violations), using 108.22 CPU seconds and the job allocated 57.07 GB of memory so far.
+2026-12-07 22:33:07.611 INFO   [D17825\8259FA] Auto-routing pass #18 on board '068f1c2ad274648361c33f8697d91628' was completed in 2.48 seconds with score 985.74 (2 unrouted and 16 violations), using 111.20 CPU seconds and the job allocated 58.21 GB of memory so far.
+2026-12-07 22:33:07.683 INFO   [D17825\8259FA] Last-mile rip-up removed 24 blocking trace(s) or via(s) around 2 remaining connection(s).
+2026-12-07 22:33:17.418 INFO   [D17825\8259FA] Auto-routing pass #19 on board '3b14fa130f92ae4bdd99a2c671872e33' was completed in 9.69 seconds with score 942.96 (8 unrouted and 16 violations), using 121.09 CPU seconds and the job allocated 62.76 GB of memory so far.
+2026-12-07 22:33:26.403 INFO   [D17825\8259FA] Auto-routing pass #20 on board '5a1425669fd8ddb5e3056625f61ec40e' was completed in 8.92 seconds with score 985.74 (2 unrouted and 16 violations), using 130.02 CPU seconds and the job allocated 66.83 GB of memory so far.
+2026-12-07 22:33:29.042 INFO   [D17825\8259FA] Auto-routing pass #21 on board '5a1425669fd8ddb5e3056625f61ec40e' was completed in 2.62 seconds with score 985.74 (2 unrouted and 16 violations), using 131.98 CPU seconds and the job allocated 67.58 GB of memory so far.
+2026-12-07 22:33:29.077 INFO   [D17825\8259FA] The router's best score (985.74) has not improved by more than 0.5 points since pass #11. Stopping the auto-router after 21 passes (2 items still unconnected).
 The following connections could not be routed -- please review your design (e.g. check pad clearances, trace width rules, and available routing space):
-  Net '/SD_CMD' (1 unrouted connection):
-    - J2-3  ->  U1-83
-2026-12-03 09:10:43.132 INFO   [ED307F\4A981A] Start necked: 83 connection(s) of nets that needed the neck before routed at the neck width without a class-width search, 23 did not route.
-2026-12-03 09:10:43.200 INFO   [ED307F\4A981A] Routing fallback: the default configuration stopped at stagnation with 1 unrouted, 0 new violations (16 total), score 993.43; trying 5 alternative strategies, then continuing the best board.
-2026-12-03 09:10:43.283 INFO   [ED307F\4A981A] Pipeline thread limits: autorouter pass is single-threaded, optimizer.max_threads=1.
-2026-12-03 09:10:43.371 INFO   [ED307F\4A981A] Auto-routing stage started on board '3efdf91e2804ccda9f5cbe4ca559c752' with baseline score 993.43 for 1 unrouted item.
-2026-12-03 09:10:43.855 INFO   [ED307F\4A981A] Auto-routing pass #1 [continue] on board '3efdf91e2804ccda9f5cbe4ca559c752' was completed in 0.43 seconds with score 986.86 (2 unrouted and 16 violations), using 134.88 CPU seconds and the job allocated 67.73 GB of memory so far.
-2026-12-03 09:10:44.094 INFO   [ED307F\4A981A] Auto-routing pass #2 [continue] on board 'e8d9aed448afb2d7cebe32477727891e' was completed in 0.17 seconds with score 993.43 (1 unrouted and 16 violations), using 134.88 CPU seconds and the job allocated 67.73 GB of memory so far.
-2026-12-03 09:10:44.780 INFO   [ED307F\4A981A] Auto-routing pass #3 [continue] on board 'c8a22657b93e1862bb5505dce90179f9' was completed in 0.60 seconds with score 986.86 (2 unrouted and 16 violations), using 135.82 CPU seconds and the job allocated 68.14 GB of memory so far.
-2026-12-03 09:10:45.842 INFO   [ED307F\4A981A] Auto-routing pass #4 [continue] on board '0b3952c67b8e9dda7545e318a3050702' was completed in 0.98 seconds with score 1000.00 (0 unrouted and 16 violations), using 136.78 CPU seconds and the job allocated 68.56 GB of memory so far.
-2026-12-03 09:10:45.977 INFO   [ED307F\4A981A] Auto-routing pass #5 [continue] on board '71f4a1db89090237312cbbb62fd78507' was completed in 0.05 seconds with score 1000.00 (0 unrouted and 16 violations), using 136.78 CPU seconds and the job allocated 68.56 GB of memory so far.
-2026-12-03 09:10:46.089 INFO   [ED307F\4A981A] Start necked: 2 connection(s) of nets that needed the neck before routed at the neck width without a class-width search, 0 did not route.
-2026-12-03 09:10:46.165 INFO   [ED307F\4A981A] Routing fallback continuation 'continue': 0 unrouted, 0 new violations (16 total), score 1000.00 after completed.
-2026-12-03 09:10:46.179 INFO   [ED307F\4A981A] Routing fallback chose 'continue': 0 unrouted, 0 new violations (16 total), score 1000.00.
-2026-12-03 09:10:46.220 INFO   [ED307F\4A981A] Auto-routing stage completed: started with 1 unrouted nets, completed in 2.90 seconds, final score: 1000.00 (0 unrouted and 16 violations), using 137.75 total CPU seconds, 68.84 GB total allocated, and 513.5 MB peak heap usage.
-2026-12-03 09:10:46.300 INFO   [ED307F\4A981A] Optimization stage started on board '71f4a1db89090237312cbbb62fd78507'. Baseline router score: 1000.00, optimizer score: 85.00, incomplete connections: 0, clearance violations: 16.
-2026-12-03 09:11:02.737 INFO   Necked retry routed net '/VBUS' at 127.0 um trace width.
-2026-12-03 09:11:15.883 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:11:29.192 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:11:35.078 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:11:38.007 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:11:49.993 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:11:50.333 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:11:57.812 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:12:09.692 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:12:16.315 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:12:38.321 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:12:38.568 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:12:38.632 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:12:59.077 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:12:59.142 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:13:03.768 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:13:11.058 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:13:52.246 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:14:01.230 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:14:04.942 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:14:05.068 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:14:15.359 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:14:29.400 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:14:49.272 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:14:58.811 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:15:24.256 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:15:24.361 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:15:30.751 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:15:35.862 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:15:39.102 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
-2026-12-03 09:15:41.356 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:15:42.508 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:15:43.736 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:15:57.359 INFO   [ED307F\4A981A] Optimizer pass #1 on board '65bebe1fd7c2de7f6ef0c47b9e687490' was completed in 310.86 seconds with the score of 69.32 (0 unrouted and 16 violations).
-2026-12-03 09:15:57.410 INFO   [ED307F\4A981A] Optimizer pass #1 candidate rejected: OPTIMIZER_SCORE_NOT_IMPROVED. Restoring incumbent (optimizer score 85.00, incomplete connections: 0, clearance violations: 16).
-2026-12-03 09:15:57.520 INFO   [ED307F\4A981A] Optimizer pass #1: optimizer score 85.00 -> 69.32 (REGRESSED, -18.4471%), router score: 1000.00, incomplete connections: 0, clearance violations: 16.
-2026-12-03 09:16:06.318 INFO   Necked retry routed net '/VBUS' at 127.0 um trace width.
-2026-12-03 09:16:18.332 INFO   Necked retry routed net '/+5V_FC' at 127.0 um trace width.
-2026-12-03 09:16:22.849 INFO   Necked retry routed net '/VBUS' at 127.0 um trace width.
-2026-12-03 09:16:40.923 INFO   Necked retry routed net '/VBUS' at 127.0 um trace width.
-2026-12-03 09:17:09.378 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:17:17.294 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:17:31.413 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:17:36.885 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:17:54.573 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
-2026-12-03 09:18:15.340 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
-2026-12-03 09:18:15.542 INFO   [ED307F\4A981A] Optimizer pass #2 on board '71f4a1db89090237312cbbb62fd78507' was completed in 137.82 seconds with the score of 85.00 (0 unrouted and 16 violations).
-2026-12-03 09:18:15.596 INFO   [ED307F\4A981A] Optimizer pass #2 candidate rejected: OPTIMIZER_SCORE_NOT_IMPROVED. Restoring incumbent (optimizer score 85.00, incomplete connections: 0, clearance violations: 16).
-2026-12-03 09:18:15.723 INFO   [ED307F\4A981A] Optimizer pass #2: optimizer score 85.00 -> 85.00 (UNCHANGED, 0.0000%), router score: 1000.00, incomplete connections: 0, clearance violations: 16.
-2026-12-03 09:18:15.723 INFO   [ED307F\4A981A] Stopping optimizer because the improvement in this pass (0.0000%) is below the threshold (2.50%).
-2026-12-03 09:18:15.845 INFO   [ED307F\4A981A] Optimization stage interrupted:. Baseline router score: 1000.00, baseline optimizer score: 85.00, final router score: 1000.00, final optimizer score: 85.00, completed in 449.49 seconds, using 435.52 total CPU seconds, 217.52 GB total allocated, and 460.1 MB peak heap usage.
-2026-12-03 09:18:15.870 INFO   [ED307F\4A981A] Job 'ED307F\4A981A' finished with state: TIMED_OUT (elapsed: 10 minutes 0.80 seconds, finished at UTC: 2026-12-03T09:18:15.868761280Z).
-2026-12-03 09:18:15.871 INFO   Saving output file '/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/pcb/fc/route/kestrel_fc.ses' (SES)...
-2026-12-03 09:18:15.874 INFO   Successfully saved output file '/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/pcb/fc/route/kestrel_fc.ses' (77607 bytes).
+  Net '/+3V3_S' (2 unrouted connections):
+    - U2-3  ->  U2-11
+    - U2-3  ->  C15-1
+2026-12-07 22:33:29.139 INFO   [D17825\8259FA] Start necked: 61 connection(s) of nets that needed the neck before routed at the neck width without a class-width search, 28 did not route.
+2026-12-07 22:33:29.199 INFO   [D17825\8259FA] Routing fallback: the default configuration stopped at stagnation with 2 unrouted, 0 new violations (16 total), score 985.74; trying 5 alternative strategies, then continuing the best board.
+2026-12-07 22:33:29.281 INFO   [D17825\8259FA] Pipeline thread limits: autorouter pass is single-threaded, optimizer.max_threads=1.
+2026-12-07 22:33:29.343 INFO   [D17825\8259FA] Auto-routing stage started on board '179c067356396d4575941fec7a04a1bf' with baseline score 985.74 for 2 unrouted items.
+2026-12-07 22:33:31.805 INFO   [D17825\8259FA] Auto-routing pass #1 [continue] on board '179c067356396d4575941fec7a04a1bf' was completed in 2.42 seconds with score 992.87 (1 unrouted and 16 violations), using 134.94 CPU seconds and the job allocated 68.71 GB of memory so far.
+2026-12-07 22:33:34.730 INFO   [D17825\8259FA] Auto-routing pass #2 [continue] on board 'ad7d040e63758515da4f05f8819bb381' was completed in 2.87 seconds with score 992.87 (1 unrouted and 16 violations), using 137.91 CPU seconds and the job allocated 70.06 GB of memory so far.
+2026-12-07 22:33:34.939 INFO   [D17825\8259FA] Auto-routing pass #3 [continue] on board 'a32ba8a907cc2c53bc872fc72e49f717' was completed in 0.15 seconds with score 992.87 (1 unrouted and 16 violations), using 137.91 CPU seconds and the job allocated 70.06 GB of memory so far.
+2026-12-07 22:33:37.998 INFO   [D17825\8259FA] Auto-routing pass #4 [continue] on board 'fd4aa18843f7bd3904a62c417d6e9a48' was completed in 3.01 seconds with score 992.87 (1 unrouted and 16 violations), using 140.92 CPU seconds and the job allocated 71.39 GB of memory so far.
+2026-12-07 22:33:40.482 INFO   [D17825\8259FA] Auto-routing pass #5 [continue] on board 'fd4aa18843f7bd3904a62c417d6e9a48' was completed in 2.47 seconds with score 928.70 (10 unrouted and 16 violations), using 143.89 CPU seconds and the job allocated 72.69 GB of memory so far.
+2026-12-07 22:33:41.734 INFO   [D17825\8259FA] Auto-routing pass #6 [continue] on board '296d5cd8fb869f45c05fad0ac26ecee8' was completed in 1.20 seconds with score 971.48 (4 unrouted and 16 violations), using 144.89 CPU seconds and the job allocated 73.25 GB of memory so far.
+2026-12-07 22:33:44.310 INFO   [D17825\8259FA] Auto-routing pass #7 [continue] on board 'b494ab992a057c46617924ffca552fd0' was completed in 2.52 seconds with score 985.74 (2 unrouted and 16 violations), using 146.89 CPU seconds and the job allocated 74.14 GB of memory so far.
+2026-12-07 22:33:46.770 INFO   [D17825\8259FA] Auto-routing pass #8 [continue] on board '231ed58ad7e6424259ad89d3e4c6ac06' was completed in 2.39 seconds with score 992.87 (1 unrouted and 16 violations), using 149.86 CPU seconds and the job allocated 75.29 GB of memory so far.
+2026-12-07 22:33:48.002 INFO   [D17825\8259FA] Auto-routing pass #9 [continue] on board '35f738ddca641b5166ddaf8e3ac74090' was completed in 1.18 seconds with score 992.87 (1 unrouted and 16 violations), using 150.87 CPU seconds and the job allocated 75.75 GB of memory so far.
+2026-12-07 22:33:50.976 INFO   [D17825\8259FA] Auto-routing pass #10 [continue] on board 'ad9b80fb229c919aad473f419071c765' was completed in 2.92 seconds with score 992.87 (1 unrouted and 16 violations), using 153.84 CPU seconds and the job allocated 77.08 GB of memory so far.
+2026-12-07 22:33:52.561 INFO   [D17825\8259FA] Auto-routing pass #11 [continue] on board 'ba4b45e233e5dafcdd677217a92dd732' was completed in 1.53 seconds with score 992.87 (1 unrouted and 16 violations), using 155.81 CPU seconds and the job allocated 77.93 GB of memory so far.
+2026-12-07 22:33:52.629 INFO   [D17825\8259FA] Last-mile rip-up removed 3 blocking trace(s) or via(s) around 1 remaining connection(s).
+2026-12-07 22:33:54.809 INFO   [D17825\8259FA] Auto-routing pass #12 [continue] on board 'ad7d040e63758515da4f05f8819bb381' was completed in 2.14 seconds with score 992.87 (1 unrouted and 16 violations), using 157.80 CPU seconds and the job allocated 78.77 GB of memory so far.
+2026-12-07 22:33:57.691 INFO   [D17825\8259FA] Auto-routing pass #13 [continue] on board 'ad7d040e63758515da4f05f8819bb381' was completed in 2.87 seconds with score 992.87 (1 unrouted and 16 violations), using 160.77 CPU seconds and the job allocated 80.12 GB of memory so far.
+2026-12-07 22:33:59.680 INFO   [D17825\8259FA] Auto-routing pass #14 [continue] on board '9999f5e7e8ab02b8907fde7649ddb42e' was completed in 1.93 seconds with score 992.87 (1 unrouted and 16 violations), using 162.72 CPU seconds and the job allocated 80.92 GB of memory so far.
+2026-12-07 22:33:59.742 INFO   [D17825\8259FA] Last-mile rip-up removed 3 blocking trace(s) or via(s) around 1 remaining connection(s).
+2026-12-07 22:34:02.106 INFO   [D17825\8259FA] Auto-routing pass #15 [continue] on board 'aa6efb8efef0d5cc011e482695e3e8d2' was completed in 2.32 seconds with score 971.48 (4 unrouted and 16 violations), using 164.69 CPU seconds and the job allocated 81.75 GB of memory so far.
+2026-12-07 22:34:04.183 INFO   [D17825\8259FA] Auto-routing pass #16 [continue] on board 'bbfca22af3ecbb6ce293dc0314e59bf5' was completed in 2.02 seconds with score 992.87 (1 unrouted and 16 violations), using 166.67 CPU seconds and the job allocated 82.84 GB of memory so far.
+2026-12-07 22:34:06.304 INFO   [D17825\8259FA] Auto-routing pass #17 [continue] on board 'e427449caaea901efcd5e93990e46d5f' was completed in 2.06 seconds with score 992.87 (1 unrouted and 16 violations), using 168.61 CPU seconds and the job allocated 83.72 GB of memory so far.
+2026-12-07 22:34:09.168 INFO   [D17825\8259FA] Auto-routing pass #18 [continue] on board 'a372f7148a337a0663ffb6dfb3943db9' was completed in 2.81 seconds with score 992.87 (1 unrouted and 16 violations), using 171.58 CPU seconds and the job allocated 85.08 GB of memory so far.
+2026-12-07 22:34:09.189 INFO   [D17825\8259FA] The router's best score (992.87) has not improved by more than 0.5 points since pass #8. Stopping the auto-router after 18 passes (1 item still unconnected).
+The following connections could not be routed -- please review your design (e.g. check pad clearances, trace width rules, and available routing space):
+  Net '/+3V3_S' (1 unrouted connection):
+    - U2-11  ->  U2-3
+2026-12-07 22:34:09.250 INFO   [D17825\8259FA] Start necked: 33 connection(s) of nets that needed the neck before routed at the neck width without a class-width search, 8 did not route.
+2026-12-07 22:34:09.313 INFO   [D17825\8259FA] Routing fallback continuation 'continue': 1 unrouted, 0 new violations (16 total), score 992.87 after stagnation.
+2026-12-07 22:34:09.345 INFO   [D17825\8259FA] Pipeline thread limits: autorouter pass is single-threaded, optimizer.max_threads=1.
+2026-12-07 22:34:09.366 INFO   [D17825\8259FA] Fanout stage started on board 'cde881f115009248b4236cc71cdf7ea4' with 247 of 309 SMD pins needing fanout (43 already connected, 19 netless, 0 ignored).
+2026-12-07 22:34:12.261 INFO   Direct pin routing: 108 complete surface connections, 71 deferred.
+2026-12-07 22:34:12.261 INFO   [D17825\8259FA] Fanout stage completed: started with 290 total SMD pins, completed in 2.90 seconds, escaped pins: 152/290 (52.4%), using 2.84 total CPU seconds, 1.26 GB total allocated, and 442.3 MB peak heap usage.
+2026-12-07 22:34:12.323 INFO   [D17825\8259FA] Auto-routing stage started on board '1d30303ad68239f64dd93a38e94c09a7' with baseline score 450.98 for 77 unrouted items.
+2026-12-07 22:34:12.981 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:34:13.654 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
+2026-12-07 22:34:17.654 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
+2026-12-07 22:34:37.628 INFO   [D17825\8259FA] Auto-routing pass #1 [direct-first] on board '1d30303ad68239f64dd93a38e94c09a7' was completed in 25.27 seconds with score 729.06 (38 unrouted and 16 violations), using 199.28 CPU seconds and the job allocated 99.77 GB of memory so far.
+2026-12-07 22:34:41.192 INFO   Necked retry routed net '/+5V_FC' at 127.0 um trace width.
+2026-12-07 22:34:56.279 INFO   [D17825\8259FA] Auto-routing pass #2 [direct-first] on board 'c14985b4c5440bc9930f0b36d7078f25' was completed in 18.60 seconds with score 850.27 (21 unrouted and 16 violations), using 217.84 CPU seconds and the job allocated 108.31 GB of memory so far.
+2026-12-07 22:35:04.037 INFO   [D17825\8259FA] Auto-routing pass #3 [direct-first] on board 'aed3cb447b1fa3606e05adc2362215dc' was completed in 7.71 seconds with score 885.92 (16 unrouted and 16 violations), using 224.73 CPU seconds and the job allocated 112.00 GB of memory so far.
+2026-12-07 22:35:10.135 INFO   [D17825\8259FA] Auto-routing pass #4 [direct-first] on board '71106f5f9fd4db3f80cc7db6b792b218' was completed in 6.04 seconds with score 907.31 (13 unrouted and 16 violations), using 231.66 CPU seconds and the job allocated 115.37 GB of memory so far.
+2026-12-07 22:35:13.313 INFO   [D17825\8259FA] Auto-routing pass #5 [direct-first] on board '1b921d0a8c888006cf82682c47e84571' was completed in 3.12 seconds with score 957.22 (6 unrouted and 16 violations), using 234.59 CPU seconds and the job allocated 117.00 GB of memory so far.
+2026-12-07 22:35:15.815 INFO   [D17825\8259FA] Auto-routing pass #6 [direct-first] on board 'd1835caefdb73b9cbda0734675c7b364' was completed in 2.43 seconds with score 964.35 (5 unrouted and 16 violations), using 236.55 CPU seconds and the job allocated 117.94 GB of memory so far.
+2026-12-07 22:35:21.463 INFO   [D17825\8259FA] Auto-routing pass #7 [direct-first] on board 'e5f70c8bc49f3713ff9d95392501f3d6' was completed in 5.55 seconds with score 971.48 (4 unrouted and 16 violations), using 242.39 CPU seconds and the job allocated 120.61 GB of memory so far.
+2026-12-07 22:35:22.074 INFO   [D17825\8259FA] Auto-routing pass #8 [direct-first] on board 'ccb1c3fe525a8ccb1037850e121474cb' was completed in 0.55 seconds with score 985.74 (2 unrouted and 16 violations), using 243.36 CPU seconds and the job allocated 121.11 GB of memory so far.
+2026-12-07 22:35:25.144 INFO   [D17825\8259FA] Auto-routing pass #9 [direct-first] on board '698e0368459fec6520d83c198912cd1d' was completed in 3.01 seconds with score 942.96 (8 unrouted and 16 violations), using 246.30 CPU seconds and the job allocated 122.50 GB of memory so far.
+2026-12-07 22:35:28.725 INFO   [D17825\8259FA] Auto-routing pass #10 [direct-first] on board '619ef26c5f76c63dd3eae6b8c44f5913' was completed in 3.51 seconds with score 985.74 (2 unrouted and 16 violations), using 249.22 CPU seconds and the job allocated 124.25 GB of memory so far.
+2026-12-07 22:35:32.380 INFO   [D17825\8259FA] Auto-routing pass #11 [direct-first] on board 'a266df09d60e8fbfcd2fd1d8ffcab197' was completed in 3.59 seconds with score 985.74 (2 unrouted and 16 violations), using 253.16 CPU seconds and the job allocated 126.10 GB of memory so far.
+2026-12-07 22:35:35.207 INFO   [D17825\8259FA] Auto-routing pass #12 [direct-first] on board 'a034ce0f77eb929c68c169fd1ac61e26' was completed in 2.74 seconds with score 985.74 (2 unrouted and 16 violations), using 256.08 CPU seconds and the job allocated 127.52 GB of memory so far.
+2026-12-07 22:35:38.021 INFO   [D17825\8259FA] Auto-routing pass #13 [direct-first] on board 'de7923e3a9c7750dfa00c75e9bdb6039' was completed in 2.75 seconds with score 992.87 (1 unrouted and 16 violations), using 258.06 CPU seconds and the job allocated 128.46 GB of memory so far.
+2026-12-07 22:35:40.825 INFO   [D17825\8259FA] Auto-routing pass #14 [direct-first] on board '6716b2284c08990f1f78959c45644558' was completed in 2.75 seconds with score 985.74 (2 unrouted and 16 violations), using 261.03 CPU seconds and the job allocated 129.76 GB of memory so far.
+2026-12-07 22:35:43.399 INFO   [D17825\8259FA] Auto-routing pass #15 [direct-first] on board '6ea81e74294a957031a05eb6ef3fbd9c' was completed in 2.51 seconds with score 985.74 (2 unrouted and 16 violations), using 264.00 CPU seconds and the job allocated 131.01 GB of memory so far.
+2026-12-07 22:35:44.434 INFO   [D17825\8259FA] Auto-routing pass #16 [direct-first] on board 'bf2ef21561dc5b88f02190524114fd1d' was completed in 0.97 seconds with score 1000.00 (0 unrouted and 16 violations), using 264.98 CPU seconds and the job allocated 131.48 GB of memory so far.
+2026-12-07 22:35:44.532 INFO   [D17825\8259FA] Auto-routing pass #17 [direct-first] on board '961eeb331e6c752c94c647de0d9f72dd' was completed in 0.04 seconds with score 1000.00 (0 unrouted and 16 violations), using 264.98 CPU seconds and the job allocated 131.48 GB of memory so far.
+2026-12-07 22:35:44.616 INFO   [D17825\8259FA] Start necked: 69 connection(s) of nets that needed the neck before routed at the neck width without a class-width search, 6 did not route.
+2026-12-07 22:35:44.682 INFO   [D17825\8259FA] Routing fallback 'direct-first': 0 unrouted, 0 new violations (16 total), score 1000.00 after completed.
+2026-12-07 22:35:44.696 INFO   [D17825\8259FA] Routing fallback chose 'direct-first': 0 unrouted, 0 new violations (16 total), score 1000.00.
+2026-12-07 22:35:44.739 INFO   [D17825\8259FA] Auto-routing stage completed: started with 185 unrouted nets, completed in 95.35 seconds, final score: 1000.00 (0 unrouted and 16 violations), using 264.98 total CPU seconds, 131.48 GB total allocated, and 576.0 MB peak heap usage.
+2026-12-07 22:35:44.813 INFO   [D17825\8259FA] Optimization stage started on board '961eeb331e6c752c94c647de0d9f72dd'. Baseline router score: 1000.00, optimizer score: -261.83, incomplete connections: 0, clearance violations: 16.
+2026-12-07 22:35:52.086 INFO   Necked retry routed net '/VBUS' at 127.0 um trace width.
+2026-12-07 22:35:57.214 INFO   Necked retry routed net '/VBUS' at 127.0 um trace width.
+2026-12-07 22:35:57.581 INFO   Necked retry routed net '/+5V_FC' at 127.0 um trace width.
+2026-12-07 22:36:11.206 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:36:16.497 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:36:26.595 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:36:57.504 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
+2026-12-07 22:37:02.595 INFO   Necked retry routed net '/VBUS' at 127.0 um trace width.
+2026-12-07 22:37:04.033 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:37:05.399 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:37:06.385 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:37:08.495 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:37:15.909 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
+2026-12-07 22:37:35.223 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:37:47.880 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:37:54.123 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
+2026-12-07 22:37:58.206 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
+2026-12-07 22:38:02.569 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:38:05.330 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
+2026-12-07 22:38:14.797 INFO   Necked retry routed net '/+3V3' at 127.0 um trace width.
+2026-12-07 22:38:18.494 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:38:21.210 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:38:24.912 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:38:36.896 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:38:37.021 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:38:43.126 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:38:43.279 INFO   Necked retry routed net '/GND' at 127.0 um trace width.
+2026-12-07 22:38:56.603 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
+2026-12-07 22:38:58.716 INFO   Necked retry routed net '/+3V3_S' at 127.0 um trace width.
+2026-12-07 22:40:21.616 INFO   [D17825\8259FA] Optimizer pass #1 on board '3fc29971338f2f53b5b6593b9c45d586' was completed in 276.60 seconds with the score of -236.66 (0 unrouted and 16 violations).
+2026-12-07 22:40:21.673 INFO   [D17825\8259FA] Optimizer pass #1: optimizer score -261.83 -> -236.66 (IMPROVED, 1.9951% of the excess), router score: 1000.00, incomplete connections: 0, clearance violations: 16.
+2026-12-07 22:40:21.673 INFO   [D17825\8259FA] Stopping optimizer because the improvement in this pass (1.9951%) is below the threshold (2.50%).
+2026-12-07 22:40:21.770 INFO   [D17825\8259FA] Step slide: 0 of 0 tried moves kept in 0 passes, trace length 1550.93 -> 1550.93 mm, bends 681 -> 681, vias 151 -> 151, incomplete connections 0 -> 0, clearance violations 16 -> 16, in 0.06 seconds using 0.08 CPU seconds.
+2026-12-07 22:40:21.809 INFO   [D17825\8259FA] Optimization stage completed:. Baseline router score: 1000.00, baseline optimizer score: -261.83, final router score: 1000.00, final optimizer score: 0.00, completed in 276.96 seconds, using 268.14 total CPU seconds, 165.81 GB total allocated, and 484.3 MB peak heap usage.
+2026-12-07 22:40:21.826 INFO   [D17825\8259FA] Job 'D17825\8259FA' finished with state: COMPLETED (elapsed: 9 minutes 8.56 seconds, finished at UTC: 2026-12-07T14:40:21.823177400Z).
+2026-12-07 22:40:21.862 INFO   Saving output file 'D:\Kestrel B\outputs\pcb\fc\route\kestrel_fc.ses' (SES)...
+2026-12-07 22:40:21.864 INFO   Successfully saved output file 'D:\Kestrel B\outputs\pcb\fc\route\kestrel_fc.ses' (82945 bytes).

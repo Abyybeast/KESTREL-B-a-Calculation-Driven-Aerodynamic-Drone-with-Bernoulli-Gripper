@@ -1,14 +1,62 @@
 {
   "accepted": true,
   "artifact": {
-    "dxf_version": "AC1024",
-    "path": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/drawings/base_top_plate/drawing.dxf",
+    "dxf_version": "AC1032",
+    "path": "D:\\Kestrel B\\outputs\\drawings\\base_top_plate\\drawing.dxf",
     "read": "ezdxf.readfile",
-    "sha256": "052e31e10334607caca27aaa76ca3c68b2fb55fd9db02f049574bbbe08b96608",
-    "size_bytes": 58502
+    "sha256": "fe804b872824af319c754177944dd63618d1174db0aa84f8f3f7571f7cbbdbb7",
+    "size_bytes": 156212
   },
   "blocking": [],
   "comparison": [
+    {
+      "after": {
+        "status": "pass",
+        "value": 8.999999999999952
+      },
+      "before": {
+        "status": "pass",
+        "value": 8.999999999999952
+      },
+      "changed": false,
+      "id": "B1"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 75.40000000000002
+      },
+      "before": {
+        "status": "pass",
+        "value": 75.40000000000002
+      },
+      "changed": false,
+      "id": "B2"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 57.4
+      },
+      "before": {
+        "status": "pass",
+        "value": 57.4
+      },
+      "changed": false,
+      "id": "B3"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 75.40000000000002
+      },
+      "before": {
+        "status": "pass",
+        "value": 75.40000000000002
+      },
+      "changed": false,
+      "id": "B4"
+    },
     {
       "after": {
         "status": "pass",
@@ -24,11 +72,47 @@
     {
       "after": {
         "status": "pass",
-        "value": 221.626921052
+        "value": 3.2
       },
       "before": {
         "status": "pass",
-        "value": 221.626921052
+        "value": 3.2
+      },
+      "changed": false,
+      "id": "D2"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 87.39999999999998
+      },
+      "before": {
+        "status": "pass",
+        "value": 87.39999999999998
+      },
+      "changed": false,
+      "id": "F1"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 87.40000000000003
+      },
+      "before": {
+        "status": "pass",
+        "value": 87.40000000000003
+      },
+      "changed": false,
+      "id": "F2"
+    },
+    {
+      "after": {
+        "status": "pass",
+        "value": 76.20529599999999
+      },
+      "before": {
+        "status": "pass",
+        "value": 76.20529599999999
       },
       "changed": false,
       "id": "L1"
@@ -36,11 +120,11 @@
     {
       "after": {
         "status": "pass",
-        "value": 4.0
+        "value": 12.0
       },
       "before": {
         "status": "pass",
-        "value": 4.0
+        "value": 12.0
       },
       "changed": false,
       "id": "N1"
@@ -48,11 +132,11 @@
     {
       "after": {
         "status": "pass",
-        "value": 30.499999999731706
+        "value": 30.500000000000004
       },
       "before": {
         "status": "pass",
-        "value": 30.499999999731706
+        "value": 30.500000000000004
       },
       "changed": false,
       "id": "P1"
@@ -60,11 +144,11 @@
     {
       "after": {
         "status": "pass",
-        "value": 43.133513651999976
+        "value": 43.133513652379406
       },
       "before": {
         "status": "pass",
-        "value": 43.133513651999976
+        "value": 43.133513652379406
       },
       "changed": false,
       "id": "P2"
@@ -72,11 +156,11 @@
     {
       "after": {
         "status": "pass",
-        "value": 43.133513651999976
+        "value": 43.133513652379406
       },
       "before": {
         "status": "pass",
-        "value": 43.133513651999976
+        "value": 43.133513652379406
       },
       "changed": false,
       "id": "P3"
@@ -96,11 +180,11 @@
     {
       "after": {
         "status": "pass",
-        "value": 96.00630688199999
+        "value": 76.20529599999998
       },
       "before": {
         "status": "pass",
-        "value": 96.00630688199999
+        "value": 76.20529599999998
       },
       "changed": false,
       "id": "W1"
@@ -109,37 +193,37 @@
   "counts": {
     "ambiguous": 0,
     "fail": 0,
-    "pass": 8,
-    "required": 8,
+    "pass": 15,
+    "required": 15,
     "unknown": 0,
     "unsupported": 0
   },
   "coverage": {
-    "measured": 8,
+    "measured": 15,
     "ratio": 1.0,
-    "required": 8
+    "required": 15
   },
   "document": {
     "backend": "file",
     "document_id": null,
     "name": "drawing.dxf",
-    "path": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/drawings/base_top_plate/drawing.dxf",
+    "path": "D:\\Kestrel B\\outputs\\drawings\\base_top_plate\\drawing.dxf",
     "revision": null
   },
   "evidence": {
-    "document_id": "e485933472244920b26180f4e06eb32a",
-    "measured_at": "2026-12-03T06:04:33.173365+00:00",
-    "revision": 93,
-    "source": "/home/user/KESTREL-B-a-Calculation-Driven-Aerodynamic-Drone-with-Bernoulli-Gripper/outputs/drawings/base_top_plate/drawing.dxf"
+    "document_id": "f51240d76e2d4fd0aba69cfb241fe9d8",
+    "measured_at": "2026-12-04T17:24:19.485632+00:00",
+    "revision": 87,
+    "source": "D:\\Kestrel B\\outputs\\drawings\\base_top_plate\\drawing.dxf"
   },
   "findings": [],
   "legacy": null,
   "provenance": {
-    "artifact_entities": 68,
+    "artifact_entities": 103,
     "handles_stable": true,
-    "matched": 68,
+    "matched": 103,
     "share": 1.0,
-    "source_entities": 68,
+    "source_entities": 103,
     "source_matches": true,
     "threshold": 0.5
   },
@@ -147,7 +231,49 @@
     "handles_stable": true,
     "rows": [
       {
+        "id": "B1",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "B2",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "B3",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "B4",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
         "id": "D1",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "D2",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "F1",
+        "method": "handle",
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      {
+        "id": "F2",
         "method": "handle",
         "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
         "status": "bound"
@@ -161,7 +287,7 @@
       {
         "id": "N1",
         "method": "fresh",
-        "reason": "counted afresh on the saved file (4): geometric predicate: 4 counted; the source document counted 4",
+        "reason": "counted afresh on the saved file (12): geometric predicate: 12 counted; the source document counted 12",
         "status": "bound"
       },
       {
@@ -196,8 +322,134 @@
       }
     ]
   },
-  "requirements_digest": "sha256:8c8f872e2c731b5fb5b71505647071c08112bd52203b07de9d918fc3e401d488",
+  "requirements_digest": "sha256:8dfdfa3b89d3ad1aff5db7b642bc972627bbe62cf03f1461fb92306d9b351e67",
   "rows": [
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": -4.796163466380676e-14,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "C3"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "C6"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "C3",
+        "C6"
+      ],
+      "id": "B1",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 4.2e-07,
+          "unit_source": "declared"
+        },
+        "method": "point_point",
+        "residual": -4.796163466380676e-14,
+        "unit": "mm",
+        "value": 8.999999999999952
+      },
+      "provenance": "derived",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/cad/cad_params.json",
+        "label": "|bolt_x1 - bolt_x2|: the two socket bolts of one arm (bolt_pitch x bolt_d)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 9.0,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 1.4210854715202004e-14,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "C3"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "CF"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "C3",
+        "CF"
+      ],
+      "id": "B2",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 4.2e-07,
+          "unit_source": "declared"
+        },
+        "method": "point_point",
+        "residual": 1.4210854715202004e-14,
+        "unit": "mm",
+        "value": 75.40000000000002
+      },
+      "provenance": "derived",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/cad/cad_params.json",
+        "label": "2 (r_root + bolt_x1): outer socket bolts of opposite arms (45 / 225 deg)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 75.4,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
     {
       "binding": {
         "candidates": [],
@@ -211,13 +463,139 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "40"
+            "C6"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "D2"
           ],
           "space": "Model"
         }
       ],
       "handles": [
-        "40"
+        "C6",
+        "D2"
+      ],
+      "id": "B3",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 4.2e-07,
+          "unit_source": "declared"
+        },
+        "method": "point_point",
+        "residual": 0.0,
+        "unit": "mm",
+        "value": 57.4
+      },
+      "provenance": "derived",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/cad/cad_params.json",
+        "label": "2 (r_root + bolt_x2): inner socket bolts of opposite arms"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 57.4,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 1.4210854715202004e-14,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "C9"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "D5"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "C9",
+        "D5"
+      ],
+      "id": "B4",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 4.2e-07,
+          "unit_source": "declared"
+        },
+        "method": "point_point",
+        "residual": 1.4210854715202004e-14,
+        "unit": "mm",
+        "value": 75.40000000000002
+      },
+      "provenance": "derived",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/cad/cad_params.json",
+        "label": "2 (r_root + bolt_x1): outer socket bolts of the other pair of arms (135 / 315 deg)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 75.4,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 0.0,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "B7"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "B7"
       ],
       "id": "D1",
       "kind": null,
@@ -259,13 +637,67 @@
         "status": "bound"
       },
       "datum": null,
-      "delta": 9.999894245993346e-10,
+      "delta": 0.0,
       "features": [
         {
           "block_path": [],
           "feature": null,
           "handles": [
-            "46"
+            "C3"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "C3"
+      ],
+      "id": "D2",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 4.2e-07,
+          "unit_source": "declared"
+        },
+        "method": "circle_diameter",
+        "residual": 0.0,
+        "unit": "mm",
+        "value": 3.2
+      },
+      "provenance": "explicit",
+      "quantity": "diameter",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/cad/cad_params.json",
+        "label": "bolt_hole_d (M4 socket bolts, M3 clearance)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 3.2,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": -2.842170943040401e-14,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "A7"
           ],
           "space": "Model"
         },
@@ -273,14 +705,140 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "47"
+            "AB"
           ],
           "space": "Model"
         }
       ],
       "handles": [
-        "46",
-        "47"
+        "A7",
+        "AB"
+      ],
+      "id": "F1",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 4.2e-07,
+          "unit_source": "declared"
+        },
+        "method": "line_line",
+        "residual": -2.842170943040401e-14,
+        "unit": "mm",
+        "value": 87.39999999999998
+      },
+      "provenance": "explicit",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/cad/cad_params.json",
+        "label": "2 x plate_half_side: across the edges normal to the arms (edge normal 45 deg)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 87.4,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": 2.842170943040401e-14,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "A9"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "AD"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "A9",
+        "AD"
+      ],
+      "id": "F2",
+      "kind": null,
+      "measured": {
+        "detail": {
+          "basis": "verification_epsilon",
+          "drawing_unit": "mm",
+          "epsilon": 4.2e-07,
+          "unit_source": "declared"
+        },
+        "method": "line_line",
+        "residual": 2.842170943040401e-14,
+        "unit": "mm",
+        "value": 87.40000000000003
+      },
+      "provenance": "explicit",
+      "quantity": "distance",
+      "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+      "source": {
+        "document": "outputs/cad/cad_params.json",
+        "label": "2 x plate_half_side: across the edges normal to the arms (edge normal 135 deg)"
+      },
+      "stale": false,
+      "status": "pass",
+      "target": {
+        "nominal": 87.4,
+        "unit": "mm"
+      },
+      "tolerance": {
+        "manufacturing_tolerance": null,
+        "verification_epsilon": null
+      },
+      "tolerance_basis": "verification_epsilon"
+    },
+    {
+      "binding": {
+        "candidates": [],
+        "reason": "re-bound on the saved file by handle; the selectors resolve to the same features afresh",
+        "status": "bound"
+      },
+      "datum": null,
+      "delta": -1.4210854715202004e-14,
+      "features": [
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "B1"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "B2"
+          ],
+          "space": "Model"
+        }
+      ],
+      "handles": [
+        "B1",
+        "B2"
       ],
       "id": "L1",
       "kind": null,
@@ -292,9 +850,9 @@
           "unit_source": "declared"
         },
         "method": "line_line",
-        "residual": 9.999894245993346e-10,
+        "residual": -1.4210854715202004e-14,
         "unit": "mm",
-        "value": 221.626921052
+        "value": 76.20529599999999
       },
       "provenance": "explicit",
       "quantity": "distance",
@@ -306,7 +864,7 @@
       "stale": false,
       "status": "pass",
       "target": {
-        "nominal": 221.626921051,
+        "nominal": 76.205296,
         "unit": "mm"
       },
       "tolerance": {
@@ -322,7 +880,7 @@
             "block_path": [],
             "feature": null,
             "handles": [
-              "40"
+              "B7"
             ],
             "space": "Model"
           },
@@ -330,7 +888,7 @@
             "block_path": [],
             "feature": null,
             "handles": [
-              "41"
+              "BA"
             ],
             "space": "Model"
           },
@@ -338,7 +896,7 @@
             "block_path": [],
             "feature": null,
             "handles": [
-              "42"
+              "BD"
             ],
             "space": "Model"
           },
@@ -346,12 +904,76 @@
             "block_path": [],
             "feature": null,
             "handles": [
-              "43"
+              "C0"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": null,
+            "handles": [
+              "C3"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": null,
+            "handles": [
+              "C6"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": null,
+            "handles": [
+              "C9"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": null,
+            "handles": [
+              "CC"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": null,
+            "handles": [
+              "CF"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": null,
+            "handles": [
+              "D2"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": null,
+            "handles": [
+              "D5"
+            ],
+            "space": "Model"
+          },
+          {
+            "block_path": [],
+            "feature": null,
+            "handles": [
+              "D8"
             ],
             "space": "Model"
           }
         ],
-        "reason": "counted afresh on the saved file (4): geometric predicate: 4 counted; the source document counted 4",
+        "reason": "counted afresh on the saved file (12): geometric predicate: 12 counted; the source document counted 12",
         "status": "bound"
       },
       "datum": null,
@@ -361,7 +983,7 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "40"
+            "B7"
           ],
           "space": "Model"
         },
@@ -369,7 +991,7 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "41"
+            "BA"
           ],
           "space": "Model"
         },
@@ -377,7 +999,7 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "42"
+            "BD"
           ],
           "space": "Model"
         },
@@ -385,16 +1007,88 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "43"
+            "C0"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "C3"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "C6"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "C9"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "CC"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "CF"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "D2"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "D5"
+          ],
+          "space": "Model"
+        },
+        {
+          "block_path": [],
+          "feature": null,
+          "handles": [
+            "D8"
           ],
           "space": "Model"
         }
       ],
       "handles": [
-        "40",
-        "41",
-        "42",
-        "43"
+        "B7",
+        "BA",
+        "BD",
+        "C0",
+        "C3",
+        "C6",
+        "C9",
+        "CC",
+        "CF",
+        "D2",
+        "D5",
+        "D8"
       ],
       "id": "N1",
       "kind": null,
@@ -403,19 +1097,19 @@
         "method": "count",
         "residual": 0.0,
         "unit": "count",
-        "value": 4.0
+        "value": 12.0
       },
       "provenance": "explicit",
       "quantity": "count",
-      "reason": "counted afresh on the saved file (4): geometric predicate: 4 counted; the source document counted 4",
+      "reason": "counted afresh on the saved file (12): geometric predicate: 12 counted; the source document counted 12",
       "source": {
         "document": "kestrel/m7_cad/templates/kestrel_b.FCMacro.j2",
-        "label": "stack_holes(): four holes of the board stack"
+        "label": "4 board-stack holes (stack_holes() in the macro) + 8 socket bolt holes (2 per arm, socket_bolts() in the macro)"
       },
       "stale": false,
       "status": "pass",
       "target": {
-        "exact": 4
+        "exact": 12
       },
       "tolerance": {
         "manufacturing_tolerance": null,
@@ -430,13 +1124,13 @@
         "status": "bound"
       },
       "datum": null,
-      "delta": -2.6829383159565623e-10,
+      "delta": 3.552713678800501e-15,
       "features": [
         {
           "block_path": [],
           "feature": null,
           "handles": [
-            "40"
+            "B7"
           ],
           "space": "Model"
         },
@@ -444,14 +1138,14 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "41"
+            "BA"
           ],
           "space": "Model"
         }
       ],
       "handles": [
-        "40",
-        "41"
+        "B7",
+        "BA"
       ],
       "id": "P1",
       "kind": null,
@@ -463,9 +1157,9 @@
           "unit_source": "declared"
         },
         "method": "point_point",
-        "residual": -2.6829383159565623e-10,
+        "residual": 3.552713678800501e-15,
         "unit": "mm",
-        "value": 30.499999999731706
+        "value": 30.500000000000004
       },
       "provenance": "explicit",
       "quantity": "distance",
@@ -493,13 +1187,13 @@
         "status": "bound"
       },
       "datum": null,
-      "delta": -2.1316282072803006e-14,
+      "delta": 3.794085046138207e-10,
       "features": [
         {
           "block_path": [],
           "feature": null,
           "handles": [
-            "40"
+            "B7"
           ],
           "space": "Model"
         },
@@ -507,14 +1201,14 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "42"
+            "BD"
           ],
           "space": "Model"
         }
       ],
       "handles": [
-        "40",
-        "42"
+        "B7",
+        "BD"
       ],
       "id": "P2",
       "kind": null,
@@ -526,9 +1220,9 @@
           "unit_source": "declared"
         },
         "method": "point_point",
-        "residual": -2.1316282072803006e-14,
+        "residual": 3.794085046138207e-10,
         "unit": "mm",
-        "value": 43.133513651999976
+        "value": 43.133513652379406
       },
       "provenance": "derived",
       "quantity": "distance",
@@ -556,13 +1250,13 @@
         "status": "bound"
       },
       "datum": null,
-      "delta": -2.1316282072803006e-14,
+      "delta": 3.794085046138207e-10,
       "features": [
         {
           "block_path": [],
           "feature": null,
           "handles": [
-            "41"
+            "BA"
           ],
           "space": "Model"
         },
@@ -570,14 +1264,14 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "43"
+            "C0"
           ],
           "space": "Model"
         }
       ],
       "handles": [
-        "41",
-        "43"
+        "BA",
+        "C0"
       ],
       "id": "P3",
       "kind": null,
@@ -589,9 +1283,9 @@
           "unit_source": "declared"
         },
         "method": "point_point",
-        "residual": -2.1316282072803006e-14,
+        "residual": 3.794085046138207e-10,
         "unit": "mm",
-        "value": 43.133513651999976
+        "value": 43.133513652379406
       },
       "provenance": "derived",
       "quantity": "distance",
@@ -625,7 +1319,7 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "44"
+            "AF"
           ],
           "space": "Model"
         },
@@ -633,14 +1327,14 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "45"
+            "B0"
           ],
           "space": "Model"
         }
       ],
       "handles": [
-        "44",
-        "45"
+        "AF",
+        "B0"
       ],
       "id": "T1",
       "kind": null,
@@ -682,13 +1376,13 @@
         "status": "bound"
       },
       "datum": null,
-      "delta": -1.4210854715202004e-14,
+      "delta": -2.842170943040401e-14,
       "features": [
         {
           "block_path": [],
           "feature": null,
           "handles": [
-            "4A"
+            "B4"
           ],
           "space": "Model"
         },
@@ -696,14 +1390,14 @@
           "block_path": [],
           "feature": null,
           "handles": [
-            "4B"
+            "B3"
           ],
           "space": "Model"
         }
       ],
       "handles": [
-        "4A",
-        "4B"
+        "B3",
+        "B4"
       ],
       "id": "W1",
       "kind": null,
@@ -715,9 +1409,9 @@
           "unit_source": "declared"
         },
         "method": "line_line",
-        "residual": -1.4210854715202004e-14,
+        "residual": -2.842170943040401e-14,
         "unit": "mm",
-        "value": 96.00630688199999
+        "value": 76.20529599999998
       },
       "provenance": "explicit",
       "quantity": "distance",
@@ -729,7 +1423,7 @@
       "stale": false,
       "status": "pass",
       "target": {
-        "nominal": 96.006306882,
+        "nominal": 76.205296,
         "unit": "mm"
       },
       "tolerance": {
@@ -741,11 +1435,11 @@
   ],
   "schema_version": 1,
   "source_document": {
-    "backend": "ezdxf",
-    "document_id": "e485933472244920b26180f4e06eb32a",
-    "name": "untitled-5",
+    "backend": "com",
+    "document_id": "f51240d76e2d4fd0aba69cfb241fe9d8",
+    "name": "Drawing2.dwg",
     "path": null,
-    "revision": 93
+    "revision": 87
   },
   "stale": false,
   "stale_reason": null,

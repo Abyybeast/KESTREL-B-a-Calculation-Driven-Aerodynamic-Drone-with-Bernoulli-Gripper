@@ -1,7 +1,169 @@
 {
-  "critique": [],
+  "critique": [
+    {
+      "detail": {
+        "code": "scan_incomplete",
+        "complete": false,
+        "reason": "the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+        "records": 0,
+        "spaces": []
+      },
+      "focus": "dim_overlap",
+      "handles": [],
+      "message": "dim_overlap could not check the whole drawing: the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "scan_incomplete",
+        "complete": false,
+        "reason": "the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+        "records": 0,
+        "spaces": []
+      },
+      "focus": "untrimmed_corner",
+      "handles": [],
+      "message": "untrimmed_corner could not check the whole drawing: the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "scan_incomplete",
+        "complete": false,
+        "reason": "the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+        "records": 0,
+        "spaces": []
+      },
+      "focus": "duplicate_entities",
+      "handles": [],
+      "message": "duplicate_entities could not check the whole drawing: the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "scan_incomplete",
+        "complete": false,
+        "reason": "the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+        "records": 0,
+        "spaces": []
+      },
+      "focus": "construction_left",
+      "handles": [],
+      "message": "construction_left could not check the whole drawing: the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "scan_incomplete",
+        "complete": false,
+        "reason": "the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+        "records": 0,
+        "spaces": []
+      },
+      "focus": "property_override",
+      "handles": [],
+      "message": "property_override could not check the whole drawing: the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "scan_incomplete",
+        "complete": false,
+        "reason": "the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+        "records": 0,
+        "spaces": []
+      },
+      "focus": "dimension_truth",
+      "handles": [],
+      "message": "dimension_truth could not check the whole drawing: the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "check_failed",
+        "error": "RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred."
+      },
+      "focus": "pid_dangling_line",
+      "handles": [],
+      "message": "The pid_dangling_line check failed and checked nothing: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "check_failed",
+        "error": "RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred."
+      },
+      "focus": "pid_duplicate_tag",
+      "handles": [],
+      "message": "The pid_duplicate_tag check failed and checked nothing: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "check_failed",
+        "error": "RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred."
+      },
+      "focus": "pid_incompatible_connection",
+      "handles": [],
+      "message": "The pid_incompatible_connection check failed and checked nothing: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "check_failed",
+        "error": "RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred."
+      },
+      "focus": "pid_untagged_instrument",
+      "handles": [],
+      "message": "The pid_untagged_instrument check failed and checked nothing: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "check_failed",
+        "error": "RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred."
+      },
+      "focus": "pid_illegal_tag",
+      "handles": [],
+      "message": "The pid_illegal_tag check failed and checked nothing: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "check_failed",
+        "error": "RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred."
+      },
+      "focus": "pid_unconnected_equipment",
+      "handles": [],
+      "message": "The pid_unconnected_equipment check failed and checked nothing: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "check_failed",
+        "error": "RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred."
+      },
+      "focus": "pid_line_through_symbol",
+      "handles": [],
+      "message": "The pid_line_through_symbol check failed and checked nothing: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    },
+    {
+      "detail": {
+        "code": "scan_incomplete",
+        "complete": false,
+        "reason": "the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+        "records": 0,
+        "spaces": []
+      },
+      "focus": "model_drift",
+      "handles": [],
+      "message": "model_drift could not check the whole drawing: the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+      "severity": "error"
+    }
+  ],
   "critique_summary": {
-    "error": 0,
+    "error": 14,
     "info": 0,
     "warning": 0
   },
@@ -15,40 +177,52 @@
     "content_check": "acceptance",
     "counts": {
       "reopened": {
-        "Model": 68
+        "Model": 103
       },
       "source": {
-        "Model": 68
+        "Model": 103
       }
     },
     "differences": [],
     "handles_stable": true,
-    "move_tol": 8.542113321655245,
+    "move_tol": 6.750073392030994,
     "ok": true,
     "scope": "export consistency: the delivered DXF read back and compared with a second, private export of the same document over every space and block definition. It detects a difference between the two exports or a change to the file after the export; it cannot detect content the export itself loses, which both sides lose alike - the requirements measured on the delivered file (content_check) are what detect that",
     "summary": {
       "added": 0,
       "changed": 0,
-      "new_entities": 68,
-      "old_entities": 68,
+      "new_entities": 103,
+      "old_entities": 103,
       "removed": 0,
-      "unchanged": 68
+      "unchanged": 103
     },
     "tolerance": 1e-06
   },
   "score": {
-    "errors": 0,
-    "grade": "A",
+    "errors": 15,
+    "grade": "F",
     "info": 0,
-    "invalidity_ratio": 0.0,
-    "score": 100.0,
+    "invalidity_ratio": 1.0,
+    "score": 0.0,
     "warnings": 0
   },
   "validator": {
-    "findings": [],
-    "ok": true,
+    "findings": [
+      {
+        "code": "scan_incomplete",
+        "detail": {
+          "complete": false,
+          "reason": "the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+          "records": 0,
+          "spaces": []
+        },
+        "message": "The drawing was not read in full: the drawing could not be read: RuntimeError: AutoCAD COM error (-0x7ffdfff7): Exception occurred.",
+        "severity": "error"
+      }
+    ],
+    "ok": false,
     "summary": {
-      "error": 0,
+      "error": 1,
       "info": 0,
       "warning": 0
     }

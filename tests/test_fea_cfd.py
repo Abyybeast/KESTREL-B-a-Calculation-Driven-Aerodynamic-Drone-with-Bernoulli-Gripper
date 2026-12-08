@@ -9,10 +9,10 @@ import pytest
 
 from kestrel.core.context import Context
 from kestrel.core.reference_state import reference_state
+from kestrel.m1_mass.layout import layout
+from kestrel.m3_aero import arm_aero as aa
 from kestrel.m3_aero import cfd
-from kestrel.m3_aero import truss_aero as ta
 from kestrel.m4_structure import fea
-from kestrel.m4_structure import truss as tr
 from kestrel.m7_cad import mesh as M
 
 
@@ -26,95 +26,87 @@ def st():
     return reference_state()
 
 
+def _poly_area(P: np.ndarray) -> float:
+    x, y = P[:, 0], P[:, 1]
+    return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
+
+
 # --- FEA ---------------------------------------------------------------------
-def _dsm_from_record(st, F, m_tip):
-    """Pin-jointed DSM recomputed from the M4 record alone (independent of fea.py's bookkeeping)."""
-    rec = st["truss"]
-    nodes = np.asarray(rec["nodes"], float)
-    members = np.asarray(rec["members"], int)
-    A = np.array([s["A"] for s in rec["sections"]])
-    L = np.linalg.norm(nodes[members[:, 1]] - nodes[members[:, 0]], axis=1)
-    root = np.flatnonzero(np.isclose(nodes[:, 0], 0.0))
-    n = int(rec["n_bays"])
-    tip = [3 * n + tr.TOP_P, 3 * n + tr.TOP_M]
-    P = np.zeros_like(nodes)
-    P[tip, 2] = F / 2.0
-    U, _, _ = tr.solve_static(nodes, members, float(rec["E"]) * A, root, P)
-    m = np.asarray(rec["node_mass"], float).copy()
-    m_mem = float(rec["rho_member"]) * A * L
-    np.add.at(m, members[:, 0], m_mem / 2.0)
-    np.add.at(m, members[:, 1], m_mem / 2.0)
-    m[tip] += m_tip / 2.0
-    fr, _ = tr.modal(nodes, members, float(rec["E"]) * A, root, m, 6)
-    return {"delta_tip": float(abs(U[tip, 2].mean())), "f1": float(fr[0]), "freqs": np.asarray(fr), "mass": m.sum()}
+def test_blade_model_from_record(st, ctx):
+    m = fea.blade_model(st, ctx)
+    arm = st["arm"]
+    assert m.stations == pytest.approx(arm["stations"]) and m.chord == pytest.approx(arm["chord"])
+    assert (m.tc, m.t, m.E, m.G) == (arm["tc"], arm["t_wall"], arm["E"], arm["G"])
+    assert m.F == pytest.approx(arm["F_R8"]) and m.m_tip == pytest.approx(arm["m_tip"])
+    # the isotropic shell keeps the laminate's G: nu = E / (2 G) - 1
+    assert m.nu_eff == pytest.approx(arm["E"] / (2 * arm["G"]) - 1)
+    assert m.beam["delta_tip"] == pytest.approx(arm["delta_tip"]) and m.beam["f1"] == pytest.approx(arm["modes"][0][0])
 
 
-def _mass_sum(txt: str) -> float:
-    lines = txt.splitlines()
-    return sum(float(lines[i + 1]) for i, ln in enumerate(lines) if ln.startswith("*MASS,"))
+def test_unit_contour():
+    U = fea.unit_contour(0.20)
+    assert len(U) == 2 * (fea.N_HALF - 1)
+    assert _poly_area(U) > 0                                     # counter-clockwise
+    assert U[0] == pytest.approx([0.0, 0.0]) and U[:, 0].max() == pytest.approx(1.0)
+    # closed NACA 0020: thickness 20 % of the chord, polygon area 0.68088 t c (17 stations: within 3 %)
+    assert np.ptp(U[:, 1]) <= 0.20 + 1e-12 and np.ptp(U[:, 1]) > 0.19
+    assert _poly_area(U) == pytest.approx(0.68088 * 0.20, rel=0.03)
 
 
-def test_arm_model_from_record(st, ctx):
-    m = fea.arm_model(st, ctx)
-    rec = st["truss"]
-    assert len(m.root) == 3 and np.allclose(m.nodes[m.root, 0], 0.0)
-    # the two tip top nodes sit at the tip station, on the top-chord plane z = 0, either side of the axis
-    assert np.allclose(m.nodes[m.tip_top, 0], rec["L"]) and np.allclose(m.nodes[m.tip_top, 2], 0.0)
-    assert m.nodes[m.tip_top, 1].prod() < 0
-    assert m.F == pytest.approx(ctx.di.k_dyn * st["T_max"])
-    P = m.loads()
-    assert P[:, 2].sum() == pytest.approx(m.F) and np.count_nonzero(P) == 2
-    # lumped mass = joints + members + tip mass
-    m_members = rec["rho_member"] * sum(s["A"] * L for s, L in zip(rec["sections"], m.lengths))
-    assert m.lumped_masses().sum() == pytest.approx(sum(rec["node_mass"]) + m_members + m.m_tip, rel=1e-12)
+def test_offset_inward_square():
+    sq = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    # every edge moves in by 0.1: a 0.8 square
+    assert fea.offset_inward(sq, 0.1) == pytest.approx(np.array([[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]))
 
 
-def test_beam_section_conventions():
-    rod, strip, foil = tr.rod(0.006), tr.strip(0.002, 0.012), tr.airfoil(0.020, 0.15)
-    as_dict = lambda s: {"kind": s.kind, "A": s.A, "I_min": s.I_min, "deep": s.deep, "thin": s.thin}
-    assert fea.beam_section(as_dict(rod)) == ("CIRC", [0.006])            # CalculiX 2.21: the diameter
-    assert fea.beam_section(as_dict(strip)) == ("RECT", [0.012, 0.002])   # 1-direction = deep
-    kind, (a, b) = fea.beam_section(as_dict(foil))
-    assert kind == "RECT"
-    assert a * b == pytest.approx(foil.A, rel=1e-12)                        # same area
-    assert a * b**3 / 12.0 == pytest.approx(foil.I_min, rel=1e-12)          # same weak-axis I
-    assert a > b
+def test_shell_mesh(st, ctx):
+    m = fea.blade_model(st, ctx)
+    g = fea.mesh(m)
+    nc, ns = 2 * (fea.N_HALF - 1), len(m.stations)
+    assert g["nc"] == nc and len(g["nodes"]) == nc * ns and len(g["elems"]) == nc * (ns - 1)
+    assert g["root"].tolist() == list(range(1, nc + 1))
+    assert np.allclose(g["nodes"][g["root"] - 1, 0], 0.0) and np.allclose(g["nodes"][g["tip"] - 1, 0], m.stations[-1])
+    # mid-surface at the root: inside the outer contour by half the wall, chord pointing down from z = 0
+    root = g["nodes"][g["root"] - 1]
+    assert root[:, 2].max() < 0 and -root[:, 2].min() < m.chord[0]
+    assert np.ptp(root[:, 1]) < m.tc * m.chord[0]
 
 
-def test_deep_direction_matches_truss_aero():
-    rng = np.random.default_rng(3)
-    for ax in [*rng.normal(size=(20, 3)), np.array([0.0, 0.0, 1.0]), np.array([1.0, 0.0, 0.0])]:
-        d = fea.deep_direction(ax)
-        assert d == pytest.approx(ta.deep_direction(ax), abs=1e-12)
-        assert abs(np.dot(d, ax)) < 1e-12 * np.linalg.norm(ax)
+def test_mass_cluster_hand_calc():
+    # m = 0.1 kg, I_h = 2e-5, I_v = 3e-5 kg m^2, arm a = 20 mm:
+    # p_x = p_y = I_v / (4 a^2) = 0.01875, p_z = I_h / (2 a^2) - p_x = 0.00625, m0 = 0.1 - 2 (2 p_x + p_z) = 0.0125
+    m0, pts, a = fea.mass_cluster(0.1, 2e-5, 3e-5, a=0.02)
+    assert m0 == pytest.approx(0.0125) and a == 0.02
+    assert sorted(p for _, p in pts) == pytest.approx([0.00625] * 2 + [0.01875] * 4)
+    assert m0 + sum(p for _, p in pts) == pytest.approx(0.1)
+    # the cluster reproduces the inertias: I_z = sum p (x^2 + y^2), I_x = sum p (y^2 + z^2)
+    assert sum(p * (e[0] ** 2 + e[1] ** 2) for e, p in pts) == pytest.approx(3e-5)
+    assert sum(p * (e[1] ** 2 + e[2] ** 2) for e, p in pts) == pytest.approx(2e-5)
+    with pytest.raises(ValueError):
+        fea.mass_cluster(0.1, 1e-5, 3e-5, a=0.02)                 # I_h < I_v / 2
 
 
-def test_truss_decks_render(st, ctx, tmp_path):
-    m = fea.arm_model(st, ctx)
-    jobs = fea.write_decks(m, tmp_path, iteration=3, n_sub=2)
-    assert jobs == {"truss": ("truss_static", "truss_modal"), "frame": ("frame_static", "frame_modal")}
-    n_mem = len(m.members)
-    tmesh = (tmp_path / "truss_mesh.inp").read_text()
-    fmesh = (tmp_path / "frame_mesh.inp").read_text()
-    assert tmesh.count("TYPE=T3D2") == n_mem and tmesh.count("*SOLID SECTION") == n_mem
-    assert fmesh.count("*BEAM SECTION") == n_mem and fmesh.count("TYPE=B32R") == n_mem
-    # n_sub three-node elements per member
-    n_b32 = sum(1 for blk in fmesh.split("*ELEMENT, TYPE=B32R")[1:] for ln in blk.splitlines()[1:]
-                if ln and not ln.startswith("*") and len(ln.split(",")) == 4)
-    assert n_b32 == 2 * n_mem
-    for txt in (tmesh, fmesh):
-        assert "*NODE, NSET=NALL" in txt and "NSET=NROOT" in txt and "NSET=NTIP" in txt
-        assert _mass_sum(txt) == pytest.approx(m.lumped_masses().sum(), rel=1e-8)
-    for model in ("truss", "frame"):
-        static = (tmp_path / f"{model}_static.inp").read_text()
-        modal = (tmp_path / f"{model}_modal.inp").read_text()
-        for txt in (static, modal):
-            assert "{{" not in txt and "{%" not in txt
-            assert f"*INCLUDE, INPUT={model}_mesh.inp" in txt and "NROOT, 1, 3" in txt
-        assert "*STATIC" in static and "*FREQUENCY" in modal
-        cl = static.split("*CLOAD")[1].splitlines()[1:3]
-        assert [int(c.split(",")[0]) for c in cl] == [int(i) + 1 for i in m.tip_top]
-        assert sum(float(c.split(",")[2]) for c in cl) == pytest.approx(m.F, rel=1e-8)
+def test_blade_decks_render(st, ctx, tmp_path):
+    m = fea.blade_model(st, ctx)
+    jobs = fea.write_decks(m, tmp_path, iteration=3, author="A. Designer")
+    assert (jobs["static"], jobs["modal"]) == ("blade_static", "blade_modal")
+    msh = (tmp_path / "blade_mesh.inp").read_text()
+    assert msh.count("\n") > jobs["n_nodes"] and "TYPE=S4, ELSET=EBLADE" in msh
+    for tag in ("NSET=NROOT", "NSET=NTIP", "NSET=NREF"):
+        assert tag in msh
+    lines = msh.splitlines()
+    masses = [float(lines[i + 1]) for i, ln in enumerate(lines) if ln.startswith("*MASS,")]
+    assert sum(masses) == pytest.approx(m.m_tip, rel=1e-8)
+    for name in ("blade_static.inp", "blade_modal.inp"):
+        txt = (tmp_path / name).read_text()
+        assert "{{" not in txt and "{%" not in txt
+        assert "** by A. Designer" in txt and "(iteration 3)" in txt
+        assert "*INCLUDE, INPUT=blade_mesh.inp" in txt and "NROOT, 1, 6" in txt
+        assert f"*RIGID BODY, NSET=NTIP, REF NODE={jobs['ref']}" in txt
+    static = (tmp_path / "blade_static.inp").read_text()
+    cl = static.split("*CLOAD")[1].splitlines()[1].split(",")
+    assert int(cl[0]) == jobs["ref"] and int(cl[1]) == 3 and float(cl[2]) == pytest.approx(m.F, rel=1e-8)
+    assert "*FREQUENCY" in (tmp_path / "blade_modal.inp").read_text()
 
 
 DAT_STATIC = """
@@ -161,84 +153,36 @@ def test_ccx_parsers(tmp_path):
     assert fea.parse_displacements(tmp_path / "e.dat") == {} and fea.parse_eigenfrequencies(tmp_path / "e.dat") == []
 
 
+def test_ccx_parsers(tmp_path):
+    (tmp_path / "s.dat").write_text(DAT_STATIC)
+    (tmp_path / "m.dat").write_text(DAT_MODAL)
+    u = fea.parse_displacements(tmp_path / "s.dat")
+    assert sorted(u) == [13, 14] and u[13][2] == pytest.approx(2.358769e-4)
+    assert fea.parse_eigenfrequencies(tmp_path / "m.dat") == pytest.approx([174.2128, 185.0835])
+    (tmp_path / "e.dat").write_text("nothing here\n")
+    assert fea.parse_displacements(tmp_path / "e.dat") == {} and fea.parse_eigenfrequencies(tmp_path / "e.dat") == []
+
+
 def test_fea_skips_cleanly_without_external(st, tmp_path):
     c = Context.default(verbose=False, plots=False, run_external=False, fast=True)
-    r = fea.run_truss_fea(st, c, out_dir=tmp_path)
+    r = fea.run_blade_fea(st, c, out_dir=tmp_path)
     assert r["ran"] is False and r["delta_tip"] is None and r["f1"] is None
     assert "disabled" in r["reason"]
-    assert (tmp_path / "truss_static.inp").is_file() and (tmp_path / "frame_modal.inp").is_file()
-    assert r["dsm"]["delta_tip"] > 0 and r["dsm"]["f1"] > 0          # the reference is always there
-
-
-def _cantilever(tmp_path, name, kind, dims, n1, E, L, P, n_el=8):
-    """One B32R cantilever along x, clamped at x = 0, tip loads P = (Px, Py, Pz).
-    Returns {node: (ux, uy, uz)} for all nodes (node 1 at the root, node 2 n_el + 1 at the tip)."""
-    nn = 2 * n_el + 1
-    lines = ["*NODE, NSET=NALL"] + [f"{i + 1}, {L * i / (nn - 1):.9e}, 0, 0" for i in range(nn)]
-    lines += ["*ELEMENT, TYPE=B32R, ELSET=EB"]
-    lines += [f"{k + 1}, {2 * k + 1}, {2 * k + 2}, {2 * k + 3}" for k in range(n_el)]
-    lines += ["*MATERIAL, NAME=M", "*ELASTIC", f"{E:.6e}, 0.3",
-              f"*BEAM SECTION, ELSET=EB, MATERIAL=M, SECTION={kind}", ", ".join(f"{v:.9e}" for v in dims),
-              ", ".join(f"{v:.6f}" for v in n1), "*BOUNDARY", "1, 1, 6", "*STEP", "*STATIC", "*CLOAD"]
-    lines += [f"{nn}, {j + 1}, {Pj:.9e}" for j, Pj in enumerate(P) if Pj]
-    lines += ["*NODE PRINT, NSET=NALL", "U", "*END STEP"]
-    (tmp_path / f"{name}.inp").write_text("\n".join(lines) + "\n")
-    ok, msg = fea.run_ccx(name, tmp_path)
-    assert ok, msg
-    u = fea.parse_displacements(tmp_path / f"{name}.dat")
-    assert len(u) == nn
-    return u
+    for f in ("blade_mesh.inp", "blade_static.inp", "blade_modal.inp"):
+        assert (tmp_path / f).is_file(), f
+    assert r["beam"]["delta_tip"] > 0 and r["beam"]["f1"] > 0          # the beam reference is always there
 
 
 @pytest.mark.external
-def test_ccx_beam_sections_match_hand_values(tmp_path):
-    """Pins how CalculiX 2.21 reads the sections fea.beam_section writes (a wrong convention is off by 4x for
-    CIRC radius/diameter, by (w/t)^2 = 36x for swapped RECT axes).
-
-    Axial: the stretch between x = L/4 and 3L/4 against P (L/2) / EA.  The tip node itself is not used: the
-    point load entering the expanded section adds a local compliance that grows with refinement (strip,
-    8 elements: tip ux 5 % above P L / EA; interior strain within 1 %).  Bending: tip deflection against
-    P L^3 / 3 EI (L/t >= 25, shear < 1 %; one brick through the thickness is ~3 % soft on the strip's weak
-    axis at 8 elements)."""
+def test_blade_fea_runs(st, ctx, tmp_path):
+    """The shell model runs and gives an upward tip deflection and a first frequency; how far they sit from the
+    beam model is M8's cross-check (reported, never tuned)."""
     if fea.find_ccx() is None:
         pytest.skip("CalculiX (ccx) not installed")
-    E, L, P, n_el = 30e9, 0.15, 1.0, 8
-    q1, q3, tip = n_el // 2 + 1, 3 * n_el // 2 + 1, 2 * n_el + 1        # nodes at L/4, 3L/4, L
-
-    def stretch(u):
-        return u[q3][0] - u[q1][0]
-
-    d = 0.006
-    rod = tr.rod(d)
-    kind, dims = fea.beam_section({"kind": "rod", "deep": d, "thin": d, "A": rod.A, "I_min": rod.I_min})
-    u = _cantilever(tmp_path, "rod", kind, dims, (0, 0, 1), E, L, (100.0, 0.0, P), n_el)
-    assert stretch(u) == pytest.approx(100.0 * (L / 2) / (E * rod.A), rel=0.02)
-    assert u[tip][2] == pytest.approx(P * L**3 / (3 * E * rod.I_min), rel=0.05)
-    # strip on edge: deep (12 mm) along z = the 1-direction given on the third line
-    w, t = 0.012, 0.002
-    kind, dims = fea.beam_section({"kind": "strip", "deep": w, "thin": t, "A": w * t, "I_min": w * t**3 / 12})
-    u = _cantilever(tmp_path, "strip", kind, dims, (0, 0, 1), E, L, (100.0, P, P), n_el)
-    assert stretch(u) == pytest.approx(100.0 * (L / 2) / (E * w * t), rel=0.02)
-    assert u[tip][2] == pytest.approx(P * L**3 / (3 * E * t * w**3 / 12), rel=0.05)     # strong axis
-    assert u[tip][1] == pytest.approx(P * L**3 / (3 * E * w * t**3 / 12), rel=0.05)     # weak axis
-
-
-@pytest.mark.external
-def test_truss_fea_pin_jointed_matches_dsm(st, ctx, tmp_path):
-    if fea.find_ccx() is None:
-        pytest.skip("CalculiX (ccx) not installed")
-    r = fea.run_truss_fea(st, ctx, out_dir=tmp_path, n_sub=2)
+    r = fea.run_blade_fea(st, ctx, out_dir=tmp_path)
     assert r["ran"], r["reason"]
-    ref = _dsm_from_record(st, r["F"], r["m_tip"])
-    # same nodes, EA, supports, loads and masses: the T3D2 model is the DSM
-    assert r["truss"]["delta_tip"] == pytest.approx(ref["delta_tip"], rel=1e-4)
-    assert r["truss"]["f1"] == pytest.approx(ref["f1"], rel=1e-4)
-    assert np.asarray(r["truss"]["freqs"][:4]) == pytest.approx(ref["freqs"][:4], rel=1e-4)
-    assert r["dsm"]["delta_tip"] == pytest.approx(ref["delta_tip"], rel=1e-10)
-    # rigid joints and real sections: a few per cent off the pin-jointed model at most
-    assert 0.85 < r["frame_vs_dsm"]["delta"] < 1.05
-    assert 0.95 < r["frame_vs_dsm"]["f1"] < 1.20
-    assert r["delta_tip"] == r["frame"]["delta_tip"] and r["f1"] == r["frame"]["f1"]
+    assert r["delta_tip"] > 0 and r["f1"] > 0 and len(r["freqs"]) >= 2
+    assert all(b >= a for a, b in zip(r["freqs"], r["freqs"][1:]))
 
 
 # --- CFD ---------------------------------------------------------------------
@@ -267,15 +211,14 @@ def test_cfd_case_directory_complete(st, ctx, tmp_path, case):
     assert info["n_iter"] > 0 and all(c > 0 for c in info["cells_background"])
     if case == 1:
         assert info["V"] == pytest.approx(ctx.di.cruise_speed)
-        cp = st["canopy_params"]
-        assert info["A_ref"] == pytest.approx(math.pi * cp["W"] * cp["H"] / 4)
+        assert info["A_ref"] == pytest.approx(st["body_frontal_area"]) and info["l_ref"] > 0
     if case == 2:
-        gm = cfd.governing_member(st, ctx)
-        sec = st["truss"]["sections"][info["member"]]
+        gm = cfd.governing_segment(st, ctx)
+        sec = gm["section"]
         assert info["member"] == gm["member"] and info["section"] == sec
         assert info["V"] == pytest.approx(gm["V_n_eff"]) and info["V"] > 0
-        assert info["section_length"] == pytest.approx(sec["deep"], rel=1e-3)   # deep axis along the jet
-        assert info["section_width"] == pytest.approx(sec["thin"], rel=1e-3)
+        assert info["section_length"] == pytest.approx(sec["deep"], rel=1e-3)   # chord along the jet
+        assert info["section_width"] == pytest.approx(sec["thin"], rel=5e-3)
         assert info["A_ref"] == pytest.approx(info["section_width"] * info["span"])
         assert info["cdl_model"] > 0 and info["D_member_model"] > 0 and info["L_wetted"] > 0
     if case == 3:
@@ -333,46 +276,41 @@ def test_face_geometry_unit_square():
     assert C[0] == pytest.approx([0.5, 0.5, 0])
 
 
-def test_member_section_outlines():
-    """Outlines in (u = deep, along the jet; v = thin): rod circle, strip rectangle, NACA 00xx with closed TE."""
-    def area(o):
-        x, y = o[:, 0], o[:, 1]
-        return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
-    o = cfd.member_section_outline({"kind": "rod", "deep": 0.006, "thin": 0.006}, n_circ=256)
-    assert area(o) == pytest.approx(math.pi * 0.003**2, rel=1e-3) and np.ptp(o[:, 0]) == pytest.approx(0.006, rel=1e-3)
-    o = cfd.member_section_outline({"kind": "strip", "deep": 0.012, "thin": 0.002})
-    assert area(o) == pytest.approx(0.012 * 0.002) and np.ptp(o[:, 0]) == pytest.approx(0.012)
-    o = cfd.member_section_outline({"kind": "airfoil", "deep": 0.020, "thin": 0.003})
-    assert area(o) > 0                                                     # counter-clockwise
+def test_blade_section_outline():
+    """Outline in (u = chord, along the jet, leading edge up at +c/2; v = thickness): closed NACA 00xx."""
+    o = cfd.blade_section_outline({"kind": "airfoil", "deep": 0.020, "thin": 0.003})
+    area = _poly_area(o)
+    assert area > 0                                                        # counter-clockwise
     assert np.ptp(o[:, 0]) == pytest.approx(0.020) and np.ptp(o[:, 1]) == pytest.approx(0.003, rel=2e-3)
     assert o[np.argmax(o[:, 0])] == pytest.approx([0.010, 0.0])           # leading edge up (into the jet)
     # closed-TE NACA 00xx (x^4 coefficient -0.1036, as M7): area = 10 t c (0.2969 * 2/3 - 0.1260/2 - 0.3516/3
     # + 0.2843/4 - 0.1036/5) = 0.68088 t c
-    assert area(o) == pytest.approx(0.68088 * 0.003 * 0.020, rel=3e-3)
+    assert area == pytest.approx(0.68088 * 0.003 * 0.020, rel=3e-3)
+    with pytest.raises(ValueError):
+        cfd.blade_section_outline({"kind": "rod", "deep": 0.006, "thin": 0.006})
 
 
-def test_governing_member(st, ctx):
-    rec = st["truss"]
-    gm = cfd.governing_member(st, ctx)
-    nodes, mem = np.asarray(rec["nodes"]), np.asarray(rec["members"])
-    secs = [tr.Section(s["kind"], s["A"], s["I_min"], s["deep"], s["thin"], s["label"]) for s in rec["sections"]]
+def test_governing_segment(st, ctx):
+    """Without M3's per-segment download the segment is found by the same arm_aero.download call as M3."""
+    from kestrel.m3_aero import arm_geometry
+
+    lay = layout(st, ctx)
+    nodes, mem, secs, L = arm_geometry(st, ctx, lay)
     prof = st["induced_velocity_profile"]
-    D, per = ta.download(nodes, mem, secs, (rec["L"], 0.0), st["z_rotor"], st["prop_D"] / 2, np.asarray(prof["r"]),
+    D, per = aa.download(nodes, mem, secs, (L, 0.0), lay["z_rotor"], st["prop_D"] / 2, np.asarray(prof["r"]),
                          np.asarray(prof["v_i"]), ctx.env.rho, ctx.env.nu)
+    gm = cfd.governing_segment(st, ctx)
     assert gm["member"] == int(np.argmax(per)) and gm["D_member_model"] == pytest.approx(per.max())
     assert gm["D_arm_model"] == pytest.approx(D)
-    # cross-flow law, constant c_dl (a rod's 1.1 d): download = 1/2 rho V_n,eff^2 c_dl L_wet sin(phi)
-    if gm["section"]["kind"] == "rod":
-        assert gm["cdl_model"] == pytest.approx(1.1 * gm["section"]["deep"])
-        assert gm["D_member_model"] == pytest.approx(
-            0.5 * ctx.env.rho * gm["V_n_eff"] ** 2 * gm["cdl_model"] * gm["L_wetted"] * gm["sin_phi"], rel=1e-9)
-    # M3's per-member download picks the member when it is in the state
+    assert gm["section"]["kind"] == "airfoil" and 0 < gm["L_wetted"] <= gm["length"] + 1e-12
+    assert 0.99 < gm["sin_phi"] <= 1.0                                    # the blade is (nearly) horizontal
+    # M3's per-segment download picks the segment when it is in the state
     st2 = reference_state()
     fake = [0.0] * len(mem)
     fake[3] = 0.05
-    st2.set("arm_download_members", fake, "N", "test", "")
+    st2.set("arm_download_segments", fake, "N", "test", "")
     st2.set("arm_download", 0.2, "N", "test", "")
-    g2 = cfd.governing_member(st2, ctx)
+    g2 = cfd.governing_segment(st2, ctx)
     assert g2["member"] == 3 and g2["D_member_model"] == 0.05 and g2["D_arm_model"] == 0.2
 
 

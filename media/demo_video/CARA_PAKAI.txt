@@ -1,0 +1,34 @@
+KESTREL-B demo video - cara pakai
+(by Afif Cahya Kautsar)
+
+PRASYARAT
+  winget install BlenderFoundation.Blender
+  winget install Gyan.FFmpeg
+  python -m pip install numpy
+
+RENDER SEKALI KLIK
+  Klik dua kali RENDER.bat  (atau di PowerShell:  cd D:\video\KestrelB  lalu  .\RENDER.bat)
+  Hasil: KESTREL-B_demo.mp4 (1920x1080) + KESTREL-B_demo_cuplikan_5detik.mp4
+  Frame yang sudah dirender di _render\ dipakai lagi; hanya adegan yang berubah dirender ulang.
+
+OPSI (python kestrel_demo.py ...)
+  --cek-gambar            1 gambar kecil per adegan ke folder cek\ (cepat, untuk cek kamera)
+  --adegan hero,grip      render sebagian adegan saja (preview)
+  --cepat                 1280 px, sampel lebih sedikit
+  --fresh                 render ulang semua dari nol
+  --simpan-sementara      jangan hapus _render, _audio.wav, _teks.ass
+
+UBAH TEKS / DURASI / URUTAN
+  Edit adegan.txt:  kunci | detik tampil | caption   (caption kosong = tanpa teks)
+  " // " di caption = pindah baris. Urutan baris = urutan video. Hapus baris = hapus adegan.
+  Adegan 3D tidak dirender ulang saat detik diubah: frame lama diputar lebih cepat/lambat.
+  Video tanpa suara; caption Times New Roman.
+
+REKAM ULANG KLIP LAB (rec\*.mp4)
+  1. Jalankan server lab (folder situs CAE lab):  python -m http.server 8765 --bind 127.0.0.1
+  2. python -m pip install playwright   (pakai Microsoft Edge yang sudah terpasang)
+  3. python rekam_lab.py rec_fly rec_views rec_pick rec_study rec_elec rec_report
+  Catatan: klip rec_elec dipotong manual (bagian menunggu solver dibuang).
+
+FOLDER YANG BOLEH DIHAPUS
+  _t\ (gambar uji), _cad\ (skrip ekspor STL).

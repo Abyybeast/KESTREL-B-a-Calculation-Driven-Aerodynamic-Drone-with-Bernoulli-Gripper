@@ -1,10 +1,10 @@
 """Module 3 — aerodynamics (PLAN §6).
 
-3a truss arm in the downwash and in forward flight, member by member (``truss_aero.py``; the truss
-itself is sized in M4 — iteration 1 uses an 18 mm round member), 3b canopy shape optimisation,
-3c drag build-up and forward-flight power with the rotor H-force from blade
-element theory in edgewise flow, 3d cruise tilt and canopy incidence, 3e CFD
-case generation (``cfd.py``, run separately because it is expensive).
+3a blade arm in the downwash and in forward flight, segment by segment (``arm_aero.py``; the blade itself is
+sized in M4 — iteration 1 uses the seed blade: constant chord arm_c_root, thickness arm_t_root), 3b hub
+body (battery on the box girder, no canopy) as a sharp-edged block, 3c drag build-up and forward-flight
+power with the rotor H-force from blade element theory in edgewise flow, 3d cruise tilt, 3e CFD case
+generation (``cfd.py``, run separately because it is expensive).
 """
 
 from __future__ import annotations
@@ -20,32 +20,80 @@ from kestrel.m1_mass.layout import layout
 from kestrel.m2_propulsion.bemt import Prop, bemt_edgewise
 from kestrel.m2_propulsion.motor import Motor
 
-from . import canopy as cn
+from . import arm_aero as aa
 from . import fairing as fr
-from . import truss_aero as ta
 
 SOURCE = "m3_aero"
 
 # interference factors (Hoerner), part drag coefficients on the stated area
-IF = {"canopy": 0.05, "arms": 0.20, "pods": 0.10, "legs": 0.10, "gripper": 0.10, "payload": 0.05}
-CD_POD = 0.80  # short cylinder (motor + pod) side-on
+IF = {"body": 0.05, "arms": 0.20, "pods": 0.10, "legs": 0.10, "gripper": 0.10, "payload": 0.05}
+CD_BLOCK = 1.05  # sharp-edged block on its frontal area (Hoerner, Fluid-Dynamic Drag, 3-16: cube); battery, hub box
+CD_PLATE_EDGE = 1.0  # blunt plate edge, on thickness x width (2-D flat-faced edge, Hoerner 3-16)
+CD_POD = 0.80  # short cylinder (motor, pod floor) side-on
 CD_GRIPPER = 0.50  # revolved fairing, frontal area
 CD_PAYLOAD_EDGE = 1.0  # disk edge-on
-CD_SIDE_BODY = 0.80  # elongated body in cross flow, on side area
 CD_TOP = 1.10  # vertical flow on the plan area (flat bodies)
 
 
-def drag_items(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dict, V: float, payload: bool = False) -> dict:
-    """Drag [N] of every part at speed V, flow along +x (canopy aligned with the flow)."""
-    rho, mu, nu = ctx.env.rho, ctx.env.mu, ctx.env.nu
+def pod_floor_radius(state: DesignState, ctx: Context) -> float:
+    """Motor-pod floor radius: the motor radius plus the printed rim (M4's rule)."""
+    arm = state.get("arm") or {}
+    if "r_floor" in arm:
+        return float(arm["r_floor"])
+    mo_d = float(state.get("motor_outer_d", ctx.di.seed_dims["motor_outer_d"]))
+    return mo_d / 2 + ctx.di.frame.pod_rim_to_wall * ctx.di.printed_wall_min
+
+
+def body_frontal(lay: dict) -> dict:
+    """Frontal areas [m^2] of the hub body in flow along body x: the battery (its length along x) and the
+    hub box girder seen corner-on (diagonal (side + t_web) sqrt 2, between the outer plate faces); the
+    octagonal plates beyond the box show their edges (corners on the body axes, clipped at r_clip: the
+    width across the flow is 2 min(h sqrt 2, r_clip))."""
+    bd = lay["battery_dims"]
+    t = lay["t_plate"]
+    diag = (lay["hub_side"] + lay["t_web"]) * math.sqrt(2.0)
+    h_box = lay["h_box"] + t
+    pl = lay["plate"]
+    plate_w = max(2.0 * min(pl["half_side"] * math.sqrt(2.0), pl["r_clip"]), diag)
+    return {"battery": bd[1] * bd[2], "hub box": diag * h_box, "plate edges": 2.0 * t * (plate_w - diag)}
+
+
+def arm_geometry(state: DesignState, ctx: Context, lay: dict):
+    """Nodes, segments and sections of one blade arm (arm frame), from M4 or the seed blade."""
+    arm = state.get("arm")
+    if arm:
+        secs = [aa.Section(s["kind"], s["A"], s["I_min"], s["deep"], s["thin"], s["label"]) for s in arm["sections"]]
+        return np.asarray(arm["nodes"], float), np.asarray(arm["members"], int), secs, float(arm["L"])
+    sd = ctx.di.seed_dims
+    L = lay["L_arm"]
+    x = np.linspace(0.0, L, ctx.di.frame.n_elements + 1)
+    nodes, mem, secs = aa.blade_segments(x, np.full_like(x, sd["arm_c_root"]), sd["arm_t_root"] / sd["arm_c_root"])
+    return nodes, mem, secs, L
+
+
+def arm_drag_area(state: DesignState, ctx: Context, lay: dict, psi: float | None, V: float) -> float:
+    """Drag area [m^2] of one arm: horizontal flow at psi to the arm axis, or vertical flow (psi None)."""
+    nodes, mem, secs, _ = arm_geometry(state, ctx, lay)
+    rho, nu = ctx.env.rho, ctx.env.nu
+    if psi is None:
+        return aa.drag_area(nodes, mem, secs, np.array([0.0, 0.0, -1.0]), rho, nu, V)
+    return aa.forward_drag_area(nodes, mem, secs, psi, rho, nu, V)
+
+
+def drag_items(state: DesignState, ctx: Context, lay: dict, V: float, payload: bool = False) -> dict:
+    """Drag [N] of every part at speed V, flow along +x."""
+    rho, nu = ctx.env.rho, ctx.env.nu
     q = 0.5 * rho * V**2
     items = {}
-    items["canopy"] = canopy.drag(V, rho, mu) * (1 + IF["canopy"])
-    # truss arms at +-45 deg to the flow: member-by-member cross-flow drag (truss_aero)
+    fa = body_frontal(lay)
+    items["hub body"] = q * (CD_BLOCK * (fa["battery"] + fa["hub box"]) + CD_PLATE_EDGE * fa["plate edges"]) * (1 + IF["body"])
+    # blade arms at +-45 deg to the flow: segment-by-segment cross-flow drag (arm_aero)
     items["arms"] = 4 * q * arm_drag_area(state, ctx, lay, math.pi / 4, max(V, 1.0)) * (1 + IF["arms"])
     mo_d = float(state.get("motor_outer_d", ctx.di.seed_dims["motor_outer_d"]))
     mo_h = float(state.get("motor_height", ctx.di.seed_dims["motor_height"]))
-    items["motor_pods"] = 4 * q * CD_POD * mo_d * (mo_h + ctx.di.seed_dims["pod_base_t"] + 2 * lay["c_node"]) * (1 + IF["pods"])
+    r_fl = pod_floor_radius(state, ctx)
+    A_pod = mo_d * mo_h + 2 * r_fl * lay["z_pod_floor"]
+    items["motor_pods"] = 4 * q * CD_POD * A_pod * (1 + IF["pods"])
     legp = state.get("leg_params")
     if legp:
         t_leg = legp["chord"] * legp["tc"]
@@ -63,81 +111,35 @@ def drag_items(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dict, V
     return items
 
 
-def drag_areas(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dict) -> tuple[float, float, float]:
+def drag_areas(state: DesignState, ctx: Context, lay: dict) -> tuple[float, float, float]:
     """C_D A for flow along body x, y and z (rotors excluded), for M6."""
     V = ctx.di.cruise_speed
     q = 0.5 * ctx.env.rho * V**2
-    cda_x = sum(drag_items(state, ctx, canopy, lay, V).values()) / q
-    # side: canopy as an elongated body in cross flow, arms symmetric (X layout)
-    side_area = math.pi * canopy.L * canopy.H / 4
-    cda_y = cda_x - canopy.drag(V, ctx.env.rho, ctx.env.mu) / q + CD_SIDE_BODY * side_area
-    # vertical: plan areas of canopy and gripper, truss arms member by member in vertical flow
-    plan = math.pi * canopy.L * canopy.W / 4 + math.pi * float(state.get("R_g", 0.045)) ** 2
+    cda_x = sum(drag_items(state, ctx, lay, V).values()) / q
+    # side: the X layout and the turned box are symmetric about the diagonal; the battery is longer along x,
+    # so flow along y sees its long side
+    bd = lay["battery_dims"]
+    cda_y = cda_x + CD_BLOCK * (bd[0] - bd[1]) * bd[2] * (1 + IF["body"])
+    # vertical: plan areas of the top plate and the gripper, the blades segment by segment in vertical flow
+    plan = lay["plate"]["area"] + math.pi * float(state.get("R_g", 0.045)) ** 2
     cda_z = CD_TOP * plan + 4 * arm_drag_area(state, ctx, lay, None, V)
     return cda_x, cda_y, cda_z
 
 
-def _truss_geometry(state: DesignState):
-    """Nodes, members and sections of the M4 truss (arm frame), or None before M4 has run."""
-    tr_ = state.get("truss")
-    if not tr_:
-        return None
-    from kestrel.m4_structure.truss import Section
-
-    secs = [Section(s["kind"], s["A"], s["I_min"], s["deep"], s["thin"], s["label"]) for s in tr_["sections"]]
-    return np.asarray(tr_["nodes"], float), np.asarray(tr_["members"], int), secs
-
-
-def arm_drag_area(state: DesignState, ctx: Context, lay: dict, psi: float | None, V: float) -> float:
-    """Drag area [m^2] of one arm: horizontal flow at psi to the arm axis, or vertical flow (psi None).
-    Members inside the canopy (radius r_canopy_arm along the arm) are shielded.
-    Iteration 1 (no truss yet): a round member of the seed diameter from the canopy wall to the motor."""
-    geo = _truss_geometry(state)
-    rho, nu = ctx.env.rho, ctx.env.nu
-    r_wall = float(state.get("r_canopy_arm") or lay["r_root"])
-    if geo is None:
-        d = ctx.di.seed_dims["arm_seed_d"]
-        s3 = 1.0 if psi is None else abs(math.sin(psi)) ** 3
-        return fr.CD_TUBE * d * max(lay["r_motor"] - max(r_wall, lay["r_root"]), 0.0) * s3
-    nodes, mem, secs = geo
-    x_min = r_wall - float(state["truss"]["r_root"])
-    if psi is None:
-        return ta.drag_area(nodes, mem, secs, np.array([0.0, 0.0, -1.0]), rho, nu, V, x_min)
-    return ta.forward_drag_area(nodes, mem, secs, psi, rho, nu, V, x_min)
-
-
-def canopy_wall_radius(canopy: cn.Canopy, z0: float = 0.0, angle: float = math.pi / 4) -> float:
-    """Distance from the hub centre to the canopy wall along a plan direction at height z0 (the top-chord
-    plane): the last point of the ray inside the outline (elliptic sections, half-width hw(x), half-height)."""
-    c, s = math.cos(angle), math.sin(angle)
-    r = np.linspace(0.0, canopy.L, 800)
-    xs, ys = r * c, r * s
-    hw = canopy.half_width_at_x(xs)
-    b = np.maximum(0.5 * canopy.H * canopy.f(canopy.x_center + canopy.x_max_frac * canopy.L - xs), 1e-9)
-    yz = hw * np.sqrt(np.clip(1.0 - ((z0 - canopy.z_center) / b) ** 2, 0.0, 1.0))
-    inside = np.abs(ys) <= yz
-    return float(r[inside][-1]) if np.any(inside) else 0.0
-
-
-def arm_download(state: DesignState, ctx: Context, lay: dict) -> tuple[float, np.ndarray | None, str]:
-    """Download [N] of one arm in its rotor's slipstream, per member when the truss exists."""
+def arm_download(state: DesignState, ctx: Context, lay: dict) -> tuple[float, np.ndarray, str]:
+    """Download [N] of one arm in its rotor's slipstream, per segment."""
     prof = state["induced_velocity_profile"]
     r_vi, v_i = np.asarray(prof["r"]), np.asarray(prof["v_i"])
     R = float(state["prop_D"]) / 2
-    geo = _truss_geometry(state)
-    if geo is None:
-        d = ctx.di.seed_dims["arm_seed_d"]
-        r_pod = 0.5 * float(state["motor_outer_d"]) + 0.003
-        D = fr.thrust_loss(r_vi, v_i, max(r_pod, float(r_vi[0])), min(R, lay["L_arm"]), lay["z_rotor"], ctx.env.rho,
-                           fr.CD_TUBE, d)
-        return D, None, f"seed: {d * 1000:.0f} mm round member (no truss yet)"
-    nodes, mem, secs = geo
-    L = float(state["truss"]["L"])
-    D, per = ta.download(nodes, mem, secs, (L, 0.0), lay["z_rotor"], R, r_vi, v_i, ctx.env.rho, ctx.env.nu)
-    return D, per, f"truss option {state['truss']['key']}, {len(mem)} members"
+    nodes, mem, secs, L = arm_geometry(state, ctx, lay)
+    D, per = aa.download(nodes, mem, secs, (L, 0.0), lay["z_rotor"], R, r_vi, v_i, ctx.env.rho, ctx.env.nu, n_seg=8)
+    arm = state.get("arm")
+    note = (f"blade option {arm['key']}, {len(mem)} segments" if arm else
+            f"seed blade: chord {ctx.di.seed_dims['arm_c_root'] * 1e3:.0f} mm, {len(mem)} segments")
+    return D, per, note
 
 
-def forward_flight(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dict, speeds: np.ndarray, payload: bool = False,
+def forward_flight(state: DesignState, ctx: Context, lay: dict, speeds: np.ndarray, payload: bool = False,
                    cd_scale: float = 1.0, mass_scale: float = 1.0):
     """Trim at each speed: thrust, tilt and rotor speed with BE edgewise rotors.
 
@@ -152,7 +154,7 @@ def forward_flight(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dic
     out = {k: [] for k in ("V", "theta", "omega", "T", "H", "P_shaft", "P_elec", "D_body", "eta_motor")}
     omega = float(state["omega_hover"])
     for V in speeds:
-        D_body = cd_scale * sum(drag_items(state, ctx, canopy, lay, max(V, 1e-3), payload).values()) if V > 0 else 0.0
+        D_body = cd_scale * sum(drag_items(state, ctx, lay, max(V, 1e-3), payload).values()) if V > 0 else 0.0
         theta = math.atan2(D_body, W)
         res = None
         for _ in range(25):
@@ -173,40 +175,29 @@ def forward_flight(state: DesignState, ctx: Context, canopy: cn.Canopy, lay: dic
     return {k: np.array(v) for k, v in out.items()}
 
 
-def min_power_speed(ff: dict) -> float:
-    """Speed of minimum electrical power, refined with a parabola through the grid minimum and its neighbours."""
+def min_power_point(ff: dict) -> tuple[float, float]:
+    """(speed, power) of minimum electrical power, refined with a parabola through the grid minimum and its
+    neighbours: V* = -a1 / (2 a2), P* = a0 - a1^2 / (4 a2)."""
     V, P = ff["V"], ff["P_elec"]
     i = int(np.argmin(P))
-    V_mp = float(V[i])
+    V_mp, P_mp = float(V[i]), float(P[i])
     if 0 < i < len(V) - 1:
-        a2, a1, _ = np.polyfit(V[i - 1 : i + 2], P[i - 1 : i + 2], 2)
+        a2, a1, a0 = np.polyfit(V[i - 1 : i + 2], P[i - 1 : i + 2], 2)
         if a2 > 0:
-            V_mp = float(-a1 / (2 * a2))
-    return V_mp
+            V_mp, P_mp = float(-a1 / (2 * a2)), float(a0 - a1**2 / (4 * a2))
+    return V_mp, P_mp
 
 
-def _optimise_canopy(state, ctx, lay, L_wb_start):
-    di, env = ctx.di, ctx.env
-    R = float(state["prop_D"]) / 2
-    rho_shell = ctx.mats.materials[ctx.mats.assignments["canopy"]].rho
-    w_per_kg = 1.5 * float(state.get("P_hover", 180.0)) / float(state["m_auw"])
-    box = lay["inner_box"]
-    L_wb = L_wb_start
-    tail = di.tail_angle_max_deg
-    note = ""
-    while True:
-        res = cn.optimise(box, L_wb, R, di.cruise_speed, env.rho, env.mu, di.printed_wall_min, rho_shell, w_per_kg,
-                          di.canopy_clearance, di.disk_clearance, tail, n_starts=4 if ctx.fast else 10)
-        if res:
-            return res, L_wb, tail, note
-        if L_wb + 0.005 <= di.wheelbase_max + 1e-9:
-            L_wb += 0.005
-            continue
-        if tail < 45.0:  # cannot widen further: accept a blunter tail and say so
-            tail += 5.0
-            note = f"tail angle limit relaxed to {tail:.0f} deg at the maximum wheelbase"
-            continue
-        raise RuntimeError("M3: no canopy holds the internal box between the prop disks")
+def min_power_speed(ff: dict) -> float:
+    """Speed of minimum electrical power (see min_power_point)."""
+    return min_power_point(ff)[0]
+
+
+def cruise_power_excess(ff: dict, V_cruise: float) -> float:
+    """R7: electrical power at the cruise speed over the minimum power, minus one: P(V_cruise) / P_min - 1.
+    P(V_cruise) is interpolated linearly on the speed grid."""
+    _, P_mp = min_power_point(ff)
+    return float(np.interp(V_cruise, ff["V"], ff["P_elec"])) / P_mp - 1.0
 
 
 def run(state: DesignState, ctx: Context) -> dict:
@@ -214,44 +205,24 @@ def run(state: DesignState, ctx: Context) -> dict:
     S = SOURCE
     lay = layout(state, ctx)
 
-    # ---- 3b canopy (may push the wheelbase out so the disks clear it) ------
-    L_wb0 = float(state.get("L_wheelbase_prop", state["L_wheelbase"]))
-    cands, L_wb, tail_used, note = _optimise_canopy(state, ctx, lay, L_wb0)
-    best = cands[0][1]
-    best.z_center = lay["inner_box"]["z_center"]
-    if abs(L_wb - float(state["L_wheelbase"])) > 1e-9:
-        state.set("L_wheelbase", L_wb, "m", S,
-                  "widened by M3 so the prop disks clear the canopy" if L_wb > L_wb0 + 1e-9 else "prop minimum")
-        lay = layout(state, ctx)
-    state.set("L_wheelbase_canopy", L_wb, "m", S, "minimum wheelbase for canopy-disk clearance")
-
-    # canopy wall along the arm directions at the top-chord plane: truss members inboard of it are shielded
-    # from the forward-flight stream (the truss root itself sits at the hub box, M4).  Front and rear arms
-    # differ (nose and tail shapes); the shorter one is used for all four (more exposed length).
-    r_wall = min(canopy_wall_radius(best, 0.0, math.pi / 4), canopy_wall_radius(best, 0.0, 3 * math.pi / 4))
-    state.set("r_canopy_arm", r_wall, "m", S, "canopy wall along the arm directions at z = 0 (min of front, rear)")
-
-    # ---- 3a truss arm in the rotor slipstream --------------------------------
-    D_arm, D_members, arm_note = arm_download(state, ctx, lay)
+    # ---- 3a blade arm in the rotor slipstream --------------------------------
+    D_arm, D_seg, arm_note = arm_download(state, ctx, lay)
     loss = D_arm / float(state["T_hover"])
     state.set("arm_download", D_arm, "N", S, arm_note)
     state.set("thrust_loss_arm", loss, "-", S, "per arm, fraction of hover thrust")
-    if D_members is not None:
-        state.set("arm_download_members", D_members.tolist(), "N", S, "per member, order of truss.members")
+    state.set("arm_download_segments", D_seg.tolist(), "N", S, "per segment, root to tip")
 
-    # ---- canopy outputs -----------------------------------------------------
-    rho_c = ctx.mats.materials[ctx.mats.assignments["canopy"]].rho
-    state.set("m_canopy", best.shell_volume * rho_c, "kg", S)
-    state.set("canopy_volume", best.volume, "m^3", S)
-    state.set("canopy_S_wet", best.S_wet, "m^2", S)
-    state.set("CD_body", best.cd_front(di.cruise_speed, env.rho, env.mu), "-", S, "canopy, on frontal area")
-    state.set("canopy_candidates", [dict(c.params(), objective=J, CD=c.cd_front(di.cruise_speed, env.rho, env.mu),
-                                         mass=c.shell_volume * rho_c, fineness=c.fineness) for J, c in cands[:3]], "-", S)
-    state.set("canopy_tail_limit_deg", tail_used, "deg", S, note)
+    # ---- 3b hub body ---------------------------------------------------------
+    fa = body_frontal(lay)
+    A_front = fa["battery"] + fa["hub box"] + fa["plate edges"]
+    q_c = 0.5 * env.rho * di.cruise_speed**2
+    D_body_c = drag_items(state, ctx, lay, di.cruise_speed)["hub body"]
+    state.set("body_frontal_area", A_front, "m^2", S, "battery + hub box (corner-on) + plate edges")
+    state.set("CD_body", D_body_c / (q_c * A_front), "-", S, "hub body on its frontal area, interference included")
 
     # ---- 3c/3d drag build-up and forward-flight power ----------------------
     speeds = np.arange(0.0, 20.01, 1.0 if not ctx.fast else 2.5)
-    ff = forward_flight(state, ctx, best, lay, speeds)
+    ff = forward_flight(state, ctx, lay, speeds)
     V_mp = min_power_speed(ff)
     # best range: tangent from the origin (min P/V, V > 0)
     with np.errstate(divide="ignore"):
@@ -259,9 +230,7 @@ def run(state: DesignState, ctx: Context) -> dict:
     i_br = int(np.argmin(ppv))
     Vc = di.cruise_speed
     th_c = float(np.interp(Vc, ff["V"], ff["theta"]))
-    best.incidence_deg = math.degrees(th_c)  # canopy nose-up relative to the frame = cruise pitch
-    state.set("canopy_params", best.params(), "m", S, "incidence_deg > 0: canopy nose raised relative to body x")
-    items = drag_items(state, ctx, best, lay, Vc)
+    items = drag_items(state, ctx, lay, Vc)
     H_c = float(np.interp(Vc, ff["V"], ff["H"]))
     D_total_c = sum(items.values()) + di.n_rotors * H_c
     state.set("drag_breakdown_cruise", dict(items, rotor_H=di.n_rotors * H_c), "N", S)
@@ -270,6 +239,8 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("D_total_V", {"V": ff["V"], "D_body": ff["D_body"], "H_rotors": di.n_rotors * ff["H"]}, "m/s, N", S)
     state.set("P_forward_V", {"V": ff["V"], "P_elec": ff["P_elec"], "P_shaft": ff["P_shaft"], "theta": ff["theta"]}, "m/s, W, rad", S)
     state.set("V_min_power", V_mp, "m/s", S)
+    state.set("cruise_power_excess", cruise_power_excess(ff, di.cruise_speed), "-", S,
+              "P(V_cruise) / P_min - 1 (R7)")
     state.set("V_best_range", float(ff["V"][i_br]), "m/s", S)
     state.set("P_cruise", float(np.interp(Vc, ff["V"], ff["P_elec"])), "W", S)
     state.set("k_H", H_c / Vc if Vc > 0 else 0.0, "N s/m", S, "per rotor, H ~ k_H V")
@@ -278,14 +249,14 @@ def run(state: DesignState, ctx: Context) -> dict:
     P_h0 = float(ff["P_elec"][0])
     P_c0 = float(np.interp(Vc, ff["V"], ff["P_elec"]))
     D_c0 = float(np.interp(Vc, ff["V"], ff["D_body"]))
-    fm = forward_flight(state, ctx, best, lay, np.array([0.0, Vc]), mass_scale=1.02)
-    fd_ = forward_flight(state, ctx, best, lay, np.array([Vc]), cd_scale=1.10)
+    fm = forward_flight(state, ctx, lay, np.array([0.0, Vc]), mass_scale=1.02)
+    fd_ = forward_flight(state, ctx, lay, np.array([Vc]), cd_scale=1.10)
     m_fly = float(state["m_auw"])
     state.set("marginal_power", {"dPh_dm": (float(fm["P_elec"][0]) - P_h0) / (0.02 * m_fly),
                                  "dPc_dm": (float(fm["P_elec"][1]) - P_c0) / (0.02 * m_fly),
                                  "dPc_dD": (float(fd_["P_elec"][0]) - P_c0) / (0.10 * max(D_c0, 1e-6)),
                                  "V_cruise": Vc}, "W/kg, W/N", S, "finite differences of the BE trim model")
-    cda = drag_areas(state, ctx, best, lay)
+    cda = drag_areas(state, ctx, lay)
     state.set("CdA_x", cda[0], "m^2", S)
     state.set("CdA_y", cda[1], "m^2", S)
     state.set("CdA_z", cda[2], "m^2", S)
@@ -303,75 +274,36 @@ def run(state: DesignState, ctx: Context) -> dict:
     state.set("cfd_cases", cfd_written, "-", S)
 
     if ctx.plots:
-        _plots(state, ctx, best, cands, ff, items, lay)
-    return {"canopy": {k: round(v, 4) if isinstance(v, float) else v for k, v in best.params().items()},
-            "CD_body": state["CD_body"], "m_canopy": state["m_canopy"], "arm_download_N": D_arm,
-            "thrust_loss_arm": loss, "V_min_power": V_mp, "theta_cruise_deg": math.degrees(th_c),
-            "D_total_cruise": D_total_c, "L_wheelbase": L_wb}
+        _plots(state, ctx, ff, items, lay)
+    return {"CD_body": state["CD_body"], "body_frontal_area": A_front, "arm_download_N": D_arm,
+            "thrust_loss_arm": loss, "V_min_power": V_mp,
+            "cruise_power_excess": state["cruise_power_excess"], "theta_cruise_deg": math.degrees(th_c),
+            "D_total_cruise": D_total_c}
 
 
-def _plots(state, ctx, best, cands, ff, items, lay):
+def _plots(state, ctx, ff, items, lay):
     S = SOURCE
-    # canopy candidates: side and top view
-    fig, (a1, a2) = plotting.figure(2, 1, size=(6.6, 5.6))
-    for i, (J, c) in enumerate(cands[:3]):
-        s = np.linspace(0, c.L, 200)
-        x = c.x_of_s(s) * 1000
-        lw = 2.0 if i == 0 else 1.0
-        a1.plot(x, 0.5 * c.H * c.f(s) * 1000, color=plotting.color(i), lw=lw, label=f"#{i + 1}: L/d={c.fineness:.2f}, J={J:.1f} W")
-        a1.plot(x, -0.5 * c.H * c.f(s) * 1000, color=plotting.color(i), lw=lw)
-        a2.plot(x, 0.5 * c.W * c.f(s) * 1000, color=plotting.color(i), lw=lw)
-        a2.plot(x, -0.5 * c.W * c.f(s) * 1000, color=plotting.color(i), lw=lw)
-    box = lay["inner_box"]
-    for ax, h in ((a1, box["H"]), (a2, box["W"])):
-        ax.add_patch(plotting.plt.Rectangle((-box["L"] / 2 * 1000, -h / 2 * 1000), box["L"] * 1000, h * 1000, fill=False, ls="--", ec="k"))
-        ax.set_aspect("equal")
-    # prop disks in the top view
+    # blade download along the arm, per segment
+    per = np.asarray(state["arm_download_segments"])
+    nodes, mem, secs, L = arm_geometry(state, ctx, lay)
+    xm = 0.5 * (nodes[mem[:, 0], 0] + nodes[mem[:, 1], 0]) * 1000
+    fig, ax = plotting.figure(size=(6.8, 3.8))
+    width = 0.8 * float(np.min(np.diff(xm))) if len(xm) > 1 else 2.0
+    ax.bar(xm, per * 1000, width=width, color=plotting.color(0), label=f"blade: {per.sum() * 1000:.0f} mN")
     R = float(state["prop_D"]) / 2
-    m = float(state["L_wheelbase"]) / 2 * math.sqrt(0.5)
-    th = np.linspace(0, 2 * math.pi, 200)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            a2.plot((sx * m + R * np.cos(th)) * 1000, (sy * m + R * np.sin(th)) * 1000, color="#909090", lw=0.8)
-    a2.set_xlim(-best.L * 700, best.L * 700)
-    a2.set_ylim(-best.L * 400, best.L * 400)
-    a1.set_ylabel("z [mm]")
-    a1.set_title("Canopy candidates (side view) and internal box")
-    a1.legend(fontsize=8, loc="upper right")
-    a2.set_xlabel("x [mm]")
-    a2.set_ylabel("y [mm]")
-    a2.set_title("Top view with prop disks")
-    plotting.save(fig, "canopy_candidates", S)
-
-    # truss download along the arm, per member group
-    tr_ = state.get("truss")
-    per = state.get("arm_download_members")
-    if tr_ and per:
-        nodes = np.asarray(tr_["nodes"])
-        mem = np.asarray(tr_["members"])
-        xm = 0.5 * (nodes[mem[:, 0], 0] + nodes[mem[:, 1], 0]) * 1000
-        fig, ax = plotting.figure(size=(6.8, 3.8))
-        groups = sorted(set(tr_["group"]))
-        width = (xm.max() - xm.min()) / max(4 * len(groups), 1) if len(xm) > 1 else 2.0
-        for i, gname in enumerate(groups):
-            sel = [j for j, g_ in enumerate(tr_["group"]) if g_ == gname]
-            ax.bar(xm[sel] + (i - len(groups) / 2) * width, np.asarray(per)[sel] * 1000, width=width,
-                   color=plotting.color(i), label=f"{gname.replace('_', ' ')}: {sum(per[j] for j in sel) * 1000:.0f} mN")
-        R = float(state["prop_D"]) / 2
-        L = tr_["L"] * 1000
-        ax.axvspan(L - R * 1000, L, color="#BBBBBB", alpha=0.3, label="under the disk")
-        ax.set_xlabel("Member midpoint along the arm [mm]")
-        ax.set_ylabel("Download [mN]")
-        ax.set_title(f"Truss download in the slipstream: {state['arm_download']:.3f} N per arm "
-                     f"({state['thrust_loss_arm'] * 100:.2f} % of hover thrust)")
-        ax.legend(fontsize=7)
-        plotting.save(fig, "arm_download", S)
+    ax.axvspan((L - R) * 1000, L * 1000, color="#BBBBBB", alpha=0.3, label="under the disk")
+    ax.set_xlabel("Segment midpoint along the arm [mm]")
+    ax.set_ylabel("Download [mN]")
+    ax.set_title(f"Blade download in the slipstream: {state['arm_download']:.3f} N per arm "
+                 f"({state['thrust_loss_arm'] * 100:.2f} % of hover thrust)")
+    ax.legend(fontsize=7)
+    plotting.save(fig, "arm_download", S)
 
     # power vs speed
     fig, (a1, a2) = plotting.figure(1, 2, size=(9.6, 3.8))
     a1.plot(ff["V"], ff["P_elec"], "o-", ms=3, label="electrical power")
-    a1.axvline(state["V_min_power"], color=plotting.color(1), ls="--", lw=1, label=f"V_mp = {state['V_min_power']:.1f} m/s")
-    a1.axvline(state["V_best_range"], color=plotting.color(4), ls=":", lw=1.2, label=f"V_br = {state['V_best_range']:.1f} m/s")
+    a1.axvline(state["V_min_power"], color=plotting.color(1), ls="--", lw=1, label=f"$V_{{mp}}$ = {state['V_min_power']:.1f} m/s")
+    a1.axvline(state["V_best_range"], color=plotting.color(4), ls=":", lw=1.2, label=f"$V_{{br}}$ = {state['V_best_range']:.1f} m/s")
     a1.set_xlabel("Airspeed [m/s]")
     a1.set_ylabel("Power [W]")
     a1.set_title("Forward-flight power (BE trim)")
@@ -390,7 +322,7 @@ def _plots(state, ctx, best, cands, ff, items, lay):
     br = dict(items)
     br["rotor H (4)"] = 4 * float(np.interp(ctx.di.cruise_speed, ff["V"], ff["H"]))
     k = sorted(br, key=br.get)
-    ax.barh(k, [br[i] for i in k], color=plotting.color(0))
+    ax.barh([plotting.words(i) for i in k], [br[i] for i in k], color=plotting.color(0))
     ax.set_xlabel(f"Drag at {ctx.di.cruise_speed:.0f} m/s [N]")
     ax.set_title("Drag build-up at cruise")
     ax.grid(axis="y", alpha=0)

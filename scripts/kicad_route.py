@@ -38,6 +38,13 @@ from collections import deque
 
 import pcbnew
 
+try:  # a wx assert (date stamp of WriteDRCReport, Windows) opens a dialog that hangs or traps a headless run
+    import wx
+
+    wx.DisableAsserts()
+except Exception:  # pragma: no cover - KiCad without wxPython
+    pass
+
 import pcb_route  # same folder (scripts/): standard library only
 
 

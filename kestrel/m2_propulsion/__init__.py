@@ -16,6 +16,7 @@ from kestrel.core.context import Context
 from kestrel.core.io import load_catalog
 from kestrel.core.state import DesignState
 from kestrel.core.units import rad_s_to_rpm
+from kestrel.m1_mass.layout import layout, wheelbase_body_min
 
 from .battery import Battery, simple_endurance
 from .bemt import bemt_axial, hover_power_momentum, ideal_hover_power, induced_velocity_hover
@@ -24,11 +25,10 @@ from .search import battery_from_row, choose, full_throttle, motor_from_row, ope
 SOURCE = "m2_propulsion"
 
 
-def wheelbase(D: float, tip_ratio: float, canopy_half_width: float = 0.0, clearance: float = 0.005) -> float:
-    """L >= (D + c_tip) / sin(pi/4), and prop disks clear the canopy."""
-    L_tip = (D + tip_ratio * D) / math.sin(math.pi / 4)
-    L_body = 2.0 * (D / 2 + canopy_half_width + clearance)
-    return max(L_tip, L_body)
+def wheelbase(D: float, tip_ratio: float) -> float:
+    """Motor-to-motor distance with the tip clearance c_tip = tip_ratio D between neighbouring disks:
+    L = (D + c_tip) / sin(pi/4)."""
+    return (D + tip_ratio * D) / math.sin(math.pi / 4)
 
 
 def _avionics_mass(av: pd.DataFrame | None, seed: float) -> tuple[float, str]:
@@ -97,11 +97,14 @@ def run(state: DesignState, ctx: Context) -> dict:
     J_bell = 0.35 * motor.mass * (mo_d / 2) ** 2
     tau = motor.time_constant(J_prop + J_bell, pm.k_Q(hov.omega), hov.omega)
 
-    cp = state.get("canopy_params")
-    L_wb_prop = wheelbase(D, di.tip_clearance_ratio, cp["W"] / 2 if cp else 0.0)
-    # M3 may have widened the frame so that a canopy fits between the disks (previous iteration);
-    # M3 restarts its search from L_wheelbase_prop, so the frame can still shrink when the prop does.
-    L_wb = max(L_wb_prop, float(state.get("L_wheelbase_canopy", 0.0)))
+    # A longer arm only adds mass and drag (M4), so the frame is as short as the clearances allow: the
+    # prop-to-prop tip clearance, and the same clearance from each disk to the hub body in plan (with no
+    # canopy the battery corners and the plates are the nearest parts; plates of this pass's hub).
+    L_wb_prop = wheelbase(D, di.tip_clearance_ratio)
+    bdims = sorted((d if not math.isnan(d) else sd for d, sd in zip(
+        batt.dims, (di.seed_dims["battery_l"], di.seed_dims["battery_w"], di.seed_dims["battery_h"]))), reverse=True)
+    L_wb_body = wheelbase_body_min(D, di.tip_clearance_ratio * D, bdims, layout(state, ctx)["plate"]["half_side"])
+    L_wb = max(L_wb_prop, L_wb_body)
 
     t_simple = simple_endurance(batt.capacity_ah, batt.v_nom, hov.P_elec_total, di.depth_of_discharge)
     S = SOURCE
@@ -125,12 +128,18 @@ def run(state: DesignState, ctx: Context) -> dict:
     s("motor_outer_d", mo_d, "m", S)
     s("motor_height", mo_h, "m", S)
     s("motor_bolt_circle", float(mr["bolt_circle_m"]) if pd.notna(mr.get("bolt_circle_m")) else 0.45 * mo_d, "m", S)
+    # catalog geometry of the motor for the detailed CAD model (only what the datasheet gives)
+    for key, col, scale, unit in (("motor_stator_d", "stator_d_mm", 1e-3, "m"), ("motor_stator_h", "stator_h_mm", 1e-3, "m"),
+                                  ("motor_shaft_d", "shaft_d_m", 1.0, "m"), ("motor_total_h", "total_height_m", 1.0, "m"),
+                                  ("motor_slots", "slots", 1.0, "-"), ("motor_poles", "poles", 1.0, "-")):
+        if pd.notna(mr.get(col)):
+            s(key, float(mr[col]) * scale, unit, S)
+    s("prop_blades", int(pr["blades"]) if pd.notna(pr.get("blades")) else 2, "-", S)
     s("battery_v_nom", batt.v_nom, "V", S)
     s("battery_capacity", batt.capacity_ah, "Ah", S)
     s("battery_r_pack", batt.r_pack, "ohm", S)
     s("battery_cells", [batt.cells_s, batt.cells_p], "-", S)
-    dims = [d if not math.isnan(d) else sd for d, sd in zip(batt.dims, (di.seed_dims["battery_l"], di.seed_dims["battery_w"], di.seed_dims["battery_h"]))]
-    s("battery_dims", sorted(dims, reverse=True), "m", S, "[L, W, H], longest first, lying flat")
+    s("battery_dims", bdims, "m", S, "[L, W, H], longest first, lying flat")
     s("battery_i_max", batt.i_max, "A", S)
     s("rpm_hover", rad_s_to_rpm(hov.omega), "rpm", S)
     s("omega_hover", hov.omega, "rad/s", S)
@@ -166,6 +175,7 @@ def run(state: DesignState, ctx: Context) -> dict:
     s("throttle_hover_gripper", hovg.throttle, "-", S)
     s("tw_ratio", best.tw, "-", S, "n T_max / ((m_auw + m_payload) g)")
     s("L_wheelbase_prop", L_wb_prop, "m", S, "tip-clearance minimum for this prop")
+    s("L_wheelbase_body", L_wb_body, "m", S, "disks clear the battery corners and the plates by the tip clearance")
     s("L_wheelbase", L_wb, "m", S)
     s("induced_velocity_profile", {"r": res.r, "v_i": res.v_i}, "m, m/s", S)
     s("v_i_mean", induced_velocity_hover(T_h, D, rho), "m/s", S)
@@ -214,7 +224,7 @@ def _plots(cands, best, pm, motor, batt, res, state, ctx) -> None:
     a1.axhline(state["T_max"], color=plotting.color(1), ls=":", lw=1.2, label="max (full throttle)")
     a1.set_xlabel("Rotor speed [rpm]")
     a1.set_ylabel("Thrust per rotor [N]")
-    a1.set_title(f"{best.prop_id}: thrust")
+    a1.set_title(f"{plotting.part_name(best.prop_id, ctx.catalog_dir)}: thrust")
     a1.legend()
     P_bemt = pm.Q * pm.omega
     P_mom = np.array([ideal_hover_power(t, pm.prop.D, ctx.env.rho) for t in pm.T]) / ctx.di.figure_of_merit_seed
@@ -259,5 +269,5 @@ def _plots(cands, best, pm, motor, batt, res, state, ctx) -> None:
     a2.set_ylabel("Motor current [A]", color=plotting.color(1))
     a2.grid(False)
     a1.legend(loc="upper left")
-    a1.set_title(f"Motor map: {best.motor_id} on {batt.cells_s}S")
+    a1.set_title(f"Motor map: {plotting.part_name(best.motor_id, ctx.catalog_dir)} on {batt.cells_s}S")
     plotting.save(fig, "motor_map", S)

@@ -24,22 +24,23 @@
    "report": "kestrel_pdb_erc.json",
    "errors": 0,
    "warnings": 0,
-   "by_type": {}
+   "by_type": {},
+   "excluded": []
   },
   "drc": {
    "report": "kestrel_pdb_drc.json",
    "errors": 0,
    "warnings": 23,
    "by_type": {
-    "silk_overlap": {
-     "n": 1,
-     "severity": "warning",
-     "example": "Silkscreen overlap"
-    },
     "silk_over_copper": {
      "n": 22,
      "severity": "warning",
      "example": "Silkscreen clipped by solder mask"
+    },
+    "silk_overlap": {
+     "n": 1,
+     "severity": "warning",
+     "example": "Silkscreen overlap"
     }
    },
    "unconnected": 0,
@@ -50,26 +51,26 @@
    "warnings": 23,
    "unconnected": 41,
    "by_type": {
-    "silk_overlap": {
-     "n": 1,
-     "severity": "warning",
-     "example": "Silkscreen overlap"
-    },
     "silk_over_copper": {
      "n": 22,
      "severity": "warning",
      "example": "Silkscreen clipped by solder mask"
+    },
+    "silk_overlap": {
+     "n": 1,
+     "severity": "warning",
+     "example": "Silkscreen overlap"
     }
    }
   },
   "routing": {
    "tool": {
-    "jar": "/root/.kicad-mcp/freerouting.jar",
+    "jar": "C:\\Users\\afifc\\.cache\\kestrel\\freerouting\\freerouting.jar",
     "version": "2.6.0",
-    "sha256": "6d9ade5f0389df9a1f5825e938566d233a79f17e0f8696cb8048cc401cd85088"
+    "sha256": "a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729"
    },
    "passes_max": 100,
-   "job_timeout_s": 1800,
+   "job_timeout_s": 3600,
    "freerouting": {
     "unrouted": 19,
     "violations": 0,
@@ -90,6 +91,7 @@
      "reason": "track 27.366 mm is wider than its largest pad (5.000 mm): carried by the copper pour, not routed"
     }
    },
+   "outer_pours_left_out": {},
    "dsn": "route/kestrel_pdb.dsn",
    "ses": "route/kestrel_pdb.ses",
    "board": {
@@ -106,12 +108,51 @@
      "missing_pads": []
     },
     "unrouted_before_stitching": 0,
-    "stitching": {},
+    "stitching": {
+     "/GND": {
+      "vias": 0,
+      "fanouts": 0,
+      "groups_apart": 0,
+      "via_mm": [
+       1.0,
+       0.5
+      ]
+     },
+     "/GRIP_OUT": {
+      "vias": 0,
+      "fanouts": 0,
+      "groups_apart": 0,
+      "via_mm": [
+       0.8,
+       0.4
+      ]
+     },
+     "/VBAT": {
+      "vias": 0,
+      "fanouts": 0,
+      "groups_apart": 0,
+      "via_mm": [
+       1.0,
+       0.5
+      ]
+     },
+     "/VBAT_IN": {
+      "vias": 0,
+      "fanouts": 0,
+      "groups_apart": 0,
+      "via_mm": [
+       1.0,
+       0.5
+      ]
+     }
+    },
     "unrouted_connections": 0,
     "via_drills_restored": {
      "0.6/0.4 -> 0.6/0.3 mm": 2
-    }
+    },
+    "unrouted_after_stitching": 0
    },
+   "repairs": [],
    "attempts": [
     {
      "links_before_routing": [],
@@ -146,20 +187,49 @@
      "links_missing": []
     }
    ]
+  },
+  "files": {
+   "schematic_pdf": "kestrel_pdb_schematic.pdf",
+   "svg_top": "kestrel_pdb_top.svg",
+   "svg_bottom": "kestrel_pdb_bottom.svg",
+   "render_top": "kestrel_pdb_render_top.png",
+   "render_bottom": "kestrel_pdb_render_bottom.png",
+   "step": "kestrel_pdb.step"
+  },
+  "fabrication": {
+   "dir": "gerbers",
+   "files": [
+    "kestrel_pdb-B_Cu.gbl",
+    "kestrel_pdb-B_Mask.gbs",
+    "kestrel_pdb-B_Paste.gbp",
+    "kestrel_pdb-B_Silkscreen.gbo",
+    "kestrel_pdb-Edge_Cuts.gm1",
+    "kestrel_pdb-F_Cu.gtl",
+    "kestrel_pdb-F_Mask.gts",
+    "kestrel_pdb-F_Paste.gtp",
+    "kestrel_pdb-F_Silkscreen.gto",
+    "kestrel_pdb-NPTH-drl_map.gbr",
+    "kestrel_pdb-NPTH.drl",
+    "kestrel_pdb-PTH-drl_map.gbr",
+    "kestrel_pdb-PTH.drl",
+    "kestrel_pdb-bom.csv",
+    "kestrel_pdb-job.gbrjob",
+    "kestrel_pdb-pos.csv"
+   ]
   }
  },
  "fc": {
   "board": "kestrel_fc",
   "side_mm": 35.9,
-  "parts": 69,
-  "nets": 109,
+  "parts": 67,
+  "nets": 105,
   "netlist_check": "schematic netlist matches boards.py pin for pin",
   "zone_notes": [],
   "pcbnew": {
-   "footprints": 69,
+   "footprints": 67,
    "pad_position_error_mm": 0.0,
    "zones": 4,
-   "unrouted_connections": 137,
+   "unrouted_connections": 133,
    "pour_links": {
     "pads": 0,
     "vias": 0,
@@ -169,42 +239,36 @@
   },
   "erc": {
    "report": "kestrel_fc_erc.json",
-   "errors": 1,
+   "errors": 0,
    "warnings": 0,
-   "by_type": {
-    "pin_to_pin": {
-     "n": 1,
-     "severity": "error",
-     "example": "Pins of type Output and Output are connected"
+   "by_type": {},
+   "excluded": [
+    {
+     "type": "pin_to_pin",
+     "items": [
+      "Symbol U2 Pin 10 [SDO2, Output, Line]",
+      "Symbol U2 Pin 15 [SDO1, Output, Line]"
+     ],
+     "reason": "BMI088 SDO2 (gyro) and SDO1 (accel) share IMU_MISO: output pins in the KiCad symbol, but each is high-impedance while its own chip select is high (SPI mode), so only one drives the line",
+     "key": "pin_to_pin|4749800|609600|bb036b62-38a6-59e8-b49a-5dd6b7989531|37981d00-54f1-5332-890d-835cad60a25e|/e8885726-85bb-580b-8ccb-2dd6907ce077|/e8885726-85bb-580b-8ccb-2dd6907ce077|/e8885726-85bb-580b-8ccb-2dd6907ce077"
     }
-   }
+   ]
   },
   "drc": {
    "report": "kestrel_fc_drc.json",
    "errors": 0,
-   "warnings": 1,
-   "by_type": {
-    "lib_footprint_mismatch": {
-     "n": 1,
-     "severity": "warning",
-     "example": "Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'."
-    }
-   },
-   "unconnected": 3,
+   "warnings": 0,
+   "by_type": {},
+   "unconnected": 0,
    "parity": {}
   },
   "drc_before_routing": {
    "errors": 0,
    "warnings": 2,
-   "unconnected": 137,
+   "unconnected": 133,
    "by_type": {
-    "lib_footprint_mismatch": {
-     "n": 1,
-     "severity": "warning",
-     "example": "Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'."
-    },
     "isolated_copper": {
-     "n": 1,
+     "n": 2,
      "severity": "warning",
      "example": "Isolated copper fill"
     }
@@ -212,12 +276,12 @@
   },
   "routing": {
    "tool": {
-    "jar": "/root/.kicad-mcp/freerouting.jar",
+    "jar": "C:\\Users\\afifc\\.cache\\kestrel\\freerouting\\freerouting.jar",
     "version": "2.6.0",
-    "sha256": "6d9ade5f0389df9a1f5825e938566d233a79f17e0f8696cb8048cc401cd85088"
+    "sha256": "a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729"
    },
    "passes_max": 100,
-   "job_timeout_s": 600,
+   "job_timeout_s": 1800,
    "freerouting": {
     "unrouted": 0,
     "violations": 16,
@@ -225,16 +289,22 @@
     "kicad_rules_used": [
      "kestrel_fc.kicad_pro"
     ],
-    "state": "TIMED_OUT"
+    "state": "COMPLETED"
    },
    "exit_code": 0,
    "pour_only_classes": {},
+   "outer_pours_left_out": {
+    "/GND": [
+     "B.Cu",
+     "F.Cu"
+    ]
+   },
    "dsn": "route/kestrel_fc.dsn",
    "ses": "route/kestrel_fc.ses",
    "board": {
-    "tracks": 954,
-    "vias": 171,
-    "track_length_mm": 1408.06,
+    "tracks": 1078,
+    "vias": 151,
+    "track_length_mm": 1550.93,
     "pour_links": {
      "pads": 0,
      "vias": 0,
@@ -242,8 +312,17 @@
      "missing": [],
      "missing_pads": []
     },
-    "unrouted_before_stitching": 3,
+    "unrouted_before_stitching": 0,
     "stitching": {
+     "/+3V3": {
+      "vias": 0,
+      "fanouts": 0,
+      "groups_apart": 0,
+      "via_mm": [
+       0.6,
+       0.3
+      ]
+     },
      "/GND": {
       "vias": 0,
       "fanouts": 0,
@@ -254,9 +333,11 @@
       ]
      }
     },
-    "unrouted_connections": 3,
-    "via_drills_restored": {}
+    "unrouted_connections": 0,
+    "via_drills_restored": {},
+    "unrouted_after_stitching": 0
    },
+   "repairs": [],
    "attempts": [
     {
      "links_before_routing": [],
@@ -267,11 +348,42 @@
       "kicad_rules_used": [
        "kestrel_fc.kicad_pro"
       ],
-      "state": "TIMED_OUT"
+      "state": "COMPLETED"
      },
-     "unrouted": 3,
+     "unrouted": 0,
      "links_missing": []
     }
+   ]
+  },
+  "files": {
+   "schematic_pdf": "kestrel_fc_schematic.pdf",
+   "svg_top": "kestrel_fc_top.svg",
+   "svg_bottom": "kestrel_fc_bottom.svg",
+   "render_top": "kestrel_fc_render_top.png",
+   "render_bottom": "kestrel_fc_render_bottom.png",
+   "step": "kestrel_fc.step"
+  },
+  "fabrication": {
+   "dir": "gerbers",
+   "files": [
+    "kestrel_fc-B_Cu.gbl",
+    "kestrel_fc-B_Mask.gbs",
+    "kestrel_fc-B_Paste.gbp",
+    "kestrel_fc-B_Silkscreen.gbo",
+    "kestrel_fc-Edge_Cuts.gm1",
+    "kestrel_fc-F_Cu.gtl",
+    "kestrel_fc-F_Mask.gts",
+    "kestrel_fc-F_Paste.gtp",
+    "kestrel_fc-F_Silkscreen.gto",
+    "kestrel_fc-In1_Cu.g1",
+    "kestrel_fc-In2_Cu.g2",
+    "kestrel_fc-NPTH-drl_map.gbr",
+    "kestrel_fc-NPTH.drl",
+    "kestrel_fc-PTH-drl_map.gbr",
+    "kestrel_fc-PTH.drl",
+    "kestrel_fc-bom.csv",
+    "kestrel_fc-job.gbrjob",
+    "kestrel_fc-pos.csv"
    ]
   }
  }

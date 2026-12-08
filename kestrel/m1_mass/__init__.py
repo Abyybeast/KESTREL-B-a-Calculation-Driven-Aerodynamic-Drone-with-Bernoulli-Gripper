@@ -3,8 +3,8 @@
     m_AUW = (1 + k_margin) sum m_i,      r_CG = sum m_i r_i / sum m_i
     I = sum [ I_i + m_i ((d_i . d_i) E - d_i d_i^T) ],   d_i = r_i - r_CG
 
-Structural masses come from the module that sizes the part (M3 canopy, M4 truss
-arms, hub plates and webs, canopy ribs, motor pods, legs, M5 gripper) or, once M7 has run,
+Structural masses come from the module that sizes the part (M4 blade arms, root
+sockets, hub plates and webs, motor pods, legs, M5 gripper) or, once M7 has run,
 from the CAD solids.  Bought parts come from the catalog via M2.  Anything not
 yet computed uses ``seed_masses`` and is labelled as a seed in the table.
 """
@@ -138,28 +138,44 @@ def build_parts(state: DesignState, ctx: Context) -> list[Part]:
 
     # --- structure ------------------------------------------------------------
     L_arm = lay["L_arm"]
-    m_tr, src = _mass(state, "m_arm_trusses", sm["arm_trusses"], "arm_trusses")
-    tr_ = state.get("truss")
+    m_bl, src = _mass(state, "m_arm_blades", sm["arm_blades"], "arm_blades")
+    arm = state.get("arm")
     for i, a in enumerate(ARM_ANGLES):
         Rm = rot_z_to(np.array([math.cos(a), math.sin(a), 0.0]))
-        if tr_:
-            # lumped at the nodes: joint mass + half of each member, in the arm frame shifted to the root
-            nodes = np.asarray(tr_["nodes"], float) + np.array([lay["r_root"], 0.0, 0.0])
-            w = np.asarray(tr_["node_mass"], float).copy()
-            mem = np.asarray(tr_["members"], int)
-            for k, (p0, p1) in enumerate(mem):
-                mk = tr_["rho_member"] * tr_["sections"][k]["A"] * np.linalg.norm(nodes[p1] - nodes[p0])
-                w[p0] += mk / 2
-                w[p1] += mk / 2
-            w *= (m_tr / n) / w.sum()
-            c = (w[:, None] * nodes).sum(axis=0) / w.sum()
-            dd = nodes - c
+        if arm:
+            # lumped at the element midpoints (rho A dx at the section centroid), the root piece bonded in the
+            # socket and the stub inside the pod, in the arm frame shifted to the root clamp, then scaled to the
+            # group mass
+            x = np.asarray(arm["stations"], float)
+            A = np.asarray(arm["A"], float)
+            uc = np.asarray(arm["u_c"], float)
+            w = list(arm["rho"] * 0.5 * (A[1:] + A[:-1]) * np.diff(x))
+            pts = [[lay["r_root"] + 0.5 * (x[k] + x[k + 1]), 0.0, -0.5 * (uc[k] + uc[k + 1])] for k in range(len(x) - 1)]
+            m_in = arm.get("m_root_in", 0.0)
+            w.append(m_in)
+            pts.append([lay["r_root"] - arm.get("L_socket", lay["L_socket"]) / 2, 0.0, -uc[0]])
+            w.append(max(arm["m_blade"] - sum(w), 0.0))
+            pts.append([lay["r_root"] + x[-1] + arm["r_floor"] / 2, 0.0, -uc[-1]])
+            w = np.asarray(w) * (m_bl / n) / sum(w)
+            pts = np.asarray(pts)
+            c = (w[:, None] * pts).sum(axis=0) / w.sum()
+            dd = pts - c
             I_loc = sum(wi * (np.dot(di_, di_) * np.eye(3) - np.outer(di_, di_)) for wi, di_ in zip(w, dd))
             pos = Rm @ c
         else:
-            pos = Rm @ np.array([lay["r_root"] + L_arm / 2, 0.0, -lay["h_root"] / 2])
-            I_loc = inertia_box(m_tr / n, L_arm, 0.03, lay["h_root"])
-        parts.append(Part(f"arm_truss_{i}", "structure", "truss", m_tr / n, pos, Rm @ I_loc @ Rm.T, src))
+            c_r = lay["c_root"]
+            pos = Rm @ np.array([lay["r_root"] + L_arm / 2, 0.0, -c_r / 2])
+            I_loc = inertia_box(m_bl / n, L_arm, sd["arm_t_root"], c_r)
+        parts.append(Part(f"arm_blade_{i}", "structure", ctx.mats.assignments["arm_shell"], m_bl / n, pos,
+                          Rm @ I_loc @ Rm.T, src))
+
+    m_so, src = _mass(state, "m_arm_sockets", sm["arm_sockets"], "arm_sockets")
+    r_so = lay["r_root"] - lay["L_socket"] / 2
+    for i, a in enumerate(ARM_ANGLES):
+        Rm = rot_z_to(np.array([math.cos(a), math.sin(a), 0.0]))
+        I_loc = inertia_box(m_so / n, lay["L_socket"], lay["b_socket"], lay["c_root"])
+        parts.append(Part(f"arm_socket_{i}", "structure", mats["arm_socket"], m_so / n,
+                          Rm @ np.array([r_so, 0.0, -lay["c_root"] / 2]), Rm @ I_loc @ Rm.T, src))
 
     m_webs, src = _mass(state, "m_hub_webs", sm["hub_webs"], "hub_webs")
     side = lay["hub_side"]   # square box turned 45 deg: the yaw inertia of a square does not depend on the turn
@@ -167,7 +183,6 @@ def build_parts(state: DesignState, ctx: Context) -> list[Part]:
                       inertia_box(m_webs, side, side, lay["h_box"]), src))
 
     m_plates, src = _mass(state, "m_plates", sm["plates"], "plates")
-    cp = state.get("canopy_params") or {"L": sd["canopy_L"], "W": sd["canopy_W"], "H": sd["canopy_H"]}
     ps = 2.0 * lay["plate"]["half_side"]   # octagonal plate taken as its square (inertia slightly high)
     for zname, frac in (("z_base_plate", 0.5), ("z_top_plate", 0.5)):
         parts.append(Part(f"plate_{zname[2:]}", "structure", mats["base_plate"], m_plates * frac, np.array([0.0, 0.0, lay[zname]]),
@@ -188,14 +203,6 @@ def build_parts(state: DesignState, ctx: Context) -> list[Part]:
             r = lay["r_root"] + 0.25 * L_arm
             x, y, z = r * math.cos(a), r * math.sin(a), 0.5 * lay["z_leg_bottom"]
         parts.append(Part(f"leg_fin_{i}", "structure", mats["leg_fin"], m_legs / n, np.array([x, y, z]), np.zeros((3, 3)), src))
-
-    m_can, src = _mass(state, "m_canopy", sm["canopy"], "canopy")
-    zc = cp.get("z_center", lay["inner_box"]["z_center"])
-    parts.append(Part("canopy", "structure", mats["canopy"], m_can, np.array([0.0, 0.0, zc]),
-                      inertia_ellipsoid_shell(m_can, cp["L"] / 2, cp["W"] / 2, cp["H"] / 2), src))
-    m_ribs, src = _mass(state, "m_canopy_ribs", sm["canopy_ribs"], "canopy_ribs")
-    parts.append(Part("canopy_ribs", "structure", mats["canopy_rib"], m_ribs, np.array([0.0, 0.0, zc]),
-                      inertia_ellipsoid_shell(m_ribs, cp["L"] / 2, cp["W"] / 2, cp["H"] / 2), src))
 
     # --- gripper (blower + duct + disc + fairing) -----------------------------
     cad = state.get("cad_parts") or {}
@@ -276,9 +283,10 @@ def _plot(table: list[dict], state: DesignState) -> None:
         cats[key] = cats.get(key, 0.0) + row["mass"]
     items = sorted(cats.items(), key=lambda kv: kv[1])
     fig, ax = plotting.figure(size=(6.4, 4.6))
-    ax.barh([k for k, _ in items], [v * 1000 for _, v in items], color=plotting.color(0))
+    ax.barh([plotting.words(k) for k, _ in items], [v * 1000 for _, v in items], color=plotting.color(0))
     for i, (_, v) in enumerate(items):
         ax.text(v * 1000 + 5, i, f"{v * 1000:.0f} g", va="center", fontsize=8)
+    ax.set_xlim(0, max(v for _, v in items) * 1000 * 1.14)  # room for the value labels
     ax.set_xlabel("Mass [g]")
     ax.set_title(f"Mass budget — AUW {state['m_auw'] * 1000:.0f} g (iteration {state.iteration})")
     ax.grid(axis="y", alpha=0.0)

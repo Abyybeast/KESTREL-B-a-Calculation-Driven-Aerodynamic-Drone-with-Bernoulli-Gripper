@@ -2,10 +2,11 @@
 """KESTREL-B design pipeline (PLAN §3).
 
     M1 mass -> M2 propulsion -> M3 aero, M4 structure, M5 gripper -> M6 dynamics -> M7 CAD -> M1 mass
-    repeat until |delta AUW| / AUW < convergence_tol (1 %) or max_iterations, then M9 electronics
+    repeat until |delta AUW| / AUW < convergence_tol (1 %) and M4 keeps the blade arm of the previous pass
+    (or max_iterations), then M9 electronics
     (board values, outlines, checks; KiCad files via scripts/build_pcb.py) and M8 verification + report.
 
-Feedback paths: M3 canopy -> M2 wheelbase; M5 blower power -> M2 endurance; M6 a_z,max / a_xy,max -> M5;
+Feedback paths: M4 blade arm and hub box -> M1 layout, M3 download and drag; M5 blower power -> M2 endurance; M6 a_z,max / a_xy,max -> M5;
 M6 peak motor current -> M2 ESC; M7 CAD masses -> M1.
 
 Examples
@@ -72,7 +73,7 @@ def run_cfd(state: DesignState, ctx: Context) -> dict:
     """Run CFD cases 1 (body drag at cruise) and 2 (arm section in the slipstream) on the final design.
 
     Writes ``cfd_report`` with the case-1 drag next to the M3 build-up (rotors excluded on both
-    sides) and the case-2 drag area per length of the governing truss member in the slipstream next to
+    sides) and the case-2 drag area per length of the blade section in the slipstream next to
     the M3 cross-flow model (and the arm download scaled by the same ratio).
     """
     from kestrel.m3_aero import cfd
@@ -103,6 +104,15 @@ def run_cfd(state: DesignState, ctx: Context) -> dict:
     state.set("cfd_report", rep, "-", "m3_aero", "OpenFOAM simpleFoam k-omega SST, rotors not modelled in case 1")
     return {k: rep.get(k) for k in ("ran", "D_cfd", "D_model", "cdl_cfd", "cdl_model", "arm_download_cfd",
                                     "arm_download_model", "reason")}
+
+
+def _frame_signature(state: DesignState) -> tuple | None:
+    """What M4 chose: blade option, grid point, wall and plate (None before M4 has run)."""
+    arm = state.get("arm")
+    if not arm:
+        return None
+    return (arm["key"], round(arm["c_root"], 6), round(arm["taper"], 4), round(arm["tc"], 4),
+            round(arm["t_wall"], 6), round(float(state.get("plate_t") or 0.0), 6))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -147,6 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     timing: list = []
     t_start = time.time()
     m_prev = di.seed_auw
+    sig_prev = None
     converged = False
     ctx.log(f"KESTREL-B pipeline: modules m1..{a.until}, up to {max_iter} iteration(s), tol {di.convergence_tol:.1%}")
     for it in range(1, max_iter + 1):
@@ -158,16 +169,22 @@ def main(argv: list[str] | None = None) -> int:
         for k in loop_mods:
             run_module(k, state, ctx, timing)
         run_module("m1", state, ctx, timing)  # close the loop with the new part masses
+        # the geometry has settled when M4 kept the blade arm (option, grid point, wall) and plate of the last pass
+        sig = _frame_signature(state)
+        wb_settled = sig is None or sig == sig_prev
+        sig_prev = sig
         m_new = float(state["m_auw"])
         dm = (m_new - m_prev) / m_prev
         state.history.append({"iteration": it, "m_auw": m_new, "dm_rel": dm, "prop_id": state.get("prop_id"),
                               "motor_id": state.get("motor_id"), "battery_id": state.get("battery_id"),
                               "L_wheelbase": state.get("L_wheelbase"), "t_hover": state.get("t_hover"),
-                              "gripper_type": state.get("gripper_type"), "P_blower": state.get("P_blower")})
-        ctx.log(f"  -> m_auw {m_prev:.4f} -> {m_new:.4f} kg ({dm:+.2%})")
+                              "gripper_type": state.get("gripper_type"), "P_blower": state.get("P_blower"),
+                              "frame_settled": wb_settled, "frame": sig})
+        ctx.log(f"  -> m_auw {m_prev:.4f} -> {m_new:.4f} kg ({dm:+.2%})"
+                + ("" if wb_settled else f"; blade arm changed to {sig}"))
         state.save(paths.DESIGN_STATE)
         m_prev = m_new
-        if it >= 2 and abs(dm) < di.convergence_tol:
+        if it >= 2 and abs(dm) < di.convergence_tol and wb_settled:
             converged = True
             break
     state.meta["converged"] = converged if last >= ORDER.index("m3") else None

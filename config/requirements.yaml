@@ -1,6 +1,7 @@
 # KESTREL-B — single source of truth for requirements and design inputs.
 # All values SI.  Provisional targets, to be confirmed in Phase 0 (see docs/PLAN.md §1).
 project: KESTREL-B
+author: Afif Cahya Kautsar        # written as "by ..." on reports, drawings, boards and CAD files
 
 environment:
   rho: 1.225                 # sea-level standard air [kg/m^3]
@@ -54,14 +55,16 @@ requirements:
     unit: "-"
     verified_by: Motor map + flight log
   R7:
-    text: Minimum-power speed at the 10 m/s cruise speed
-    quantity: V_min_power
-    comparator: abs_le
-    reference: 10.0
-    target: 2.0
-    unit: m/s
+    text: Cruise at 10 m/s near minimum power (power at the cruise speed over the minimum)
+    quantity: cruise_power_excess
+    comparator: "<="
+    target: 0.10
+    unit: "-"
     verified_by: Drag build-up + CFD
-    note: interpreted as |V_min_power - 10 m/s| <= 2 m/s
+    note: >-
+      P(10 m/s) / P_min - 1 <= 10 %, ASSUMPTION for "flat bottom of the power curve" (owner decision
+      2026-12-07). Replaces |V_min_power - 10 m/s| <= 2 m/s: with chord-vertical blade arms the arms' broadside
+      drag sets V_min_power near 8 m/s while cruising at 10 m/s costs about 5 % more power.
   R8:
     text: Arm tip deflection at max thrust (x k_dyn)
     quantity: delta_tip
@@ -121,8 +124,7 @@ design_inputs:
   drop_height: 1.0              # [m] R11
   printed_knockdown: 0.5        # across-layer strength factor
   arm_thrust_loss_target: 0.03  # per arm
-  fea_tolerance: 0.15           # pin-jointed sizing model vs the rigid-jointed frame (CalculiX beams)
-  fea_solver_tolerance: 1.0e-3  # same pin-jointed model, two solvers (CalculiX T3D2 vs the M4 DSM)
+  fea_tolerance: 0.15           # blade beam model (M4) vs the CalculiX solid model of the same shell
   cfd_tolerance: 0.25           # drag build-up vs CFD
   bemt_tolerance: 0.15          # momentum vs BEMT on hover power
   cad_mass_tolerance: 0.05      # CAD structure mass vs the sizing-module estimates (total)
@@ -132,51 +134,47 @@ design_inputs:
   blower_power_seed: 25.0       # [W] until M5 sizes the blower
   esc_current_margin: 1.2       # ESC continuous rating / peak motor current
   printed_wall_min: 0.0008      # [m] 2 perimeters with a 0.4 mm nozzle (fairings)
-  canopy_clearance: 0.004       # [m] canopy to battery / FC
-  disk_clearance: 0.010         # [m] prop disk to canopy outline, plan view
-  tail_angle_max_deg: 25.0      # canopy closure half-angle limit (attached flow)
   landing_load_factor: 3.0      # limit landing load = 3 W (small-UAV practice)
   leg_load_angle_deg: 15.0      # landing force inclination from vertical (bending on the leg)
   leg_break_ratio: 2.2          # breakaway notch: leg breaks at 2.2 x limit landing load
   bpf_clearance: 0.10           # blade-pass frequency must stay 10 % away from f1 in the hover band
-  frame:                        # truss arms + box-girder hub (PLAN §7, truss frame)
-    n_bays: [2, 3, 4, 5, 6]     # grid of the arm trade (coarse grid of every second value, then the
-                                # neighbours of each option's best on the full grid)
-    h_root: [0.020, 0.025, 0.030, 0.040, 0.050, 0.060, 0.075]   # [m] truss depth at the hub, top to bottom
-                                # chord; a deep hub box needs a fat canopy (no canopy closes within the
-                                # tail limit around boxes much deeper than 50 mm), so the grid reaches down
-    taper: [0.25, 0.4, 0.55, 0.7, 1.0]            # h_tip / h_root (1 = uniform depth, the physical end)
-    b_root: [0.030, 0.045, 0.060, 0.075, 0.090]   # [m] top-chord spacing at the hub (b_tip = motor
-                                                  # bolt circle); a wide root widens the hub box
-    K_eff: 1.0                  # effective length factor, pin-ended members
-    slenderness_c: 200.0        # KL/r limit in compression (AISC 360-22 E2 user note)
-    slenderness_t: 300.0        # L/r limit in tension (AISC 360-22 D1 user note)
-    embed_min: 3.0              # socket embedment, in rod diameters (design rule)
-    gusset_overlap_min: 0.0125  # [m] smallest bonded gusset overlap: the 12.5 mm overlap of the standard
-                                # single-lap shear coupon (ISO 4587, ASTM D1002 0.5 in) on which adhesive
-                                # lap-shear strengths are measured; longer if the member force needs it
-    socket_wall_min: 0.0012     # [m] printed socket wall, 3 perimeters with a 0.4 mm nozzle
-    adhesive_tau_cf: 22.0e6     # [Pa] Permabond ET5428 lap shear, lower end of 22-28 MPa (on aluminium; CF gave substrate failure)
+  frame:                        # blade arms + box-girder hub (PLAN §7, blade frame)
+    c_root: [0.030, 0.040, 0.050, 0.060, 0.070, 0.080, 0.090]   # [m] blade chord (vertical depth) at the root
+                                # clamp: grid of the arm trade (coarse grid of every second value, then the
+                                # neighbours of each option's best on the full grid); a deep root deepens the
+                                # hub box girder
+    taper: [0.4, 0.55, 0.7, 0.85, 1.0]   # c_tip / c_root (1 = uniform depth, the physical end)
+    tc: [0.20, 0.30, 0.40, 0.50, 0.60]   # thickness / chord of the NACA 00xx section (1 would be a round tube)
+    n_elements: 24              # beam elements along the arm; stresses are checked at their nodes
+    printed_walls: [0.0008, 0.0012, 0.0016, 0.0020, 0.0024]   # [m] option P shell walls: 2 to 6 perimeters
+                                # of a 0.4 mm nozzle
+    socket_wall_min: 0.0012     # [m] printed root-socket, pod and leg-clamp wall, 3 perimeters with a 0.4 mm nozzle
     adhesive_tau_printed: 5.0e6 # [Pa] ASSUMPTION for epoxy on printed PA-CF (no datasheet value): coupon test
-    strip_widths: [0.003, 0.004, 0.005, 0.006, 0.008, 0.010, 0.012, 0.015]  # [m] option A
-    airfoil_tc: 0.30            # option B member section NACA 0030
-    airfoil_chords: [0.004, 0.005, 0.006, 0.007, 0.008, 0.010, 0.012, 0.014, 0.016, 0.020]  # [m]
-    printed_min_thickness: 0.0016   # [m] thinnest printed member (4 perimeters)
-    bolt_d: 0.003               # [m] M3 root-node bolts (and motor screws)
-    canopy_cp_peak: 2.0         # suction peak |Cp| on the canopy for the rib spacing
-    canopy_rib_speed: 20.0      # [m/s] top of the M3 speed sweep
-    rib_t: 0.0016               # [m] printed rib thickness
-    rib_depth_min: 0.004        # [m] smallest rib depth (bonding land)
+    bolt_d: 0.003               # [m] M3 socket bolts (and motor screws)
+    bolt_edge: 2.0              # bolt centre to part edge, in bolt diameters (design rule already used for the
+                                # plate edges; ASSUMPTION for printed sockets, confirm by a bearing test)
+    bolt_pitch: 3.0             # spacing of two bolts in a row, in bolt diameters (design rule, ASSUMPTION)
+    bolt_head_h: 0.003          # [m] M3 socket cap screw head height, ISO 4762 (k = d); the battery pad is this thick
+    nut_h: 0.0024               # [m] M3 hex nut height, ISO 4032; the blower hangs this far under the base plate
+    bolt_hole_d: 0.0032         # [m] M3 clearance hole, ISO 273 fine series as electronics.stack_hole_d (plates,
+                                # socket tabs, blade)
+    leg_payload_gap: 0.02       # [m] payload edge to the leg fins in plan (design rule, ASSUMPTION: room to
+                                # land beside a part without the legs touching it)
     cruise_fraction: 0.5        # share of flight time at cruise speed, ASSUMPTION (pick-and-place transits);
                                 # weighs forward-flight drag against hover download in the arm trade
     pod_rim_to_wall: 2.5        # motor-pod floor rim beyond the motor radius, in printed walls (design rule)
-    pod_saddle_len_to_motor_d: 0.5  # pod saddle over each tip top node, length along the arm / motor diameter
+    leg_tc: 0.18                # leg fin section NACA 0018 (printed upright)
+    leg_chord_min: 0.020        # [m] leg fin chord search range and step (the first chord that passes is kept)
+    leg_chord_max: 0.080
+    leg_chord_step: 0.002
   gripper_model:                # M5 assumptions — replace with bench data (PLAN §11)
     k_turn: 0.2                 # loss at the axial-to-radial turn, on 1/2 rho u(r0)^2
     k_duct: 1.0                 # blower outlet to disc duct, on 1/2 rho v_duct^2
     duct_d: 0.020               # [m] duct diameter blower -> disc
     disc_t_min: 0.003           # [m] flatness / printability of the disc
     fairing_wall: 0.0008        # [m]
+    fairing_clearance: 0.003    # [m] blower radius to the fairing's outer radius (wall included; design rule,
+                                # ASSUMPTION: room for the blower's mounting and the wall)
     mach_max: 0.30              # incompressible model limit at r0
     r0_min: 0.003               # [m] inlet radius search range
     r0_max: 0.015
@@ -189,14 +187,15 @@ design_inputs:
     vortex_motor_mass: 0.025    # [kg] small outrunner + ESC
     vortex_gap_scale: 0.05      # lift halves at h = scale x R (leakage), assumption
     misc_mass: 0.010            # [kg] duct, wiring and fasteners not modelled as CAD solids
-    selection: lift_per_watt   # PLAN 5f: keep the better lift/W; or force 'bernoulli' / 'vortex'
+    selection: bernoulli       # owner requirement (2026-12-03): the Bernoulli gripper is the concept; the vortex
+                               # cup is still sized and reported as the PLAN 5f alternative ('lift_per_watt' keeps
+                               # the better lift/W)
   # First-iteration estimates only.  Each one is replaced as soon as the module
   # that computes it has run (M2 catalog, M3/M4/M5 geometry, M7 CAD solids).
   seed_masses:                  # [kg], totals for all copies of a part
-    canopy: 0.090
-    arm_trusses: 0.120
+    arm_blades: 0.120
+    arm_sockets: 0.030
     hub_webs: 0.020
-    canopy_ribs: 0.010
     plates: 0.070
     motor_pods: 0.040
     leg_fins: 0.040
@@ -207,10 +206,10 @@ design_inputs:
     escs: 0.060
     battery: 0.550
   seed_dims:                    # [m]
-    truss_h_root: 0.040         # truss depth at the hub
-    truss_node_r: 0.004         # half-size of a root node (chord to plate)
-    truss_b_root: 0.030         # top-chord spacing at the root (first iteration only)
-    arm_seed_d: 0.018           # iteration 1: arm download as an 18 mm round member (no truss yet)
+    arm_c_root: 0.060           # blade chord at the root (first iteration only)
+    arm_t_root: 0.024           # blade thickness at the root (first iteration only)
+    arm_socket_wall: 0.0012     # root-socket tab between the blade and a plate (first iteration only)
+    arm_seed_d: 0.018           # iteration 1: arm download as an 18 mm round member (no blade yet)
     plate_t: 0.002
     motor_height: 0.030
     motor_outer_d: 0.042
@@ -219,9 +218,6 @@ design_inputs:
     battery_l: 0.140
     battery_w: 0.045
     battery_h: 0.045
-    canopy_L: 0.26
-    canopy_W: 0.12
-    canopy_H: 0.09
     pod_base_t: 0.004           # printed pod floor under the motor
     prop_hub_offset: 0.008      # motor top to prop plane
     fc_h: 0.016                 # FC stack between the plates
@@ -271,7 +267,7 @@ design_inputs:
     mlcc_dc_bias_derating: 0.5  # effective / nominal MLCC capacitance at the working voltage
     fc_3v3_load: 0.30           # [A] STM32H7 at 480 MHz + microSD write + sensors + LEDs (assumption)
     fc_5v_logic_load: 0.35      # [A] FC logic through the USB/PDB OR diodes (3.3 V load + margin)
-    t_ambient: 50.0             # [C] air inside the canopy on a hot day (assumption)
+    t_ambient: 50.0             # [C] air inside the hub box on a hot day (assumption)
     tj_max: 105.0               # [C] design junction limit (abs max 125-150 C)
     mosfet_vgs_drive: 10.0      # [V] |Vgs| at which the P-FET RDS(on) is specified
     vgs_abs_limit: 15.0         # [V] keep |Vgs| below this (datasheet +-20 V, with margin)
@@ -286,7 +282,6 @@ design_inputs:
     i2c_rise_time: 300.0e-9     # [s] I2C fast mode (400 kHz) rise-time limit, NXP UM10204
     i2c_bus_capacitance: 150.0e-12  # [F] board traces + GPS/compass cable (assumption)
     i2c_sink_current: 3.0e-3    # [A] V_OL = 0.4 V at 3 mA, UM10204
-    usb_cc_rd: 5.1e3            # [ohm] USB Type-C sink pull-down Rd (USB-C spec)
     stack_pattern: 0.0305       # [m] 30.5 x 30.5 mm M3 stack pattern (FC/PDB industry standard)
     stack_hole_d: 0.0032        # [m] M3 clearance hole
     hole_keepout: 0.0006        # [m] copper/courtyard keep-out ring around a stack hole

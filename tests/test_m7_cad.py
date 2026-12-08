@@ -15,10 +15,11 @@ from kestrel.m7_cad import geometry as G
 from kestrel.m7_cad import mesh as M
 from kestrel.m7_cad.generate import (BOOLEAN_PARTS, GROUPS, TEMPLATE_DIR, find_freecadcmd, render_macro,
                                      template_numeric_literals)
-from kestrel.m7_cad.params import canopy_factor, cad_params, member_clashes, plate_polygon, truss_cad
+from kestrel.m7_cad.params import (blade_inner_loop, cad_params, loop_area, naca00_loop, plate_polygon,
+                                   section_points, sleeve_outer_loop)
 
-STRUCT_PARTS = ("canopy", "canopy_rib", "truss_members", "truss_nodes", "hub_web", "base_plate", "top_plate",
-                "motor_pod", "leg_fin", "gripper_fairing", "gripper_disc")
+STRUCT_PARTS = ("arm_blade", "arm_socket", "hub_web", "base_plate", "top_plate", "motor_pod", "leg_fin",
+                "gripper_fairing", "gripper_disc")
 
 
 @pytest.fixture(scope="module")
@@ -33,6 +34,16 @@ def ref_run(ctx):
     st = reference_state()
     summary = m7.run(st, ctx)
     return st, summary
+
+
+@pytest.fixture(scope="module")
+def ref(ctx):
+    st = reference_state()
+    return st, cad_params(st, ctx)
+
+
+def _v(p, k):
+    return p[k].value
 
 
 # --- mesh kernel -------------------------------------------------------------
@@ -86,296 +97,177 @@ def test_binary_stl_roundtrip(tmp_path):
     assert back.volume == pytest.approx(m.volume, rel=1e-5)
 
 
-def test_canopy_shape_matches_m3():
-    from kestrel.m3_aero.canopy import Canopy
-
-    st = reference_state()
-    cp = dict(st["canopy_params"])
-    try:
-        c = Canopy(**cp)
-    except TypeError:
-        pytest.skip("M3 Canopy signature differs from canopy_params")
-    s = np.linspace(0.0, 1.0, 51)
-    f_m3 = np.asarray(c.f(s * c.L), float)
-    f_m7 = canopy_factor(s, cp["x_max_frac"], cp["n_nose"], cp["n_tail"])
-    assert np.allclose(f_m7, f_m3, atol=1e-9)
+# --- blade arm sections: hand calculations ------------------------------------------
+def test_naca_loop():
+    loop = naca00_loop(0.05, 0.20, 40)
+    assert len(loop) == 80 and loop[0] == pytest.approx([0.05, 0.0])          # TE first
+    assert loop[:, 0].min() == pytest.approx(0.0)                             # LE at u = 0
+    # closed NACA 0020, chord 50 mm: area = 10 t c (0.2969 * 2/3 - 0.1260/2 - 0.3516/3 + 0.2843/4 - 0.1036/5)
+    # = 0.68088 t c = 0.68088 x 0.010 x 0.050 = 3.4044e-4 m^2 (40 cosine stations: within 0.3 %)
+    assert loop_area(loop) == pytest.approx(3.4044e-4, rel=3e-3)
+    assert np.ptp(loop[:, 1]) == pytest.approx(0.010, rel=5e-3)
 
 
-# --- truss frame: hand calculations ------------------------------------------------
-S_CORE = math.sqrt(0.0037**2 - 0.0025**2)    # 2.7276 mm: a 5 mm rod's end disc on a 3.7 mm core sphere
+def test_section_points():
+    # (u, v) -> arm frame (x, v, -u): chord running down from the leading edge at z = 0
+    assert section_points(np.array([[0.01, 0.002]]), 0.3) == pytest.approx(np.array([[0.3, 0.002, -0.01]]))
 
 
-def _socket(node, member, s_end, setback=0.0, l_e=0.015, wall=0.0012, R_core=0.0037):
-    """One M4 joint_detail entry (kestrel.m4_structure.truss.joint_mass, socket rule)."""
-    return {"node": node, "member": member, "l_e": l_e, "wall": wall, "R_core": R_core, "s_end": s_end,
-            "setback": setback}
+def test_blade_inner_and_sleeve_loops():
+    c, tc, t, w = 0.06, 0.5, 0.0015, 0.0012
+    outer = naca00_loop(c, tc, 40)
+    inner = blade_inner_loop(c, tc, t, 40)
+    sleeve = sleeve_outer_loop(c, tc, w, 40)
+    assert len(inner) == len(outer) == len(sleeve) == 80                       # ruled loft: same point count
+    assert loop_area(inner) > 0 and loop_area(sleeve) > loop_area(outer) > loop_area(inner)
+    # Steiner: a convex section offset by d has area A + P d + pi d^2 (outward) or A - P d + pi d^2 (inward),
+    # P = 0.14274 m here: skin = P t - pi t^2 = 2.0704e-4 m^2, sleeve ring = P w + pi w^2 = 1.7581e-4 m^2
+    # (the closed trailing edge, a corner, moves the mitred offsets by a little more)
+    perim = float(np.sum(np.linalg.norm(np.roll(outer, -1, axis=0) - outer, axis=1)))
+    assert loop_area(outer) - loop_area(inner) == pytest.approx(perim * t - math.pi * t * t, rel=0.01)
+    assert loop_area(sleeve) - loop_area(outer) == pytest.approx(perim * w + math.pi * w * w, rel=0.01)
+    # the sleeve is w thick behind the trailing edge too: no mitre spike past chord + w
+    assert sleeve[:, 0].max() == pytest.approx(c + w, abs=1e-12)
+    # the same skin area as M4's thin-wall section of the blade
+    from kestrel.m4_structure import blade as bl
+    assert loop_area(outer) - loop_area(inner) == pytest.approx(bl.section_fast(c, tc, t).A, rel=0.02)
+    # a wall thicker than the half-thickness closes the section
+    with pytest.raises(ValueError):
+        blade_inner_loop(0.01, 0.10, 0.001, 40)
 
 
-def _one_member_truss(d=0.005, L=0.1):
-    """Two socket nodes joined by one rod along x (no other member: setback 0, s_end on the core)."""
-    return {"nodes": [[0.0, 0.0, 0.0], [L, 0.0, 0.0]], "members": [[0, 1]], "n_bays": 0, "joint": "socket",
-            "sections": [{"kind": "rod", "deep": d, "thin": d, "label": "rod"}],
-            "joint_detail": [_socket(0, 0, S_CORE), _socket(1, 0, S_CORE)]}
+def test_blade_volume_matches_frustum_and_m4(ref, ctx):
+    st, p = ref
+    B = p.blade
+    Lsock, L, xs = _v(p, "L_socket"), _v(p, "blade_L"), _v(p, "x_stub")
+    Ar, At = loop_area(B["root"]["outer"]), loop_area(B["tip"]["outer"])
+    # outer skin: root prism in the socket, a frustum of similar sections over the free span, a tip prism in the pod
+    # V = L_s A_r + L/3 (A_r + A_t + sqrt(A_r A_t)) + x_stub A_t
+    solid = G.blade_outer_solid(p)
+    assert solid.is_watertight()
+    assert solid.volume == pytest.approx(Lsock * Ar + L / 3 * (Ar + At + math.sqrt(Ar * At)) + xs * At, rel=1e-9)
+    # hollow shell: watertight, and the same mass as M4's blade (root piece + free span + stub)
+    shell = G.blade_mesh(p)
+    assert shell.is_watertight() and 0 < shell.volume < solid.volume
+    arm = st["arm"]
+    assert shell.volume * arm["rho"] == pytest.approx(arm["m_blade"], rel=0.01)
 
 
-def _vee_truss(theta_deg, L=0.1, **sec):
-    """Node 0 at the origin with two members to nodes 1 and 2, theta apart in the xy plane."""
-    th = math.radians(theta_deg)
-    s = dict({"kind": "rod", "deep": 0.005, "thin": 0.005, "label": "rod"}, **sec)
-    return {"nodes": [[0.0, 0.0, 0.0], [L, 0.0, 0.0], [L * math.cos(th), L * math.sin(th), 0.0]],
-            "members": [[0, 1], [0, 2]], "n_bays": 0, "joint": "socket", "sections": [s, dict(s)]}
+def test_socket_pod_and_clamp_volumes(ref, ctx):
+    st, p = ref
+    B, res = p.blade, G.Resolution()
+    Lsock, b, w = _v(p, "L_socket"), _v(p, "b_socket"), _v(p, "w_tab")
+    ring = lambda sec: loop_area(sec["sleeve"]) - loop_area(sec["outer"])
+    # socket: sleeve ring x L_socket + two tabs b x w_tab x L_socket (prisms: exact)
+    sock = M.Mesh.merge(G.socket_meshes(p))
+    assert sock.volume == pytest.approx(ring(B["root"]) * Lsock + 2 * b * w * Lsock, rel=1e-9)
+    # A sleeve on the tapering blade is ruled between its end sections; every vertex is linear in the chord,
+    # so the ring area is quadratic along the arm and Simpson's rule is exact: V = l/6 (A0 + 4 A_mid + A1),
+    # A_mid the ring at the mean chord.
+    arm = st["arm"]
+    def ring_c(c):
+        return (loop_area(sleeve_outer_loop(c, arm["tc"], arm["w_socket"], 40))
+                - loop_area(naca00_loop(c, arm["tc"], 40)))
+
+    def taper_vol(a, b, l):
+        ca, cb = float(a["outer"][:, 0].max()), float(b["outer"][:, 0].max())
+        return l / 6.0 * (ring(a) + 4.0 * ring_c((ca + cb) / 2.0) + ring(b))
+
+    assert ring_c(arm["c_tip"]) == pytest.approx(ring(B["tip"]), rel=1e-12)
+    # pod: floor disc pi r^2 t (polygon scaled to the true area) + the sleeve, r_floor long on the taper
+    # (pod_in -> tip) and r_floor long on the stub (tip chord)
+    pod = M.Mesh.merge(G.pod_meshes(p, res))
+    r, t, hp = _v(p, "pod_r"), _v(p, "pod_t"), _v(p, "pod_sleeve_len") / 2.0
+    assert pod.volume == pytest.approx(math.pi * r * r * t + taper_vol(B["pod_in"], B["tip"], hp)
+                                       + ring(B["tip"]) * hp, rel=1e-9)
+    assert ring(B["pod_in"]) > ring(B["tip"])
+    # leg clamp: the sleeve from the chord at x_leg - l/2 to the chord at x_leg + l/2
+    clamp = G.clamp_mesh(p)
+    assert clamp.is_watertight()
+    assert clamp.volume == pytest.approx(taper_vol(B["leg_in"], B["leg_out"], _v(p, "leg_clamp_len")), rel=1e-9)
+    assert B["leg_in"]["outer"][:, 0].max() > _v(p, "c_leg") > B["leg_out"]["outer"][:, 0].max()
+    # the leg fin top sits under the clamp: z = -c(x_leg) - w_s
+    assert _v(p, "leg_z_bottom") + _v(p, "leg_h") == pytest.approx(-_v(p, "c_leg") - _v(p, "w_s"), abs=1e-9)
+    # M4's sizing masses (P_out w perimeter model) within M8's CAD-mass tolerance
+    arm, tol = st["arm"], ctx.di.cad_mass_tolerance
+    mats, asg = ctx.mats.materials, ctx.mats.assignments
+    assert sock.volume * mats[asg["arm_socket"]].rho == pytest.approx(arm["m_socket"], rel=tol)
+    assert pod.volume * mats[asg["motor_pod"]].rho == pytest.approx(arm["m_pod"], rel=tol)
 
 
-def test_socket_joint_geometry():
-    T = truss_cad(_one_member_truss())
-    # core sphere R = 2.5 + 1.2 = 3.7 mm; rod ends where its end disc lies on the sphere: 2.7276 mm
-    assert S_CORE == pytest.approx(0.0027276, abs=1e-7)
-    assert T["node_R"] == pytest.approx([0.0037, 0.0037])
-    assert T["trim"][0] == pytest.approx([S_CORE, S_CORE], rel=1e-9)
-    # socket cylinder leaves the sphere at sqrt(R^2 - (d/2 + w)^2) = 0, plug to the rod end, sleeve l_e = 15 mm past it
-    sl = T["sleeves"][0]
-    assert sl["s0"] == pytest.approx(0.0, abs=1e-12)
-    assert sl["s1"] == pytest.approx(S_CORE + 0.015, rel=1e-9)
-    assert T["member_material"] == "truss_rod" and T["node_material"] == "truss_node"
-    assert T["clashes"] == []
+def test_socket_bolts(ref):
+    _, p = ref
+    xy = G.socket_bolt_xy(p)
+    assert len(xy) == 2 * _v(p, "n_rotors")
+    # two bolts per arm on the arm axis, inside the socket and inside the plate, bolt_edge diameters from its end
+    x1, x2 = _v(p, "bolt_x1"), _v(p, "bolt_x2")
+    assert -_v(p, "L_socket") < x2 < x1 < 0
+    r = sorted({round(math.hypot(*q), 9) for q in xy})
+    assert r == pytest.approx(sorted([_v(p, "r_root") + x1, _v(p, "r_root") + x2]))
+    assert _v(p, "r_root") + x1 <= _v(p, "plate_half_side") - _v(p, "bolt_hole_d") / 2
 
 
-def test_socket_setback_clears_members_20_deg():
-    """Two 5 mm rods 20 deg apart, sockets R = 3.7 mm: setback (3.7 + 3.7) / sin 20 = 21.636 mm (M4 pair_setback);
-    the rods end there, the plug fills 0..21.636 mm, the sleeve runs to 36.636 mm, and nothing clashes."""
-    from kestrel.m4_structure.truss import pair_setback
-
-    sb = 0.0074 / math.sin(math.radians(20.0))
-    assert sb == pytest.approx(0.0216362, rel=1e-5)
-    assert pair_setback(0.0037, 0.0037, math.cos(math.radians(20.0))) == pytest.approx(sb, rel=1e-12)
-    rec = _vee_truss(20.0)
-    rec["joint_detail"] = [_socket(0, 0, sb, sb), _socket(0, 1, sb, sb), _socket(1, 0, S_CORE), _socket(2, 1, S_CORE)]
-    T = truss_cad(rec)
-    assert np.asarray(T["trim"]) == pytest.approx(np.array([[sb, S_CORE], [sb, S_CORE]]), rel=1e-9)
-    s0 = [x for x in T["sleeves"] if x["node"] == 0]
-    assert [x["s0"] for x in s0] == pytest.approx([0.0, 0.0], abs=1e-12)
-    assert [x["s1"] for x in s0] == pytest.approx([sb + 0.015] * 2, rel=1e-9)
-    assert T["clashes"] == [] and member_clashes(np.array(rec["nodes"]), np.array(rec["members"]),
-                                                 rec["sections"], np.array(T["trim"])) == []
-    # the same rods cut on the core (no setback) run into each other out to 14.2 mm
-    assert len(member_clashes(np.array(rec["nodes"]), np.array(rec["members"]), rec["sections"],
-                              np.full((2, 2), S_CORE))) == 1
-
-
-def test_socket_joint_mesh_volumes(ctx):
-    """Closed-form volumes of the mesh solids: rod A (L - 2 s_end); node 4/3 pi R_c^3 + per end a plug
-    pi R^2 (s_end - s0) and a sleeve pi (R^2 - r^2) l_e (M4 joint_mass with the plug from s0)."""
-    p = cad_params(reference_state(), ctx)
-    p.truss = truss_cad(_one_member_truss())
-    res = G.Resolution()
-    rod = M.Mesh.merge(G.truss_member_meshes(p, res))
-    assert rod.is_watertight()
-    assert rod.volume == pytest.approx(math.pi * 0.0025**2 * (0.1 - 2 * S_CORE), rel=1e-6)
-    nodes = M.Mesh.merge(G.truss_node_meshes(p, res))
-    one = (4.0 / 3.0 * math.pi * 0.0037**3 + math.pi * 0.0037**2 * S_CORE
-           + math.pi * (0.0037**2 - 0.0025**2) * 0.015)
-    assert nodes.is_watertight()
-    assert nodes.volume == pytest.approx(2 * one, rel=1e-6)
-    # 20 deg vee: node 0 = sphere + 2 plugs of 21.636 mm + 2 sleeves; nodes 1, 2 as above
-    sb = 0.0074 / math.sin(math.radians(20.0))
-    rec = _vee_truss(20.0)
-    rec["joint_detail"] = [_socket(0, 0, sb, sb), _socket(0, 1, sb, sb), _socket(1, 0, S_CORE), _socket(2, 1, S_CORE)]
-    p.truss = truss_cad(rec)
-    vee = M.Mesh.merge(G.truss_node_meshes(p, res))
-    node0 = 4.0 / 3.0 * math.pi * 0.0037**3 + 2 * (math.pi * 0.0037**2 * sb + math.pi * (0.0037**2 - 0.0025**2) * 0.015)
-    assert vee.volume == pytest.approx(node0 + 2 * one, rel=1e-6)
-
-
-def test_member_clash_two_rods_20_deg():
-    """Rods of 5 mm from one node, 20 deg apart: the section of one leaves the other where its nearest edge,
-    s sin 20 - r cos 20 from the other axis, reaches r:  s = (2.5 + 2.5 cos 20) / sin 20 = 14.178 mm."""
-    th = math.radians(20.0)
-    nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(th), 0.1 * math.sin(th), 0.0]])
-    members = np.array([[0, 1], [0, 2]])
-    trim = np.full((2, 2), 0.0027276)
-    rods = [{"kind": "rod", "deep": 0.005, "thin": 0.005}] * 2
-    c = member_clashes(nodes, members, rods, trim)
-    assert len(c) == 1 and c[0]["node"] == 0 and c[0]["angle_deg"] == pytest.approx(20.0)
-    step = (0.05 - 0.0027276) / 199
-    assert c[0]["s_clear"] == pytest.approx(0.014178, abs=step + 1e-4)
-    # at 90 deg the trimmed rods (2.73 mm from the centre, 2.5 mm radius) stay apart
-    nodes[2] = [0.0, 0.1, 0.0]
-    assert member_clashes(nodes, members, rods, trim) == []
-
-
-def test_member_clash_flat_strips_use_their_section():
-    """Two 15 x 3 mm strips on edge (deep side vertical), 20 deg apart in the horizontal plane.  In plane they
-    are 3 mm wide: from the node centre they overlap out to 1.5 (1 + cos 20) / sin 20 = 8.507 mm.  M4's
-    setback with 1 mm cheeks, (1.5 + 1 + 1.5 + 1) / sin 20 = 14.619 mm, clears them, although the bounding
-    cylinders (7.5 mm radius) would still overlap there."""
-    from kestrel.m4_structure.truss import pair_setback
-
-    th = math.radians(20.0)
-    nodes = np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [0.1 * math.cos(th), 0.1 * math.sin(th), 0.0]])
-    members = np.array([[0, 1], [0, 2]])
-    strips = [{"kind": "strip", "deep": 0.015, "thin": 0.003}] * 2
-    c = member_clashes(nodes, members, strips, np.zeros((2, 2)))
-    assert len(c) == 1 and c[0]["s_clear"] == pytest.approx(0.008507, abs=0.05 / 199 + 1e-4)
-    sb = pair_setback(0.0025, 0.0025, math.cos(th))
-    assert sb == pytest.approx(0.014619, rel=1e-4)
-    trim = np.array([[sb, 0.0], [sb, 0.0]])
-    assert member_clashes(nodes, members, strips, trim) == []
-    rods = [{"kind": "rod", "deep": 0.015, "thin": 0.015}] * 2          # the bounding cylinders
-    assert len(member_clashes(nodes, members, rods, trim)) == 1
-
-
-def test_gusset_cheeks_match_m4_volume(ctx):
-    """Option A: two 6 x 1 mm strips 30 deg apart on 1 mm cheeks.  Setback with R = 3 + 1 mm:
-    8 / sin 30 = 16 mm at the shared node, 0 at the ends.  Strips 6 x 1 x (100 - 16) mm; cheeks
-    2 t (setback + l_ov)(w + 2 t) per strip end (M4 joint_mass): 2 x (16 + 18) x 8 mm^2 at node 0, 2 x 18 x 8 mm^2
-    at nodes 1, 2."""
-    rec = _vee_truss(30.0, kind="strip", deep=0.006, thin=0.001, label="strip")
-    sb = 0.008 / math.sin(math.radians(30.0))
-    rec.update({"joint": "gusset", "t_cheek": 0.001,
-                "joint_detail": [{"node": 0, "member": 0, "l_ov": 0.018, "setback": sb},
-                                 {"node": 0, "member": 1, "l_ov": 0.018, "setback": sb},
-                                 {"node": 1, "member": 0, "l_ov": 0.018, "setback": 0.0},
-                                 {"node": 2, "member": 1, "l_ov": 0.018, "setback": 0.0}]})
-    p = cad_params(reference_state(), ctx)
-    p.truss = truss_cad(rec)
-    assert p.truss["member_material"] == "truss_strip" and p.truss["node_material"] == "truss_strip"
-    assert np.asarray(p.truss["trim"]) == pytest.approx(np.array([[0.016, 0.0], [0.016, 0.0]]), rel=1e-9, abs=1e-15)
-    assert p.truss["clashes"] == []
-    res = G.Resolution.preview()
-    strip = M.Mesh.merge(G.truss_member_meshes(p, res))
-    assert strip.volume == pytest.approx(2 * 0.006 * 0.001 * (0.1 - 0.016), rel=1e-9)
-    cheeks = M.Mesh.merge(G.truss_node_meshes(p, res))
-    assert cheeks.is_watertight()
-    face = 2 * 0.001 * (0.006 + 0.002)
-    assert cheeks.volume == pytest.approx(2 * face * (0.016 + 0.018) + 2 * face * 0.018, rel=1e-9)
-
-
-def test_joint_detail_from_older_m4_is_refused():
-    rec = _one_member_truss()
-    for j in rec["joint_detail"]:
-        del j["s_end"]
-    with pytest.raises(KeyError, match="re-run M4"):
-        truss_cad(rec)
-
-
-def test_integral_airfoil_truss_has_no_node_solids(ctx):
-    rec = _one_member_truss()
-    rec.update({"joint": "integral", "joint_detail": [],
-                "sections": [{"kind": "airfoil", "deep": 0.01, "thin": 0.003, "label": "foil"}]})
-    st = reference_state()
-    st.set("truss", dict(st["truss"], **{k: rec[k] for k in ("joint", "joint_detail")},
-                         sections=[rec["sections"][0]] * len(st["truss"]["members"])), "m", "test")
-    p = cad_params(st, ctx)
-    assert p.truss["node_material"] is None and p.truss["member_material"] == "truss_printed"
-    parts = G.build_assembly(p, G.Resolution.preview())
-    assert "truss_nodes" not in parts and parts["truss_members"].mesh.is_watertight()
-    # airfoil chord along the deep direction (vertical members: the arm axis), leading edge up
-    prof = G.member_profile("airfoil", 0.01, 0.003, p["naca_xc"].value, G.Resolution())
-    assert prof[:, 0].max() == pytest.approx(0.3 * 0.01, rel=1e-9)        # LE 0.3 c above the axis
-    assert np.ptp(prof[:, 1]) == pytest.approx(0.003, rel=2e-2)
-
-
-def test_hub_webs_and_plates(ctx):
-    p = cad_params(reference_state(), ctx)
-    # webs: 4 side t h = 4 x 0.053 x 0.001 x 0.048 = 1.0176e-5 m^3 (M4 m_webs / rho); h = 4.0 mm + 44.0 mm
+def test_hub_webs_and_plates(ref, ctx):
+    _, p = ref
+    a, t, h = _v(p, "hub_side"), _v(p, "t_web"), _v(p, "z_web_hi") - _v(p, "z_web_lo")
+    # webs: two run past the corners (a + t), two stop inside them (a - t): 4 a t h in all
     webs = M.Mesh.merge(G.build_webs(p))
     assert webs.is_watertight()
-    assert webs.volume == pytest.approx(1.0176e-5, rel=1e-9)
-    # plates: half side 31 + 6 = 37 mm, clip 27 sqrt 2 + 6 = 44.184 mm -> 74^2 - 4 x 8.142^2 = 5210.8 mm^2
+    assert webs.volume == pytest.approx(4 * a * t * h, rel=1e-9)
+    # plates: octagon of layout.plate_outline, area (2 h)^2 - 4 d^2, d = h sqrt 2 - r_clip
+    from kestrel.m1_mass.layout import plate_outline
+    hs = _v(p, "plate_half_side")
+    fd = ctx.di.frame
+    ref_ = plate_outline(a, t, hs, fd.bolt_edge * fd.bolt_d)
+    assert ref_["r_clip"] == pytest.approx(_v(p, "plate_r_clip"), rel=1e-12)
+    d = max(0.0, hs * math.sqrt(2) - _v(p, "plate_r_clip"))
+    assert ref_["area"] == pytest.approx((2 * hs) ** 2 - 4 * d * d, rel=1e-12)
+    plate = G.build_plate(p, _v(p, "z_base_plate"))
+    assert plate.volume == pytest.approx(ref_["area"] * _v(p, "plate_t"), rel=1e-9)
     poly = G.plate_outline(p)
     assert len(poly) == 8
-    plate = G.build_plate(p, p["z_base_plate"].value)
-    assert plate.volume == pytest.approx(5.2108e-3 * 0.001, rel=1e-4)
     # first-quadrant vertices on the clip lines: (r_clip, h sqrt 2 - r_clip) and its mirror
-    q = poly[(poly[:, 0] > 0) & (poly[:, 1] > 0)]
-    assert sorted(np.round(q[:, 0], 6)) == pytest.approx(sorted([0.0441838, 0.0081421]), abs=1e-6)
-    # the octagon of layout.plate_outline (hand values in tests/test_box.py)
-    from kestrel.m1_mass.layout import plate_outline
-    ref = plate_outline(0.0409, 0.001, 0.02495, 0.006)
-    oct_ = plate_polygon(ref["half_side"], ref["r_clip"], math.radians(45.0))
-    area = 0.5 * abs(np.sum(oct_[:, 0] * np.roll(oct_[:, 1], -1) - np.roll(oct_[:, 0], -1) * oct_[:, 1]))
-    assert area == pytest.approx(3.5664e-3, rel=1e-4)
-
-
-def test_pod_and_rib_volumes(ctx):
-    p = cad_params(reference_state(), ctx)
-    res = G.Resolution()
-    # ratios from the config, the same ones M4 uses (frame.pod_rim_to_wall 2.5, pod_saddle_len_to_motor_d 0.5)
-    assert ctx.di.frame.pod_rim_to_wall == 2.5 and ctx.di.frame.pod_saddle_len_to_motor_d == 0.5
-    # pod: floor pi (21 + 2.5 x 0.8 mm)^2 x 4 mm + 2 saddles 21 x 9.6 x 8 mm = 9.8732e-6 m^3 (M4 pod model)
-    pod = M.Mesh.merge(G.pod_meshes(p, res, math.radians(45.0)))
-    assert pod.volume == pytest.approx(9.8732e-6, rel=1e-4)
-    # rib 0 at s = 87 mm (xi = 0.3346): f = sqrt(1 - (1 - xi / 0.4)^2) = 0.98655;
-    # outer semi-axes f W/2 - t = 57.993, f H/2 - t = 40.728 mm, 4 mm deep, 1.6 mm thick -> 1.9045e-6 m^3
-    rib = G.build_rib(p, res, 0)
-    assert rib.is_watertight()
-    assert rib.volume == pytest.approx(1.9045e-6, rel=2e-3)       # 64-gon ellipses: -0.16 %
-    # M4 hands its per-rib section factors over (f_ribs, nose first): used when they match the canopy shape
-    st = reference_state()
-    ribs = dict(st["rib_params"])
-    f_ok = [p["rib_f_00"].value, p["rib_f_01"].value]
-    st.set("rib_params", dict(ribs, f_ribs=f_ok), "m", "test")
-    assert cad_params(st, ctx)["rib_f_00"].value == pytest.approx(0.98655, rel=1e-4)
-    st.set("rib_params", dict(ribs, f_ribs=[1.0, 1.0]), "m", "test")
-    with pytest.raises(ValueError, match="f_ribs"):
-        cad_params(st, ctx)
+    q = poly[(poly[:, 0] > 1e-12) & (poly[:, 1] > 1e-12)]
+    rc = _v(p, "plate_r_clip")
+    assert sorted(np.round(q[:, 0], 9)) == pytest.approx(sorted([rc, hs * math.sqrt(2) - rc]), abs=1e-9)
+    oct_ = plate_polygon(hs, rc, math.radians(45.0))
+    assert loop_area(oct_) == pytest.approx(ref_["area"], rel=1e-9)
 
 
 # --- assembly ----------------------------------------------------------------
-def test_assembly_parts_watertight_and_positive(ctx):
-    p = cad_params(reference_state(), ctx)
+def test_assembly_parts_watertight_and_positive(ref):
+    _, p = ref
     parts = G.build_assembly(p, G.Resolution.preview())
     for name in STRUCT_PARTS:
         assert name in parts, name
         assert parts[name].mesh.is_watertight(), name
         assert parts[name].mesh.volume > 0, name
-    assert parts["truss_members"].count == 4 and parts["hub_web"].count == 4 and parts["canopy_rib"].count == 2
-    # every part of every group exists, and no tube / clamp / fairing is left
+    for name in ("arm_blade", "arm_socket", "hub_web", "motor_pod", "leg_fin"):
+        assert parts[name].count == 4, name
+    # every part of every group exists, and nothing of the dome / truss frame is left
     assert {m for g in GROUPS.values() for m in g} == set(STRUCT_PARTS)
-    assert not any(k.startswith(("arm_tube", "arm_clamp", "arm_fairing")) for k in parts)
+    assert not any(k.startswith(("canopy", "truss", "arm_tube", "arm_clamp")) for k in parts)
 
 
-def _truss_cad_mass(ctx):
-    st = reference_state()
-    p = cad_params(st, ctx)
+def test_part_masses_match_m4(ref, ctx):
+    st, p = ref
     parts = G.build_assembly(p, G.Resolution())
     det = G.mass_properties(parts, ctx.mats, ctx.mats.assignments)
-    assert det["truss_members"]["material"] == "cf_rod" and det["truss_nodes"]["material"] == "pa_cf"
-    return st["truss"], p.truss, det["truss_members"]["mass_each"], det["truss_nodes"]["mass_each"]
+    arm = st["arm"]
+    # the blade material follows the chosen option (D: moulded CF shell)
+    assert det["arm_blade"]["material"] == ctx.mats.assignments[{"D": "arm_shell", "P": "arm_printed"}[arm["key"]]]
+    assert det["arm_blade"]["mass_each"] == pytest.approx(arm["m_blade"], rel=0.01)
+    tol = ctx.di.cad_mass_tolerance
+    assert det["arm_socket"]["mass_each"] == pytest.approx(arm["m_socket"], rel=tol)
+    assert det["motor_pod"]["mass_each"] == pytest.approx(arm["m_pod"], rel=tol)
 
 
-def test_truss_mass_close_to_m4(ctx):
-    """CAD arm (rods ending at s_end, plugs and sleeves) vs the M4 joint model.  M4 counts the union (each plug
-    outside the core sphere only, truss.socket_plug); the mesh path sums closed shells, so each plug cylinder
-    pi R^2 (s_end - s0) also counts its part inside the sphere once more.  The rods are rho A (L - s_end_a -
-    s_end_b) each (they end at the set-back rod ends)."""
-    from kestrel.m4_structure.truss import socket_plug
-
-    tr, T, m_members, m_nodes = _truss_cad_mass(ctx)
-    inside = 0.0
-    for j in tr["joint_detail"]:
-        R = tr["sections"][j["member"]]["deep"] / 2 + j["wall"]
-        s0 = math.sqrt(max(j["R_core"] ** 2 - R**2, 0.0))
-        inside += math.pi * R**2 * (j["s_end"] - s0) - socket_plug(R, j["R_core"], j["s_end"])
-    assert m_nodes == pytest.approx(tr["m_nodes"] + tr["rho_node"] * inside, rel=0.02)
-    cut = sum(s["A"] * (L - t0 - t1) for s, L, (t0, t1) in zip(tr["sections"], T["length"], T["trim"]))
-    assert m_members == pytest.approx(tr["rho_member"] * cut, rel=1e-6)
-
-
-def test_truss_member_mass_matches_m4(ctx):
-    """M4 counts each rod between its socket ends, rho A (L - s_end_a - s_end_b), as the CAD builds it.  (The
-    node total is compared on the FreeCAD union in test_freecad_build: the mesh path counts plug overlaps twice.)"""
-    tr, _, m_members, _ = _truss_cad_mass(ctx)
-    assert m_members == pytest.approx(tr["m_members"], rel=1e-6)
-
-
-def test_cfd_solids_closed(ctx):
-    p = cad_params(reference_state(), ctx)
+def test_cfd_solids_closed(ref):
+    _, p = ref
     groups = G.cfd_solids(p, G.Resolution.preview())
-    assert {"canopy", "arms", "pods", "motors", "legs", "gripper"} <= set(groups)
-    T = p.truss
-    n_node_solids = sum(1 for R in T["node_R"] if R > 0) + len(T["sleeves"])
-    assert len(groups["arms"]) == 4 * (len(T["members"]) + n_node_solids)
+    assert {"hub", "arms", "pods", "motors", "legs", "gripper"} <= set(groups)
+    assert "canopy" not in groups
+    assert len(groups["arms"]) == 4 and len(groups["pods"]) == 8 and len(groups["legs"]) == 4
     for name, meshes in groups.items():
         for m in meshes:
             assert m.is_watertight(), name
@@ -383,8 +275,6 @@ def test_cfd_solids_closed(ctx):
 
 
 def test_run_on_reference_state(ref_run):
-    from pathlib import Path
-
     st, summary = ref_run
     files = st["cad_files"]
     for key in ("macro", "preview", "params", "combined"):
@@ -392,7 +282,7 @@ def test_run_on_reference_state(ref_run):
     parts = st["cad_parts"]
     for grp in GROUPS:
         assert parts[grp]["mass"] > 0, grp
-    assert parts["arm_trusses"]["members"] == ["truss_members", "truss_nodes"]
+    assert parts["arm_blades"]["members"] == ["arm_blade"]
     assert st["m_cad"] > summary["m_cad_structure"] > 0
     assert summary["watertight"] is True
     assert st["freecad_ran"] is False                  # run_external=False in this test
@@ -402,7 +292,8 @@ def test_run_on_reference_state(ref_run):
 def test_preview_json(ref_run):
     data = json.loads((paths.CAD / "kestrel_b_preview.json").read_text())
     names = {p["name"] for p in data["parts"]}
-    assert {"canopy", "truss_members", "truss_nodes", "hub_web", "motor_pod"} <= names
+    assert {"arm_blade", "arm_socket", "hub_web", "motor_pod", "leg_fin"} <= names
+    assert not any(n.startswith(("canopy", "truss")) for n in names)
     for p in data["parts"]:
         assert len(p["vertices"]) % 3 == 0 and len(p["faces"]) % 3 == 0
         assert max(p["faces"]) < len(p["vertices"]) // 3
@@ -413,19 +304,22 @@ def test_three_view_plot(ref_run):
 
 
 # --- FreeCAD macro ------------------------------------------------------------
-def test_macro_renders_without_placeholders(ctx, tmp_path):
-    p = cad_params(reference_state(), ctx)
+def test_macro_renders_without_placeholders(ref, ctx, tmp_path):
+    _, p = ref
     txt = render_macro(p, ctx, tmp_path, iteration=3)
-    assert "{{" not in txt and "{%" not in txt and "}}" not in txt
+    assert "{{" not in txt and "{%" not in txt          # (the JSON data may end in "}}")
     compile(txt, "kestrel_b.FCMacro", "exec")          # valid Python
     assert "Spreadsheet::Sheet" in txt and "setExpression" in txt
     # stack holes in both plates and the KiCad board models (pattern and yaw come from M9 inputs)
     assert p["pcb_yaw"].value == pytest.approx(225.0) and p["stack_pattern"].value == pytest.approx(0.0305)
     assert "PCB_STEPS" in txt and "kestrel_pdb.step" in txt and "kestrel_fc.step" in txt
-    # the truss arm goes in as generated data (mm), the hub and plates through Params aliases
-    assert "TRUSS = {" in txt and "RIB_STATIONS = [[" in txt
-    for part in ("truss_members", "truss_nodes", "hub_web", "canopy_rib", "motor_pod"):
+    # the blade sections go in as generated data (mm), the hub and plates through Params aliases
+    assert "BLADE = {" in txt and "canopy" not in txt and "TRUSS" not in txt
+    for part in ("arm_blade", "arm_socket", "hub_web", "motor_pod", "leg_fin"):
         assert f'"{part}"' in txt, part
+    # the credit comes from the config (requirements.yaml author)
+    if ctx.req.author:
+        assert f"# by {ctx.req.author}" in txt and f"AUTHOR = {json.dumps(ctx.req.author)}" in txt
 
 
 def test_template_has_no_hard_coded_geometry():
@@ -447,19 +341,18 @@ def test_freecad_build(tmp_path):
     assert not summary["freecad_errors"]
     for name, d in st["cad_parts_detail"].items():
         if d.get("source") == "freecad":
-            # the mesh path sums closed shells; FreeCAD fuses and cuts them (socket node = sphere U sleeves - bores,
-            # pod = floor U saddles - node seats), so those two parts come out lighter in FreeCAD
+            # the mesh path sums closed shells; FreeCAD fuses and cuts them (socket = sleeve U tabs - bolt holes,
+            # pod = floor U sleeve - blade, blade - bolt holes), so those parts come out lighter in FreeCAD
             tol = 0.30 if name in BOOLEAN_PARTS else 0.02
             assert abs(d["freecad_vs_mesh"]) < tol, name
-    # FreeCAD fuses the node solids like M4's joint model counts them (union): same arm mass within M8's 5 %
-    tr_ = st["truss"]
+    arm = st["arm"]
     det = st["cad_parts_detail"]
-    assert det["truss_nodes"]["mass_each"] == pytest.approx(tr_["m_nodes"], rel=0.05)
-    assert det["truss_members"]["mass_each"] == pytest.approx(tr_["m_members"], rel=0.02)
+    assert det["arm_blade"]["mass_each"] == pytest.approx(arm["m_blade"], rel=0.02)
     fc = json.loads((paths.CAD / "kestrel_b_massprops_freecad.json").read_text())
     assert all(v["valid"] for v in fc["parts"].values())
-    assert fc["parts"]["motor_pod"]["n_solids"] == 4                 # one solid per pod, no boolean slivers
-    assert (paths.CAD / "drawing_arm_truss.dxf").is_file() and (paths.CAD / "kestrel_b_assembly.step").is_file()
+    for name in ("arm_blade", "arm_socket", "motor_pod"):
+        assert fc["parts"][name]["n_solids"] == 4, name              # one solid per arm, no boolean slivers
+    assert (paths.CAD / "drawing_base_plate.dxf").is_file() and (paths.CAD / "kestrel_b_assembly.step").is_file()
     steps = [paths.OUTPUTS / "pcb" / b / f"kestrel_{b}.step" for b in ("pdb", "fc")]
     if all(f.exists() for f in steps):
         stack = st["pcb_stack"]
@@ -499,3 +392,105 @@ def test_vortex_cup_without_inlet():
     assert disc.volume == pytest.approx(math.pi * R**2 * t + pads, rel=0.02)
     tpl = (Path(G.__file__).parent / "templates" / "kestrel_b.FCMacro.j2").read_text()
     assert "if o.r_0 > 0" in tpl
+
+
+def test_gripper_fairing_encloses_the_blower(ref):
+    """Fairing wall: the disc radius R_g at the disc, blended over the duct length to M5's fairing radius, then
+    straight up to the base plate around the blower, which hangs one nut height under the plate (M1 layout:
+    the socket-bolt nuts are between them)."""
+    st, p = ref
+    res = G.Resolution.preview()
+    z, ro, ri = G.gripper_fairing_profile(p, res)
+    gd = st["gripper_dims"]
+    z0 = _v(p, "z_face") + _v(p, "disc_t")
+    duct, nut = gd["duct_l"], 0.0024                        # 10 mm of duct below the blower, M3 nut (ISO 4032)
+    assert gd["fairing_h"] == pytest.approx(duct + gd["blower_l"] + nut)      # 10 + 40 + 2.4 = 52.4 mm
+    assert z[0] == pytest.approx(z0) and z[-1] == pytest.approx(z0 + gd["fairing_h"])
+    assert ro[0] == pytest.approx(_v(p, "R_g"))             # 45 mm at the disc
+    assert _v(p, "gfair_r") == pytest.approx(gd["fairing_r"]) == pytest.approx(0.045)
+    blower = z >= z0 + duct - 1e-12
+    assert np.allclose(ro[blower], gd["fairing_r"])
+    assert np.allclose(ro - ri, gd["fairing_wall"])
+    # the blower: radius 35 mm inside the 45 - 0.8 = 44.2 mm bore, top face one nut height under the fairing top
+    b = G.build_blower(p, res)
+    lo, hi = b.vertices.min(axis=0), b.vertices.max(axis=0)
+    assert lo[2] == pytest.approx(z0 + duct) and hi[2] == pytest.approx(z0 + gd["fairing_h"] - nut)
+    # M1's layout stacks disc, duct, blower and the nut gap under the base plate, so in a pipeline run
+    # (z_gripper_face from the layout) the fairing top lies on the plate's underside
+    from kestrel.m1_mass.layout import layout
+    lay = layout(st, Context.default(verbose=False, plots=False, run_external=False, fast=True))
+    lgd = lay["gripper_dims"]
+    assert lay["z_gripper_face"] + lgd["disc_t"] + lgd["duct_l"] + lgd["blower_l"] + nut == pytest.approx(
+        lay["z_base_plate"] - lay["t_plate"] / 2, abs=1e-12)
+    assert gd["blower_d"] / 2 <= ri[blower].min() + 1e-12
+    # a blower wider than the disc (the Bernoulli blower of the design): the wall opens over the duct length
+    st2 = reference_state()
+    gd2 = dict(gd, blower_d=0.097, fairing_r=0.0515)        # 97 mm blower, r_f = 48.5 + 3 mm
+    st2.set("gripper_dims", gd2, "m", "test")
+    p2 = cad_params(st2, Context.default(verbose=False, plots=False, run_external=False, fast=True))
+    z, ro, ri = G.gripper_fairing_profile(p2, res)
+    blower = z >= z0 + duct - 1e-12
+    assert ro[0] == pytest.approx(0.045) and np.allclose(ro[blower], 0.0515)
+    assert np.all(np.diff(ro) >= -1e-12)                    # monotonic blend
+    assert ri[blower].min() >= 0.0485                       # bore 50.7 mm radius clears the 48.5 mm blower
+    tpl = (Path(G.__file__).parent / "templates" / "kestrel_b.FCMacro.j2").read_text()
+    assert "o.gfair_r" in tpl and "o.gduct_l" in tpl
+    # battery: on a pad as thick as a socket-bolt head (ISO 4762 M3: 3 mm) above the top plate
+    assert lay["z_battery"] - st["battery_dims"][2] / 2 - (lay["z_top_plate"] + lay["t_plate"] / 2) == pytest.approx(0.003)
+
+
+# --- detailed bought parts (FreeCAD model) ------------------------------------
+def test_prop_sections_follow_the_bemt_blade():
+    """T-Motor 13x4.4: R = 165.1 mm, pitch 111.76 mm.  M2's blade: chord(0.3 R) = 0.165 R = 27.2415 mm,
+    twist beta = atan(pitch / (2 pi r)) = atan(111.76 / (2 pi 49.53)) = atan(0.35912) = 19.754 deg."""
+    from kestrel.m7_cad.params import prop_sections
+
+    st = prop_sections(0.3302, 0.11176, 0.033)
+    assert len(st) == 11 and [len(s["loop"]) for s in st] == [48] * 11          # same point count: one loft
+    s = next(s for s in st if s["r"] == pytest.approx(0.3 * 0.1651))
+    assert s["chord"] == pytest.approx(0.0272415, rel=1e-6)
+    assert math.degrees(s["beta"]) == pytest.approx(19.754, abs=2e-3)
+    # stacked on mid-chord: leading edge at 0.5 c (cos beta, sin beta) = (12.819, 4.604) mm, forward and up;
+    # the closed trailing edge opposite, one chord away
+    le = s["loop"][np.argmax(s["loop"][:, 0])]
+    te = s["loop"][0]
+    assert le == pytest.approx([0.012819, 0.004604], abs=3e-5)
+    assert te == pytest.approx([-0.012819, -0.004604], abs=1e-6)
+    assert np.linalg.norm(le - te) == pytest.approx(0.0272415, rel=2e-3)
+    # NACA 4410 section: area 0.6851 t c^2 (4-digit thickness law, closed trailing edge) = 0.06851 c^2
+    assert abs(loop_area(s["loop"])) == pytest.approx(0.06851 * 0.0272415**2, rel=0.01)   # 48-point polygon
+    # root: BEMT's cut-out radius 0.12 R = 19.812 mm, repeated at a quarter of the hub diameter; tip 0.045 R
+    assert st[0]["r"] == pytest.approx(0.00825) and st[1]["r"] == pytest.approx(0.019812)
+    assert np.allclose(st[0]["loop"], st[1]["loop"])
+    assert st[-1]["r"] == pytest.approx(0.1651) and st[-1]["chord"] == pytest.approx(0.045 * 0.1651)
+
+
+def test_motor_detail_from_the_catalog_envelope():
+    """T-Motor MN3508: body 26.5 mm, bell 41.8 mm, stator 35 x 8 mm, 12N14P (catalog)."""
+    from kestrel.m7_cad.params import motor_detail
+
+    m = motor_detail(0.0265, 0.0418, 0.035, 0.008, 12, 14)
+    assert m["m_base_h"] == pytest.approx(0.18 * 0.0265)                 # 4.77 mm
+    assert m["m_tube_r"] == pytest.approx(0.007875)                      # 0.45 x 17.5
+    assert m["m_yoke_r"] == pytest.approx(0.01028125)                    # 7.875 + 0.25 x 9.625
+    # slot pitch at the yoke 2 r sin(pi / 12) = 5.3218 mm: tooth 2.6609 mm, coil 0.8 x 1.3305 = 1.0644 mm
+    assert m["m_tooth_w"] == pytest.approx(0.0026609, rel=1e-4)
+    assert m["m_coil_t"] == pytest.approx(0.0010644, rel=1e-4)
+    # two neighbouring coils leave 0.2 x 1.3305 x 2 = 0.532 mm between them at the yoke
+    assert 0.0053218 - m["m_tooth_w"] - 2 * m["m_coil_t"] == pytest.approx(0.000532, rel=1e-3)
+    assert m["m_can_t"] == pytest.approx(0.00119) and m["m_airgap"] == pytest.approx(0.000408)
+    assert m["m_magnet_w"] == pytest.approx(0.8 * 2 * math.pi * 0.017908 / 14)       # 6.430 mm
+    # bell cavity from 4.77 + 0.795 = 5.565 mm to 26.5 - 2.12 = 24.38 mm: stator centred, from 10.9725 mm
+    assert m["m_stator_z0"] == pytest.approx(0.0109725)
+    with pytest.raises(ValueError):
+        motor_detail(0.0265, 0.0418, 0.035, 0.018, 12, 14)             # 18 mm stator + coils > 18.8 mm cavity
+
+
+def test_detail_parts_in_the_macro(ref, ctx, tmp_path):
+    _, p = ref
+    txt = render_macro(p, ctx, tmp_path)
+    for part in ("motor_bell", "motor_winding", "prop", "fasteners"):
+        assert f'"{part}": build_' in txt and f'"{part}": [' in txt, part
+    assert "PROP = {" in txt and p.prop["spin"] == [1, -1, 1, -1]        # CCW on arms 45 and 225 deg (M6)
+    assert _v(p, "prop_root_clear") > 0                                  # blade root clears the motor top
+    assert _v(p, "head_h") == pytest.approx(0.003) and _v(p, "nut_h") == pytest.approx(0.0024)

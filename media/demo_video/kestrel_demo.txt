@@ -1,0 +1,1798 @@
+# -*- coding: utf-8 -*-
+r"""
+KESTREL-B DEMO  -  3D Blender video without voice-over (sound effects + music + on-screen text)
+plus screen recordings of the KESTREL-B CAE Lab. Landscape 1920x1080, 30 fps.
+
+One file, two modes:
+  * python kestrel_demo.py --otomatis      -> launcher: renders each 3D scene with Blender, takes the
+                                              screen recordings from rec\, builds audio + text, joins with ffmpeg
+  * blender -b -P kestrel_demo.py -- ...   -> Blender mode (called by the launcher)
+
+Data (folder data\):
+  kestrel_data.json  M6 mission log (100 Hz), pedestals, M5 gripper numbers  (from D:\Kestrel B)
+  stl\*.stl          parts exported from outputs\cad\kestrel_b.FCStd (mm)
+
+Launcher options:
+  --otomatis            full render + 5 s teaser + clean-up
+  --cek-gambar          one test image per 3D scene (960 px) into cek\
+  --adegan a,b          only these scenes (result: _preview.mp4)
+  --res 1080            video height (default 1080)      --sampel 16  (EEVEE samples)
+  --cepat               = --res 720 --sampel 8
+  --blender PATH        blender.exe if it is not found
+  --fresh               re-render every frame
+  --simpan-sementara    keep frames after finishing
+  --tanpa-musik         sound effects only
+"""
+import sys, os, math, random, json, subprocess, shutil, time, glob, wave, traceback, struct, re
+
+VERSION = "1.0"
+FPS = 30
+XF = 0.45
+HERE = os.path.dirname(os.path.abspath(__file__))
+NAMA_VIDEO = "KESTREL-B_demo"
+DATA = os.path.join(HERE, "data")
+
+try:
+    import bpy  # noqa
+    IN_BLENDER = True
+except Exception:
+    IN_BLENDER = False
+
+
+# =====================================================================
+#  SMALL MATH (both modes)
+# =====================================================================
+def clamp(x, a=0.0, b=1.0):
+    return a if x < a else (b if x > b else x)
+
+def seg(t, a, b):
+    if b <= a:
+        return 1.0 if t >= b else 0.0
+    return clamp((t - a) / (b - a))
+
+def ease(x):
+    x = clamp(x)
+    return x * x * x * (x * (6 * x - 15) + 10)
+
+def smooth(x):
+    x = clamp(x)
+    return x * x * (3 - 2 * x)
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+def vlerp(p, q, t):
+    return tuple(a + (b - a) * t for a, b in zip(p, q))
+
+def vsub(a, b): return tuple(x - y for x, y in zip(a, b))
+def vadd(a, b): return tuple(x + y for x, y in zip(a, b))
+def vmul(a, k): return tuple(x * k for x in a)
+def vlen(a): return math.sqrt(sum(x * x for x in a))
+def vnorm(a):
+    l = vlen(a) or 1.0
+    return tuple(x / l for x in a)
+
+def dir_euler(d):
+    x, y, z = vnorm(d)
+    th = math.acos(clamp(z, -1, 1))
+    ph = math.atan2(y, x)
+    return (0.0, th, ph)
+
+
+# --------------------------------------------------------------------
+# Project data (mission log + gripper model)
+# --------------------------------------------------------------------
+_D = None
+
+def D_():
+    global _D
+    if _D is None:
+        with open(os.path.join(DATA, "kestrel_data.json"), "r") as f:
+            _D = json.load(f)
+    return _D
+
+def LOG(col, tm):
+    """Linear interpolation of one log column at mission time tm [s] (log is 100 Hz from t = 0)."""
+    lg = D_()["log"]
+    v = lg[col]
+    x = clamp(tm, 0.0, lg["t"][-1]) * 100.0
+    i = min(int(x), len(v) - 2)
+    f = x - i
+    return v[i] + (v[i + 1] - v[i]) * f
+
+def lift_at(gap):
+    """M5 lift curve F(h) [N]; only defined for 0.03 mm <= h <= 3 mm, otherwise None."""
+    g = D_()["grip"]
+    hs, F = g["hs"], g["F"]
+    if gap < hs[0] or gap > hs[-1]:
+        return None
+    lo, hi = 0, len(hs) - 1
+    while hi - lo > 1:
+        m = (lo + hi) // 2
+        if hs[m] <= gap:
+            lo = m
+        else:
+            hi = m
+    f = (gap - hs[lo]) / (hs[hi] - hs[lo])
+    return F[lo] + (F[hi] - F[lo]) * f
+
+# scene -> mission time window (a, b) [s] replayed over the scene duration
+MISSION = {"takeoff": (0.2, 5.6), "approach": (5.4, 9.9), "grip": (9.5, 12.9),
+           "carry": (12.9, 21.6), "land": (21.6, 32.5)}
+
+def mt(key, t, D):
+    a, b = MISSION[key]
+    return a + (b - a) * clamp(t / D)
+
+def speed_tag(key, D):
+    if key not in MISSION:
+        return ""
+    a, b = MISSION[key]
+    return "M6 FLIGHT LOG REPLAY  %.2fx SPEED" % ((b - a) / D)
+
+
+# --------------------------------------------------------------------
+# Scene list (editable in adegan.txt)
+# --------------------------------------------------------------------
+DEFAULT_ADEGAN = """# KESTREL-B DEMO VIDEO SCENES
+# format:  key | seconds on screen | caption (empty = no caption; " // " new line; " || " next caption)
+# Delete or move lines to change the order. Text is free.
+# 3D keys:  hero anatomy takeoff approach section pressure grip carry land
+#   (a 3D scene is rendered once at the length in RENDER_D and played faster to fit its seconds)
+# Screen-recording keys (files in rec\\):  rec_fly rec_views rec_pick rec_study rec_elec rec_report
+#   (played at the speed in REC_SPEED)
+judul    | KESTREL-B  |  by Afif Cahya Kautsar
+penutup  | by Afif Cahya Kautsar
+
+rec_fly   | 7.5 | CAE lab: the M6 mission flown live, 6-DOF model with a Kalman estimate
+rec_views | 8   |
+rec_pick  | 7.5 | Pickup study: the flight log replayed through the gripper model
+rec_study | 8   | 3D study: blade arm stress and vibration modes (CalculiX)
+rec_elec  | 7.8 | Electronics: voltage drop and heating on the routed boards
+hero      | 4   |
+anatomy   | 5   |
+approach  | 4   |
+section   | 8   | The blower air turns 90° and spreads out through a 0.73 mm gap (drawn 6×)
+pressure  | 8   | The air slows from 72 to 13 m/s as it spreads. // By Bernoulli, the fast air at the centre has low pressure, −2.6 kPa
+grip      | 6   | The low pressure lifts the 100 g part with 1.76 N at a 0.73 mm gap
+carry     | 7   | Maximum payload 0.12 kg: peak lift 2.63 N, safety factor 2
+land      | 10  | Pro: lifts up to 0.12 kg on a 0.73 mm air film, with no seal or suction cup. // The 97 mm disc suits a 4-inch wafer or a light, flat sheet. || Con: lift is vertical only, and the blower draws 42 W all flight. // A vortex gripper gives 2.4× more lift per watt.
+"""
+
+# 3D scenes are rendered at these lengths (frames in _render are reused), then sped up
+RENDER_D = {"hero": 7, "anatomy": 9, "takeoff": 8, "approach": 8, "section": 11, "pressure": 10,
+            "grip": 9, "carry": 9, "land": 7}
+REC_START = {"rec_pick": 0.7, "rec_study": 0.6}   # s cut from the start of a recording (stale view before the click)
+MUSIK_FILE = "musik.mp3"   # background song in this folder; delete it or use --tanpa-musik for a silent video
+MUSIK_VOLUME = 0.15        # song volume as a fraction of the original file (15/100)
+XF_3D = 1.2      # fade through black from the screen recordings into the 3D part
+REC_SPEED = {"rec_fly": 2.0, "rec_views": 1.35, "rec_pick": 2.0, "rec_study": 1.15, "rec_elec": 1.0,
+             "rec_report": 1.5}
+
+
+KUNCI3D = ["hero", "anatomy", "takeoff", "approach", "section", "pressure", "grip", "carry", "land"]
+KUNCIREC = ["rec_fly", "rec_views", "rec_pick", "rec_study", "rec_elec", "rec_report"]
+KUNCI = KUNCI3D + KUNCIREC
+REV = {k: 1 for k in KUNCI}
+REV["anatomy"] = 2     # clearer leader lines, brighter light
+
+
+def parse_adegan(path):
+    if not os.path.exists(path):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(DEFAULT_ADEGAN)
+        print("[info] adegan.txt dibuat (isi default).")
+    info = {"judul": None, "penutup": None, "adegan": []}
+    err = []
+    with open(path, "r", encoding="utf-8-sig") as f:
+        for no, raw in enumerate(f, 1):
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = [p.strip() for p in line.split("|")]
+            k = parts[0].lower()
+            if k == "judul":
+                info["judul"] = (parts[1] if len(parts) > 1 else "", parts[2] if len(parts) > 2 else "")
+                continue
+            if k == "penutup":
+                info["penutup"] = parts[1] if len(parts) > 1 else ""
+                continue
+            if k not in KUNCI:
+                err.append("baris %d: kunci '%s' tidak dikenal" % (no, parts[0]))
+                continue
+            try:
+                d = float(parts[1].replace(",", "."))
+            except Exception:
+                err.append("baris %d: durasi '%s' bukan angka" % (no, parts[1] if len(parts) > 1 else ""))
+                continue
+            if d < 3:
+                err.append("baris %d: durasi minimal 3 detik" % no)
+                d = 3
+            info["adegan"].append({"key": k, "D": d, "judul": "",
+                                   "ket": "|".join(parts[2:])
+                                   .replace(" // ", chr(10))})   # " // " starts a second caption line
+    return info, err
+
+
+# =====================================================================
+#  BLENDER MODE
+# =====================================================================
+def setp(o, attr, v):
+    try:
+        setattr(o, attr, v)
+        return True
+    except Exception:
+        return False
+
+
+class Mat:
+    ALIAS = {"base": ["Base Color"], "metal": ["Metallic"], "rough": ["Roughness"],
+             "emit": ["Emission Color", "Emission"], "es": ["Emission Strength"],
+             "alpha": ["Alpha"], "coat": ["Coat Weight", "Clearcoat"],
+             "spec": ["Specular IOR Level", "Specular"]}
+
+    def __init__(s, name, col=(0.8, 0.8, 0.8), metal=0.0, rough=0.5, emit=None, es=0.0, alpha=1.0, coat=0.0):
+        s.m = bpy.data.materials.new(name)
+        setp(s.m, "use_nodes", True)
+        s.s = {}
+        s.bsdf = None
+        try:
+            s.bsdf = s.m.node_tree.nodes.get("Principled BSDF")
+        except Exception:
+            s.bsdf = None
+        if s.bsdf is not None:
+            for k, names in s.ALIAS.items():
+                for n in names:
+                    try:
+                        sock = s.bsdf.inputs.get(n)
+                    except Exception:
+                        sock = None
+                    if sock is not None:
+                        s.s[k] = sock
+                        break
+        s.set("base", (col[0], col[1], col[2], 1.0))
+        s.set("metal", metal)
+        s.set("rough", rough)
+        s.set("coat", coat)
+        e = emit if emit else (0.0, 0.0, 0.0)
+        s.set("emit", (e[0], e[1], e[2], 1.0))
+        s.set("es", es if emit else 0.0)
+        setp(s.m, "diffuse_color", (col[0], col[1], col[2], 1.0))
+        s.transparan = alpha < 1.0
+        if s.transparan:
+            s.set("alpha", alpha)
+            setp(s.m, "surface_render_method", "BLENDED")
+            setp(s.m, "blend_method", "BLEND")
+            setp(s.m, "use_transparent_shadow", True)
+
+    def set(s, k, v):
+        sock = s.s.get(k)
+        if sock is None:
+            return
+        try:
+            sock.default_value = v
+        except Exception:
+            pass
+
+    def es(s, v): s.set("es", max(0.0, v))
+    def alpha(s, v): s.set("alpha", clamp(v))
+    def col(s, c): s.set("base", (c[0], c[1], c[2], 1.0))
+    def emitcol(s, c): s.set("emit", (c[0], c[1], c[2], 1.0))
+
+    def use_attribute(s, name, emit=0.0):
+        """Base colour (and some emission) from a colour attribute of the mesh."""
+        try:
+            nt = s.m.node_tree
+            at = nt.nodes.new("ShaderNodeAttribute")
+            at.attribute_name = name
+            nt.links.new(at.outputs["Color"], s.s["base"])
+            if emit > 0 and "emit" in s.s:
+                nt.links.new(at.outputs["Color"], s.s["emit"])
+                s.set("es", emit)
+        except Exception:
+            traceback.print_exc()
+
+
+def link(o):
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def mesh_obj(name, verts, faces, mat=None, smooth=True, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), sharp=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    if smooth:
+        try:
+            for p in me.polygons:
+                p.use_smooth = True
+        except Exception:
+            pass
+        if sharp is not None:
+            try:
+                me.set_sharp_from_angle(angle=math.radians(sharp))
+            except Exception:
+                pass
+    if mat is not None:
+        me.materials.append(mat.m)
+    o = bpy.data.objects.new(name, me)
+    o.location = loc
+    o.rotation_euler = rot
+    o.scale = scale
+    link(o)
+    if mat is not None and mat.transparan:
+        setp(o, "visible_shadow", False)
+    return o
+
+
+def rev(name, polylines, seg=64, mat=None, smooth=True, **kw):
+    verts, faces = [], []
+    for pl in polylines:
+        base = len(verts)
+        npnt = len(pl)
+        for j in range(seg):
+            a = 2 * math.pi * j / seg
+            ca, sa = math.cos(a), math.sin(a)
+            for (r, z) in pl:
+                verts.append((r * ca, r * sa, z))
+        for j in range(seg):
+            j2 = (j + 1) % seg
+            for i in range(npnt - 1):
+                a0 = base + j * npnt + i
+                a1 = base + j * npnt + i + 1
+                b0 = base + j2 * npnt + i
+                b1 = base + j2 * npnt + i + 1
+                faces.append((a0, b0, b1, a1))
+    return mesh_obj(name, verts, faces, mat, smooth, **kw)
+
+
+def cyl(name, r, z0, z1, mat=None, seg=48, **kw):
+    return rev(name, [[(0, z0), (r, z0)], [(r, z0), (r, z1)], [(r, z1), (0, z1)]], seg, mat, **kw)
+
+def tube(name, r, z0, z1, mat=None, seg=64, **kw):
+    return rev(name, [[(r, z0), (r, z1)]], seg, mat, **kw)
+
+def sphere(name, r, mat=None, seg=16, rings=8, **kw):
+    pl = [(r * math.sin(math.pi * i / rings), -r * math.cos(math.pi * i / rings)) for i in range(rings + 1)]
+    return rev(name, [pl], seg, mat, **kw)
+
+def cone(name, r, h, mat=None, seg=24, r2=0.0, **kw):
+    return rev(name, [[(0, 0), (r, 0)], [(r, 0), (r2, h)]] + ([[(r2, h), (0, h)]] if r2 > 0 else []), seg, mat, **kw)
+
+def box(name, x0, x1, y0, y1, z0, z1, mat=None, **kw):
+    v = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0),
+         (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
+    f = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    return mesh_obj(name, v, f, mat, False, **kw)
+
+def place_beam(o, p, q):
+    d = vsub(q, p)
+    L = vlen(d)
+    o.location = p
+    o.rotation_euler = dir_euler(d)
+    o.scale = (1, 1, max(L, 1e-5))
+
+def copy(src, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), mat=None):
+    o = src.copy()
+    link(o)
+    o.location = loc
+    o.rotation_euler = rot
+    o.scale = scale
+    if mat is not None:
+        set_mat(o, mat)
+    return o
+
+def set_mat(o, mat):
+    try:
+        sl = o.material_slots[0]
+        sl.link = "OBJECT"
+        sl.material = mat.m
+    except Exception:
+        pass
+
+def empty(name, loc=(0, 0, 0)):
+    o = bpy.data.objects.new(name, None)
+    o.location = loc
+    link(o)
+    return o
+
+def light(kind, name, loc, energy, color=(1, 1, 1), size=1.0, target=None, rot=(0, 0, 0)):
+    ld = bpy.data.lights.new(name, kind)
+    ld.energy = energy
+    ld.color = color
+    if kind == "AREA":
+        setp(ld, "size", size)
+    elif kind in ("POINT", "SPOT"):
+        setp(ld, "shadow_soft_size", size)
+    elif kind == "SUN":
+        setp(ld, "angle", math.radians(2.0))
+    o = bpy.data.objects.new(name, ld)
+    o.location = loc
+    o.rotation_euler = rot
+    link(o)
+    if target is not None:
+        c = o.constraints.new("TRACK_TO")
+        c.target = target
+        c.track_axis = "TRACK_NEGATIVE_Z"
+        c.up_axis = "UP_Y"
+    return o
+
+def curve_poly(name, pts, r, mat):
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = r
+    setp(cu, "bevel_resolution", 2)
+    setp(cu, "use_fill_caps", True)
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(pts) - 1)
+    for p, co in zip(sp.points, pts):
+        p.co = (co[0], co[1], co[2], 1.0)
+    cu.materials.append(mat.m)
+    o = bpy.data.objects.new(name, cu)
+    link(o)
+    return o
+
+def text(name, body, size, mat, loc=(0, 0, 0), align="CENTER", face_cam=True):
+    cu = bpy.data.curves.new(name, "FONT")
+    cu.body = body
+    cu.size = size
+    setp(cu, "align_x", align)
+    setp(cu, "align_y", "CENTER")
+    cu.materials.append(mat.m)
+    o = bpy.data.objects.new(name, cu)
+    o.location = loc
+    link(o)
+    if face_cam and CAM is not None:
+        c = o.constraints.new("TRACK_TO")
+        c.target = CAM
+        c.track_axis = "TRACK_Z"
+        c.up_axis = "UP_Y"
+    setp(o, "visible_shadow", False)
+    return o
+
+def show(o, v):
+    o.hide_render = not v
+    setp(o, "hide_viewport", not v)
+
+def world(col, strength=1.0):
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("world")
+    sc.world = w
+    setp(w, "use_nodes", True)
+    setp(w, "color", col)
+    try:
+        bg = w.node_tree.nodes.get("Background")
+        bg.inputs[0].default_value = (col[0], col[1], col[2], 1.0)
+        bg.inputs[1].default_value = strength
+    except Exception:
+        pass
+
+def boolean_cut(o, cutter):
+    try:
+        m = o.modifiers.new("cut", "BOOLEAN")
+        m.operation = "DIFFERENCE"
+        m.object = cutter
+        setp(m, "solver", "EXACT")
+    except Exception:
+        traceback.print_exc()
+
+
+CAM = None
+
+
+# ---------------------------------------------------------------------
+# STL parts (exported from the FreeCAD model, millimetres)
+# ---------------------------------------------------------------------
+def read_stl(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    tris = []
+    if data[:5] == b"solid" and b"facet" in data[:400]:
+        vs = []
+        for line in data.decode("ascii", "ignore").splitlines():
+            line = line.strip()
+            if line.startswith("vertex"):
+                vs.append(tuple(float(x) for x in line.split()[1:4]))
+        tris = [vs[i:i + 3] for i in range(0, len(vs) - 2, 3)]
+    else:
+        n = struct.unpack("<I", data[80:84])[0]
+        off = 84
+        for _ in range(n):
+            v = struct.unpack("<12f", data[off:off + 48])
+            tris.append([(v[3], v[4], v[5]), (v[6], v[7], v[8]), (v[9], v[10], v[11])])
+            off += 50
+    return tris
+
+
+def part(name, mat, offset=(0.0, 0.0, 0.0), sharp=32):
+    """Load data/stl/<name>.stl (mm) as metres, shifted by -offset (metres), welded for smooth shading."""
+    tris = read_stl(os.path.join(DATA, "stl", name + ".stl"))
+    idx = {}
+    verts = []
+    faces = []
+    for t in tris:
+        f = []
+        for v in t:
+            key = (round(v[0], 3), round(v[1], 3), round(v[2], 3))
+            k = idx.get(key)
+            if k is None:
+                k = len(verts)
+                idx[key] = k
+                verts.append((v[0] * 0.001 - offset[0], v[1] * 0.001 - offset[1], v[2] * 0.001 - offset[2]))
+            f.append(k)
+        if f[0] != f[1] and f[1] != f[2] and f[0] != f[2]:
+            faces.append(tuple(f))
+    return mesh_obj(name, verts, faces, mat, True, sharp=sharp)
+
+
+_INDEX = None
+
+def part_center(name):
+    global _INDEX
+    if _INDEX is None:
+        with open(os.path.join(DATA, "stl", "_index.json"), "r") as f:
+            _INDEX = json.load(f)
+    c = _INDEX[name + ".stl"]["center"]
+    return (c[0] * 0.001, c[1] * 0.001, c[2] * 0.001)
+
+
+def materials():
+    M = {}
+    M["cf"] = Mat("carbon", (0.018, 0.019, 0.022), 0.2, 0.28, coat=0.8)
+    M["pacf"] = Mat("pa_cf", (0.045, 0.047, 0.052), 0.0, 0.62)
+    M["plate"] = Mat("plate", (0.03, 0.032, 0.036), 0.3, 0.3, coat=0.6)
+    M["batt"] = Mat("battery", (0.02, 0.045, 0.12), 0.1, 0.5)
+    M["steel"] = Mat("steel", (0.55, 0.56, 0.58), 1.0, 0.3)
+    M["bell"] = Mat("bell", (0.85, 0.32, 0.06), 1.0, 0.32)
+    M["copper"] = Mat("copper", (0.95, 0.5, 0.3), 1.0, 0.3)
+    M["prop"] = Mat("prop", (0.06, 0.065, 0.07), 0.0, 0.4, alpha=0.9)
+    M["ghost"] = Mat("prop_ghost", (0.03, 0.032, 0.035), 0.0, 0.5, alpha=0.10)
+    M["disk"] = Mat("prop_disk", (0.05, 0.06, 0.07), 0.0, 0.5, alpha=0.035)
+    M["blower"] = Mat("blower", (0.02, 0.02, 0.022), 0.0, 0.5)
+    M["alu"] = Mat("aluminium", (0.75, 0.76, 0.78), 1.0, 0.22)
+    M["payload"] = Mat("payload", (0.95, 0.55, 0.12), 0.0, 0.35, coat=0.5)
+    M["pcb"] = Mat("pcb", (0.02, 0.14, 0.07), 0.0, 0.45, coat=0.3)
+    M["brass"] = Mat("spacer", (0.8, 0.62, 0.3), 1.0, 0.3)
+    M["fair"] = Mat("fairing", (0.06, 0.062, 0.068), 0.0, 0.55)
+    return M
+
+PART_MAT = {"arm_blade": "cf", "arm_socket": "pacf", "base_plate": "plate", "top_plate": "plate", "battery": "batt",
+            "blower": "blower", "fasteners": "steel", "gripper_disc": "alu", "gripper_fairing": "fair",
+            "hub_web": "pacf", "leg_fin": "pacf", "motor": "steel", "motor_bell": "bell", "motor_pod": "pacf",
+            "motor_winding": "copper", "payload": "payload", "pcb_pdb": "pcb", "pcb_fc": "pcb", "stack_spacers": "brass"}
+
+
+def build_drone(M, with_payload=True, ghosts=True, skip=()):
+    """Drone in CAD coordinates (origin = CAD origin) under an empty. Returns a dict."""
+    root = empty("drone")
+    objs = {}
+    names = [n[:-4] for n in os.listdir(os.path.join(DATA, "stl")) if n.endswith(".stl")]
+    props = []
+    for n in sorted(names):
+        base = n.rsplit("_", 1)[0] if n.rsplit("_", 1)[-1].isdigit() else n
+        if base in skip or n in skip:
+            continue
+        if base == "payload":
+            continue
+        if base == "prop":
+            c = part_center(n)
+            o = part(n, M["prop"], offset=(c[0], c[1], 0.0))
+            o.location = (c[0], c[1], 0.0)
+            o.parent = root
+            i = int(n.rsplit("_", 1)[1])
+            gl = []
+            if ghosts:
+                for k in range(3):
+                    g = copy(o, (c[0], c[1], 0.0), mat=M["ghost"])
+                    g.parent = root
+                    setp(g, "visible_shadow", False)
+                    gl.append(g)
+                d = cyl("disk_%d" % i, 0.118, 0.0395, 0.0405, M["disk"], seg=64, loc=(c[0], c[1], 0.0))
+                d.parent = root
+                setp(d, "visible_shadow", False)
+            props.append({"o": o, "g": gl, "i": i, "dir": 1 if i in (0, 2) else -1})
+            objs[n] = o
+            continue
+        o = part(n, M[PART_MAT.get(base, "pacf")])
+        o.parent = root
+        objs[n] = o
+    pay = None
+    if with_payload:
+        c = part_center("payload")
+        pay = part("payload", M["payload"], offset=(c[0], c[1], -0.121))   # origin = top centre of the part
+    return {"root": root, "objs": objs, "props": props, "payload": pay}
+
+
+def drone_pose(dr, tm, spin_t):
+    """Place the drone from the M6 log at mission time tm; spin the props."""
+    x, y, z = LOG("x", tm), LOG("y", tm), LOG("z", tm)
+    ro, pi, ya = LOG("roll", tm), LOG("pitch", tm), LOG("yaw", tm)
+    rc = D_()["r_cg"]
+    R = rot_matrix(ro, pi, ya)
+    off = tuple(sum(R[i][j] * rc[j] for j in range(3)) for i in range(3))
+    dr["root"].location = (x - off[0], y - off[1], z - off[2])
+    dr["root"].rotation_euler = (ro, pi, ya)
+    spin_props(dr, tm, spin_t)
+    return (x, y, z), R
+
+
+def rot_matrix(ro, pi, ya):
+    cr, sr = math.cos(ro), math.sin(ro)
+    cp, sp = math.cos(pi), math.sin(pi)
+    cy, sy = math.cos(ya), math.sin(ya)
+    # R = Rz(yaw) Ry(pitch) Rx(roll)  (Blender XYZ Euler)
+    return [[cy * cp, cy * sp * sr - sy * cr, cy * sp * cr + sy * sr],
+            [sy * cp, sy * sp * sr + cy * cr, sy * sp * cr - cy * sr],
+            [-sp, cp * sr, cp * cr]]
+
+
+def spin_props(dr, tm, spin_t, thr=None):
+    for p in dr["props"]:
+        u = thr if thr is not None else LOG("motor_%d" % p["i"], tm)
+        # shown at an apparent 2.5 rev/s at hover throttle (the real 65 rev/s would alias at 30 fps)
+        rate = 2 * math.pi * 2.5 * clamp(u / 0.53, 0.0, 1.6)
+        a = p["dir"] * (rate * spin_t + p["i"] * 0.7)
+        p["o"].rotation_euler = (0, 0, a)
+        on = u > 0.2
+        for k, g in enumerate(p["g"]):
+            g.rotation_euler = (0, 0, a - p["dir"] * 0.22 * (k + 1))
+            show(g, on)
+
+
+def place_payload(dr, tm):
+    """Payload top-centre at the logged payload position; tilts with the drone while attached."""
+    p = dr["payload"]
+    if p is None:
+        return
+    p.location = (LOG("payload_x", tm), LOG("payload_y", tm), LOG("payload_z", tm))
+    if LOG("payload_attached", tm) > 0.5:
+        p.rotation_euler = (LOG("roll", tm), LOG("pitch", tm), LOG("yaw", tm))
+    else:
+        p.rotation_euler = (0, 0, 0)
+
+
+# ---------------------------------------------------------------------
+# Sets
+# ---------------------------------------------------------------------
+def studio(M, floor_z=0.0, key=320, rim=260, fill=70, tgt=(0, 0, 0)):
+    world((0.012, 0.014, 0.02), 1.0)
+    t = empty("light_target", tgt)
+    light("AREA", "key", (tgt[0] - 2.2, tgt[1] - 2.6, tgt[2] + 2.8), key, (1.0, 0.96, 0.9), 2.5, t)
+    light("AREA", "rim", (tgt[0] + 2.4, tgt[1] + 2.4, tgt[2] + 1.8), rim, (0.65, 0.78, 1.0), 2.0, t)
+    light("AREA", "fill", (tgt[0] + 2.6, tgt[1] - 2.0, tgt[2] + 0.4), fill, (1.0, 0.95, 0.9), 3.0, t)
+    fl = Mat("floor", (0.008, 0.009, 0.011), 0.0, 0.18)
+    cyl("floor", 12.0, floor_z - 0.05, floor_z, fl, seg=64)
+    # soft back panels give the glossy floor something to reflect
+
+
+def arena(M):
+    """Lab floor with a 0.5 m grid, start pad and the two M6 pedestals."""
+    world((0.035, 0.042, 0.055), 1.0)
+    sun = light("SUN", "sun", (0, 0, 10), 3.2, (1.0, 0.96, 0.9), rot=(math.radians(42), math.radians(-18), math.radians(-35)))
+    t = empty("light_target", (2.0, 0.0, 0.6))
+    light("AREA", "sky", (2.0, -3.0, 5.0), 900, (0.6, 0.75, 1.0), 6.0, t)
+    light("AREA", "back", (2.0, 4.5, 2.5), 250, (0.7, 0.8, 1.0), 6.0, t)
+    fl = Mat("floor", (0.05, 0.055, 0.065), 0.0, 0.45)
+    box("floor", -40, 40, -40, 40, -0.05, 0.0, fl)
+    gm = Mat("grid", (0.0, 0.0, 0.0), 0.0, 1.0, emit=(0.25, 0.45, 0.75), es=0.9)
+    for k in range(-4, 17):
+        x = k * 0.5
+        box("gx%d" % k, x - 0.004, x + 0.004, -3.0, 3.0, 0.0, 0.001, gm)
+    for k in range(-6, 7):
+        y = k * 0.5
+        box("gy%d" % k, -2.0, 8.0, y - 0.004, y + 0.004, 0.0, 0.001, gm)
+    pad = Mat("pad", (0.0, 0.0, 0.0), 0.0, 1.0, emit=(1.0, 0.55, 0.15), es=2.0)
+    rev("start_pad", [[(0.30, 0.0015), (0.32, 0.0015)]], 64, pad)
+    post = Mat("post", (0.6, 0.62, 0.66), 1.0, 0.25)
+    top = Mat("post_top", (0.08, 0.08, 0.09), 0.0, 0.5)
+    for (x, y, r, h) in D_()["pedestals"]:
+        cyl("post", r, 0.0, h - 0.004, post, seg=32, loc=(x, y, 0))
+        cyl("post_top", r * 1.6, h - 0.004, h, top, seg=32, loc=(x, y, 0))
+        cyl("post_base", 0.12, 0.0, 0.012, top, seg=48, loc=(x, y, 0))
+        rev("pad_ring", [[(0.14, 0.0015), (0.155, 0.0015)]], 64, pad, loc=(x, y, 0))
+
+
+def trail(M):
+    lg = D_()["log"]
+    pts = [(lg["x"][i], lg["y"][i], lg["z"][i]) for i in range(0, len(lg["t"]), 5)]
+    tm = Mat("trail", (0.0, 0.0, 0.0), 0.0, 1.0, emit=(0.3, 0.85, 1.0), es=2.0)
+    o = curve_poly("trail", pts, 0.0025, tm)
+    setp(o.data, "bevel_factor_mapping_end", "SEGMENTS")
+    setp(o, "visible_shadow", False)
+    return o, len(pts)
+
+
+def trail_set(tr, tm):
+    o, n = tr
+    i = clamp(tm / D_()["log"]["t"][-1])
+    setp(o.data, "bevel_factor_end", max(0.0005, i))
+
+
+def smooth_follow(fn, t, lag=0.6, n=8):
+    """Mean of fn over the last `lag` seconds -> a camera target without jitter."""
+    acc = (0.0, 0.0, 0.0)
+    for k in range(n):
+        acc = vadd(acc, fn(t - lag * k / (n - 1)))
+    return vmul(acc, 1.0 / n)
+
+
+# =====================================================================
+#  SCENES  (each builder returns upd(t), cam(t) -> (loc, target, lens, fstop))
+# =====================================================================
+def S_hero(D):
+    M = materials()
+    studio(M, floor_z=0.0, tgt=(0, 0, 0.55))
+    dr = build_drone(M, with_payload=True)
+    root = dr["root"]
+    z0 = 0.55
+    c = part_center("payload")
+
+    def upd(t):
+        bob = 0.006 * math.sin(2 * math.pi * 0.35 * t)
+        root.location = (0.0, 0.0, z0 + bob)
+        root.rotation_euler = (0.015 * math.sin(1.1 * t), 0.02 * math.sin(0.8 * t + 1), 0.0)
+        spin_props(dr, 0, t, thr=0.53)
+        dr["payload"].location = (0.0, 0.0, z0 + bob - 0.1206 - 0.0007)
+        dr["payload"].rotation_euler = root.rotation_euler
+
+    def cam(t):
+        a = math.radians(-120 + 32 * ease(t / D))
+        r = 1.15 - 0.15 * ease(t / D)
+        return ((r * math.cos(a), r * math.sin(a), z0 + 0.32 - 0.12 * ease(t / D)), (0, 0, z0 - 0.02), 40, 6.0)
+    return upd, cam
+
+
+EXPLODE = {"prop": 0.17, "motor_bell": 0.115, "motor_winding": 0.085, "motor": 0.085, "battery": 0.25,
+           "top_plate": 0.17, "pcb_fc": 0.11, "pcb_pdb": 0.06, "stack_spacers": 0.03, "fasteners": 0.0,
+           "hub_web": 0.0, "arm_socket": 0.0, "arm_blade": 0.0, "motor_pod": 0.0, "leg_fin": -0.05,
+           "base_plate": -0.03, "blower": -0.10, "gripper_fairing": -0.16, "gripper_disc": -0.22}
+
+LABELS = [("Battery  4S 5200 mAh", "battery", (0.0, 0.0, 0.0)),
+          ("Flight controller", "pcb_fc", (0.0, 0.0, 0.0)),
+          ("Power board", "pcb_pdb", (0.0, 0.0, 0.0)),
+          ("Prop + brushless motor", "motor_bell", (0.0, 0.0, 0.0)),
+          ("Carbon blade arm  NACA 00xx", "arm_blade", (0.0, 0.0, 0.0)),
+          ("Blower  Sunon PF97331BX", "blower", (0.0, 0.0, 0.0)),
+          ("Gripper fairing", "gripper_fairing", (0.0, 0.0, 0.0)),
+          ("Gripper disc  r = 48 mm", "gripper_disc", (0.0, 0.0, 0.0)),
+          ("Payload  100 g", "payload", (0.0, 0.0, 0.0))]
+
+
+def S_anatomy(D):
+    M = materials()
+    z0 = 0.62
+    studio(M, floor_z=0.0, key=750, rim=420, fill=300, tgt=(0, 0, z0))
+    t_ = empty("front_target", (0.17, 0.0, z0))
+    light("AREA", "front", (0.6, -2.2, z0 + 0.9), 260, (1.0, 0.97, 0.92), 2.5, t_)   # camera-side light
+    dr = build_drone(M, with_payload=True, ghosts=False)
+    root = dr["root"]
+    root.location = (0, 0, z0)
+    pay = dr["payload"]
+    tm_ = Mat("label", (1, 1, 1), 0.0, 1.0, emit=(1.0, 1.0, 1.0), es=1.6, alpha=0.999)
+    lm = Mat("leader", (0, 0, 0), 0.0, 1.0, emit=(1.0, 0.75, 0.35), es=3.0, alpha=0.999)
+    labs = []
+    for k, (txt, pn, extra) in enumerate(LABELS):
+        o = text("lab%d" % k, txt, 0.019, tm_, align="LEFT")
+        ln = cyl("lead%d" % k, 0.0009, 0.0, 1.0, lm, seg=8)
+        dot = sphere("dot%d" % k, 0.0055, lm)
+        labs.append((o, ln, dot, pn, extra, k))
+
+    def base(n):
+        return n.rsplit("_", 1)[0] if n.rsplit("_", 1)[-1].isdigit() else n
+
+    def ex(t):
+        return ease(seg(t, 0.8, 4.0))
+
+    def upd(t):
+        e = ex(t)
+        for n, o in dr["objs"].items():
+            o.location = (o.location[0], o.location[1], EXPLODE.get(base(n), 0.0) * e)
+        spin_props(dr, 0, t * 0.3, thr=0.0)
+        pay.location = (0.0, 0.0, z0 - 0.1213 - 0.27 * e)
+        root.rotation_euler = (0, 0, math.radians(20) * ease(t / D))
+        a = seg(t, 3.6, 5.2)
+        bpy.context.view_layer.update()
+        from mathutils import Vector
+
+        def edge(o):
+            # point on the part's screen-right edge (the camera looks along +y, labels sit at +x)
+            pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+            xs = [q[0] for q in pts]; ys = [q[1] for q in pts]; zs = [q[2] for q in pts]
+            x1, x0 = max(xs), min(xs)
+            return (x1 - 0.12 * (x1 - x0), 0.5 * (min(ys) + max(ys)), 0.5 * (min(zs) + max(zs)))
+        anchors = []
+        for (o, ln, dot, pn, extra, k) in labs:
+            if pn == "payload":
+                anc = edge(pay)
+            else:
+                cand = [ob for n_, ob in dr["objs"].items() if n_ == pn or base(n_) == pn]
+                anc = max((edge(ob) for ob in cand), key=lambda q: q[0])
+            anchors.append(anc)
+        # label column right of the drone, one row per label, top to bottom, never closer than 0.048 m
+        order = sorted(range(len(labs)), key=lambda i: -anchors[i][2])
+        zl = {}
+        prev = 9.0
+        for i in order:
+            zl[i] = min(anchors[i][2], prev - 0.048)
+            prev = zl[i]
+        for i, (o, ln, dot, pn, extra, k) in enumerate(labs):
+            anc = anchors[i]
+            lab = (0.36, -0.10, zl[i])
+            fade = clamp((t - 3.6 - 0.12 * k) / 0.5)
+            o.location = (lab[0] + 0.012, lab[1], lab[2] - 0.007)
+            place_beam(ln, anc, lab)
+            dot.location = anc
+            for ob in (o, ln, dot):
+                show(ob, fade > 0.01)
+        tm_.alpha(a)
+        lm.alpha(a)
+
+    def cam(t):
+        a = math.radians(-78 + 10 * ease(t / D))
+        r = 1.75
+        return ((0.17 + r * math.cos(a), r * math.sin(a), z0 + 0.40), (0.17, 0.0, z0 - 0.05), 40, 5.6)
+    return upd, cam
+
+
+def S_flight(key, D):
+    M = materials()
+    arena(M)
+    dr = build_drone(M, with_payload=True)
+    tr = trail(M)
+
+    def upd(t):
+        tm = mt(key, t, D)
+        drone_pose(dr, tm, t)
+        place_payload(dr, tm)
+        trail_set(tr, tm)
+
+    pos = lambda tt: (LOG("x", mt(key, tt, D)), LOG("y", mt(key, tt, D)), LOG("z", mt(key, tt, D)))
+
+    def cam(t):
+        tg = smooth_follow(pos, t, 0.8)
+        if key == "takeoff":
+            loc = (tg[0] * 0.6 + 0.9, -2.5 + 0.3 * ease(t / D), 0.75 + 0.45 * ease(t / D))
+            return (loc, (tg[0] + 0.1, 0.0, tg[2] - 0.05), 38, 5.6)
+        if key == "carry":
+            loc = (tg[0] - 0.6, -2.7, 1.35)
+            return (loc, (tg[0] + 0.1, 0.0, max(tg[2] - 0.25, 0.55)), 30, 5.6)
+        loc = (tg[0] * 0.5 + 1.2, -3.0, 1.25)
+        return (loc, (tg[0] * 0.8 + 0.3, 0.0, max(tg[2] - 0.15, 0.3)), 34, 5.6)
+    return upd, cam
+
+
+def S_takeoff(D): return S_flight("takeoff", D)
+def S_carry(D): return S_flight("carry", D)
+def S_land(D): return S_flight("land", D)
+
+
+def S_approach(D):
+    M = materials()
+    arena(M)
+    dr = build_drone(M, with_payload=True)
+    tr = trail(M)
+    show(tr[0], False)
+    key = "approach"
+
+    def upd(t):
+        tm = mt(key, t, D)
+        drone_pose(dr, tm, t)
+        place_payload(dr, tm)
+
+    def cam(t):
+        e = ease(t / D)
+        tz = LOG("z", mt(key, t, D))
+        tg = (2.0, 0.0, lerp(0.75, 0.55, e) + 0.25 * clamp((tz - 0.62) / 0.6))
+        loc = (2.0 + lerp(1.05, 0.55, e), lerp(-1.2, -0.75, e), lerp(0.85, 0.58, e))
+        return (loc, tg, lerp(40, 55, e), 2.8)
+    return upd, cam
+
+
+def S_grip(D):
+    M = materials()
+    arena(M)
+    dr = build_drone(M, with_payload=True)
+    key = "grip"
+    am = Mat("arrow_lift", (0.0, 0.0, 0.0), 0.0, 1.0, emit=(0.15, 0.5, 1.0), es=1.6)
+    wm = Mat("arrow_weight", (0.0, 0.0, 0.0), 0.0, 1.0, emit=(1.0, 0.2, 0.12), es=1.6)
+    lift_sh = cyl("lift_shaft", 0.0035, 0.0, 1.0, am, seg=16)
+    lift_hd = cone("lift_head", 0.009, 0.022, am)
+    w_sh = cyl("w_shaft", 0.0035, 0.0, 1.0, wm, seg=16)
+    w_hd = cone("w_head", 0.009, 0.022, wm)
+    g = D_()["grip"]
+    W = D_()["m_p"] * 9.80665
+    k_len = 0.045       # m of arrow per newton
+
+    def upd(t):
+        tm = mt(key, t, D)
+        drone_pose(dr, tm, t)
+        place_payload(dr, tm)
+        p = dr["payload"].location
+        on = LOG("gripper_on", tm) > 0.5
+        gap = LOG("payload_gap", tm)
+        F = lift_at(gap) if on else None
+        F = max(F, 0.0) if F is not None else 0.0
+        x0 = p[0] + 0.075
+        # lift arrow from the part's top upwards, weight arrow from its bottom downwards
+        Lf = F * k_len
+        show(lift_sh, Lf > 0.004)
+        show(lift_hd, Lf > 0.004)
+        place_beam(lift_sh, (x0, p[1], p[2]), (x0, p[1], p[2] + max(Lf, 1e-4)))
+        lift_hd.location = (x0, p[1], p[2] + max(Lf, 1e-4))
+        Lw = W * k_len
+        place_beam(w_sh, (x0 + 0.02, p[1], p[2] - 0.01), (x0 + 0.02, p[1], p[2] - 0.01 - Lw))
+        w_hd.location = (x0 + 0.02, p[1], p[2] - 0.01 - Lw)
+        w_hd.rotation_euler = (math.pi, 0, 0)
+
+    def cam(t):
+        e = ease(seg(t, 0.45 * D, D))
+        pz = LOG("payload_z", mt(key, t, D))
+        tg = (2.04, 0.0, pz + 0.005)
+        loc = (2.0 + 0.26, -0.45 - 0.25 * e, pz + 0.035 + 0.05 * e)
+        return (loc, tg, 50, 2.0)
+    return upd, cam
+
+
+# ---------------------------------------------------------------------
+# Cut-away of the gripper with the air path (gap drawn enlarged)
+# ---------------------------------------------------------------------
+GAPX = 6.0
+
+def air_path(s, rr, ph, g):
+    """Point on the air path for path parameter s in [0, 1) (CAD frame, metres) and local speed [m/s]."""
+    r0, R = g["r0"], g["R"]
+    h = g["h_star"] * GAPX
+    zf = g["z_face"]
+    zm = zf - h / 2
+    Q = g["Q_star"]
+    if s < 0.35:                                  # down the duct, from inside the blower
+        f = s / 0.35
+        r = rr * 0.0075
+        z = lerp(-0.096, zm, f)
+        u = Q / (math.pi * 0.01 ** 2)
+        return (r * math.cos(ph), r * math.sin(ph), z), u, (0, 0, -1)
+    if s < 0.85:                                  # radial through the gap: r^2 grows linearly -> u ~ 1/r
+        f = (s - 0.35) / 0.5
+        r = math.sqrt(r0 ** 2 + (R ** 2 - r0 ** 2) * f)
+        u = Q / (2 * math.pi * r * g["h_star"])
+        return (r * math.cos(ph), r * math.sin(ph), zm), u, (math.cos(ph), math.sin(ph), 0)
+    f = (s - 0.85) / 0.15                         # leaving the rim
+    r = R + 0.03 * f
+    z = zm - 0.012 * f * f
+    u = Q / (2 * math.pi * R * g["h_star"]) * (1 - 0.6 * f)
+    return (r * math.cos(ph), r * math.sin(ph), z), u, vnorm((math.cos(ph), math.sin(ph), -0.6 * f))
+
+
+def speed_col(u):
+    k = clamp((u - 10.0) / 62.0)
+    return (lerp(0.15, 1.0, k), lerp(0.45, 0.95, k), 1.0)
+
+
+def S_section(D):
+    M = materials()
+    g = D_()["grip"]
+    studio(M, floor_z=-0.6, key=600, rim=500, fill=200, tgt=(0, 0, -0.1))
+    world((0.01, 0.012, 0.018), 1.0)
+    keep = ["gripper_fairing", "gripper_disc", "blower", "base_plate"]
+    cutter = box("cutter", -0.3, 0.3, -0.3, 0.0, -0.4, 0.2)
+    show(cutter, False)
+    objs = []
+    for n in keep:
+        o = part(n, M[PART_MAT.get(n, "pacf")])
+        boolean_cut(o, cutter)
+        objs.append(o)
+    # impeller inside the blower housing (the CAD blower is a solid envelope): drawn for the cut view
+    blower = objs[2]
+    show(blower, False)
+    hm = Mat("housing", (0.025, 0.025, 0.028), 0.0, 0.45)
+    # closed ring profile (outer wall, top, inner bore, bottom) so the boolean cut works
+    hs = rev("housing", [[(0.0465, -0.1075), (0.048, -0.1075), (0.048, -0.0755), (0.0465, -0.0755), (0.0465, -0.1075)],
+                         [(0.010, -0.0765), (0.0465, -0.0765), (0.0465, -0.0755), (0.010, -0.0755), (0.010, -0.0765)],
+                         [(0.010, -0.1075), (0.0465, -0.1075), (0.0465, -0.1065), (0.010, -0.1065), (0.010, -0.1075)]], 96, hm, smooth=False)
+    boolean_cut(hs, cutter)
+    imp = empty("impeller")
+    bm = Mat("blade", (0.08, 0.085, 0.09), 0.5, 0.4)
+    for k in range(24):
+        a = 2 * math.pi * k / 24
+        b = box("blade%d" % k, 0.018, 0.042, -0.0008, 0.0008, -0.104, -0.079, bm)
+        b.rotation_euler = (0, 0, a + 0.35)
+        b.parent = imp
+    cyl("hub", 0.017, -0.106, -0.078, bm).parent = imp
+    # payload, moved down so the gap is drawn GAPX times larger
+    c = part_center("payload")
+    pay = part("payload", M["payload"], offset=(c[0], c[1], -0.121))
+    gap_vis = g["h_star"] * GAPX
+    pay.location = (0, 0, g["z_face"] - gap_vis)
+    boolean_cut(pay, cutter)
+    # air particles
+    rng = random.Random(11)
+    pm = []
+    parts_ = []
+    for k in range(260):
+        m = Mat("air%d" % k, (0, 0, 0), 0.0, 1.0, emit=(0.5, 0.8, 1.0), es=5.0)
+        o = cyl("air%d" % k, 0.0009, 0.0, 1.0, m, seg=6)
+        setp(o, "visible_shadow", False)
+        ph = rng.uniform(math.radians(5), math.radians(175))    # only the half behind the cut
+        parts_.append((o, m, rng.random(), rng.random(), ph))
+    gm = Mat("gap_mark", (0, 0, 0), 0.0, 1.0, emit=(1.0, 0.7, 0.3), es=3.0)
+    lab = Mat("sec_label", (1, 1, 1), 0.0, 1.0, emit=(1, 1, 1), es=1.4, alpha=0.999)
+    tl = text("t_gap", "gap 0.73 mm  (drawn %dx)" % GAPX, 0.0045, lab, loc=(0.058, -0.004, g["z_face"] - gap_vis / 2), align="LEFT")
+    tb = text("t_blow", "blower", 0.0045, lab, loc=(0.058, -0.004, -0.092), align="LEFT")
+    td = text("t_duct", "duct  20 mm", 0.0045, lab, loc=(0.058, -0.004, -0.113), align="LEFT")
+    lines = [cyl("lg%d" % k, 0.00025, 0.0, 1.0, gm, seg=6) for k in range(3)]
+    place_beam(lines[0], (0.049, -0.001, g["z_face"] - gap_vis / 2), (0.057, -0.004, g["z_face"] - gap_vis / 2))
+    place_beam(lines[1], (0.047, -0.001, -0.092), (0.057, -0.004, -0.092))
+    place_beam(lines[2], (0.010, -0.001, -0.113), (0.057, -0.004, -0.113))
+
+    def upd(t):
+        imp.rotation_euler = (0, 0, -t * 2 * math.pi * 1.2)
+        ramp = seg(t, 0.3, 1.8)
+        for (o, m, s0, rr, ph) in parts_:
+            s = (s0 + t * 0.16) % 1.0
+            p, u, d = air_path(s, rr, ph, g)
+            vis = ramp > s0 * 0.999 or ramp >= 1.0
+            dl = 0.0015 + 0.00012 * u
+            q = vsub(p, vmul(d, dl))
+            place_beam(o, q, p)
+            m.emitcol(speed_col(u))
+            fade = 1.0 if s < 0.9 else (1.0 - s) / 0.1
+            m.es(5.0 * fade * ramp)
+            show(o, vis)
+        lab.alpha(seg(t, 2.0, 3.0))
+
+    def cam(t):
+        e = ease(t / D)
+        a = math.radians(-100 + 14 * e)
+        r = 0.30 - 0.04 * e
+        loc = (0.02 + r * math.cos(a), r * math.sin(a), -0.075 + 0.01 * e)
+        return (loc, (0.03, 0.0, -0.103), 50, 16.0)
+    return upd, cam
+
+
+def S_pressure(D):
+    """p(r) on the face of the part as a 3D surface (depth = suction) with colour."""
+    M = materials()
+    g = D_()["grip"]
+    world((0.01, 0.012, 0.018), 1.0)
+    t0 = empty("light_target", (0, 0, 0))
+    light("AREA", "key", (-0.6, -0.7, 0.8), 22, (1.0, 0.96, 0.9), 0.8, t0)
+    light("AREA", "rim", (0.6, 0.7, 0.5), 16, (0.65, 0.78, 1.0), 0.8, t0)
+    r_tab, p_tab = g["p_r"]["r"], g["p_r"]["p"]
+    r0, R = g["r0"], g["R"]
+    rho = 1.225
+    vjet = g["Q_star"] / (math.pi * r0 * r0)
+    p_c = p_tab[0] + 0.5 * rho * vjet * vjet          # jet stagnation inside r0 (as M5 lift())
+    pmin = min(p_tab)
+
+    def p_of(r):
+        if r <= r0:
+            return p_c
+        for i in range(1, len(r_tab)):
+            if r <= r_tab[i]:
+                f = (r - r_tab[i - 1]) / (r_tab[i] - r_tab[i - 1])
+                return p_tab[i - 1] + (p_tab[i] - p_tab[i - 1]) * f
+        return 0.0
+
+    depth = 0.035 / abs(pmin)                        # 35 mm of depth at the lowest pressure
+    nr, nt = 70, 120
+    Rp = 0.0508
+    verts, faces, cols = [], [], []
+    for i in range(nr + 1):
+        r = Rp * i / nr
+        for j in range(nt):
+            a = 2 * math.pi * j / nt
+            p = p_of(min(r, R)) if r <= R else 0.0
+            verts.append((r * math.cos(a), r * math.sin(a), p * depth))
+            k = clamp(p / pmin) ** 0.35
+            cols.append((lerp(0.85, 0.01, k), lerp(0.86, 0.12, k), lerp(0.88, 0.75, k), 1.0))
+    for i in range(nr):
+        for j in range(nt):
+            a0 = i * nt + j
+            a1 = i * nt + (j + 1) % nt
+            faces.append((a0, a1, a1 + nt, a0 + nt))
+    sm = Mat("psurf", (1, 1, 1), 0.0, 0.35)
+    sm.use_attribute("pcol", emit=0.08)
+    surf = mesh_obj("psurf", verts, faces, sm, True)
+    try:
+        ca = surf.data.color_attributes.new("pcol", "FLOAT_COLOR", "POINT")
+        for i, c in enumerate(cols):
+            ca.data[i].color = c
+    except Exception:
+        traceback.print_exc()
+    # ghost of the disc above and the rim ring
+    gm = Mat("ghost_disc", (0.75, 0.78, 0.82), 1.0, 0.2, alpha=0.18)
+    cyl("disc_ghost", 0.0483, 0.012, 0.015, gm, seg=96)
+    rm = Mat("ring", (0, 0, 0), 0.0, 1.0, emit=(1.0, 0.7, 0.3), es=3.0)
+    rev("r0_ring", [[(r0 - 0.0004, 0.0006), (r0 + 0.0004, 0.0006)]], 96, rm)
+    rev("R_ring", [[(R - 0.0004, 0.0006), (R + 0.0004, 0.0006)]], 96, rm)
+    lab = Mat("p_label", (1, 1, 1), 0.0, 1.0, emit=(1, 1, 1), es=1.5, alpha=0.999)
+    T = [text("pl1", "%.1f kPa" % (pmin / 1000.0), 0.0055, lab, loc=(0.0, -0.002, pmin * depth - 0.006)),
+         text("pl2", "0 kPa at the rim", 0.0045, lab, loc=(0.052, 0.012, 0.008), align="LEFT"),
+         text("pl3", "r0 = 9 mm", 0.0045, lab, loc=(-0.004, -0.012, 0.016)),
+         text("pl4", "R = 48 mm", 0.0045, lab, loc=(-0.045, -0.055, 0.004))]
+    # lift arrows: one per ring sector, length ~ local suction
+    am = Mat("arr", (0, 0, 0), 0.0, 1.0, emit=(0.3, 0.75, 1.0), es=1.5, alpha=0.999)
+    arrows = []
+    for i, r in enumerate([0.012, 0.018, 0.026, 0.036]):
+        for j in range(8):
+            a = 2 * math.pi * j / 8 + i * 0.4
+            x, y = r * math.cos(a), r * math.sin(a)
+            p = p_of(r)
+            L = abs(p) * depth * 0.6
+            sh = cyl("as", 0.0005, 0.0, 1.0, am, seg=8)
+            hd = cone("ah", 0.0016, 0.004, am, seg=12)
+            arrows.append((sh, hd, (x, y), L, p * depth))
+
+    def upd(t):
+        a = seg(t, 1.0, 2.5)
+        lab.alpha(a)
+        b = ease(seg(t, 3.2, 5.0))
+        am.alpha(b)
+        for (sh, hd, (x, y), L, z0) in arrows:
+            z1 = 0.002
+            place_beam(sh, (x, y, z1), (x, y, z1 + max(L * b, 1e-4)))
+            hd.location = (x, y, z1 + max(L * b, 1e-4))
+            show(sh, b > 0.01)
+            show(hd, b > 0.01)
+
+    def cam(t):
+        e = ease(t / D)
+        a = math.radians(-115 + 40 * e)
+        r = 0.27 - 0.03 * e
+        return ((r * math.cos(a), r * math.sin(a), 0.10 - 0.025 * e), (0.012, 0.0, -0.012), 42, 16.0)
+    return upd, cam
+
+
+BUILDERS = {k: "S_" + k for k in KUNCI3D}
+
+
+def blender_main(argv):
+    global CAM
+    a = {"res": 1080, "sampel": 16, "frame": None}
+    i = 0
+    while i < len(argv):
+        k = argv[i]
+        if k in ("--adegan", "--durasi", "--keluar", "--res", "--sampel", "--frame"):
+            a[k[2:]] = argv[i + 1]
+            i += 2
+        else:
+            i += 1
+    key = a["adegan"]
+    D = float(a["durasi"])
+    out = a["keluar"]
+    H = int(a["res"])
+    Wd = int(round(H * 16 / 9 / 2)) * 2
+    os.makedirs(out, exist_ok=True)
+    print("[blender] versi", getattr(bpy.app, "version_string", "?"), "| adegan", key, "| %.1fs" % D, flush=True)
+
+    sc = bpy.context.scene
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE"):
+        if setp(sc.render, "engine", eng):
+            break
+    sc.render.resolution_x = Wd
+    sc.render.resolution_y = H
+    sc.render.resolution_percentage = 100
+    setp(sc.render, "fps", FPS)
+    setp(sc.render, "film_transparent", False)
+    setp(sc.render.image_settings, "file_format", "JPEG")
+    setp(sc.render.image_settings, "quality", 93)
+    ee = sc.eevee
+    setp(ee, "taa_render_samples", int(a["sampel"]))
+    for k, v in (("use_gtao", True), ("gtao_distance", 0.3), ("use_ssr", True), ("use_soft_shadows", True),
+                 ("use_shadows", True), ("use_raytracing", True), ("shadow_cube_size", "1024"),
+                 ("shadow_cascade_size", "2048"), ("use_bloom", False)):
+        setp(ee, k, v)
+    for vt in ("AgX", "Filmic"):
+        if setp(sc.view_settings, "view_transform", vt):
+            break
+    for lk in ("AgX - Medium High Contrast", "Medium High Contrast"):
+        if setp(sc.view_settings, "look", lk):
+            break
+
+    cd = bpy.data.cameras.new("camera")
+    cam = bpy.data.objects.new("camera", cd)
+    link(cam)
+    CAM = cam
+    sc.camera = cam
+    setp(cd, "sensor_fit", "AUTO")
+    setp(cd, "clip_start", 0.005)
+    setp(cd, "clip_end", 100)
+    ctg = empty("camera_target")
+    c = cam.constraints.new("TRACK_TO")
+    c.target = ctg
+    c.track_axis = "TRACK_NEGATIVE_Z"
+    c.up_axis = "UP_Y"
+    try:
+        cd.dof.use_dof = True
+        cd.dof.focus_object = ctg
+    except Exception:
+        pass
+    upd, camf = globals()[BUILDERS[key]](D)
+
+    n = int(round(D * FPS))
+    frames = [min(int(a["frame"]), n - 1)] if a["frame"] is not None else list(range(n))
+    t_start = time.time()
+    done = 0
+    for f in frames:
+        path = os.path.join(out, "%05d.jpg" % f)
+        if a["frame"] is None and os.path.exists(path) and os.path.getsize(path) > 1000:
+            continue
+        t = f / FPS
+        upd(t)
+        loc, tg, lens, fs = camf(t)
+        cam.location = loc
+        ctg.location = tg
+        cd.lens = lens
+        try:
+            cd.dof.aperture_fstop = fs
+        except Exception:
+            pass
+        setp(sc, "frame_current", f + 1)
+        sc.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        done += 1
+        if done == 1 or done % 15 == 0:
+            el = time.time() - t_start
+            rest = el / done * (len(frames) - done)
+            print("[render] %s frame %d/%d  (%.1f s/frame, sisa ~%d menit)" % (key, f + 1, n, el / done, rest // 60), flush=True)
+    print("[blender] selesai", key, flush=True)
+
+
+# =====================================================================
+#  AUDIO: sound effects + music with numpy (no voice)
+# =====================================================================
+SR = 48000
+
+def _np():
+    import numpy as np
+    return np
+
+def A_len(d): return max(1, int(d * SR))
+
+def A_bp(x, lo=None, hi=None):
+    np = _np()
+    n = len(x)
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    m = np.ones_like(f)
+    if lo:
+        m *= 1 / (1 + (lo / np.maximum(f, 1)) ** 4)
+    if hi:
+        m *= 1 / (1 + (f / hi) ** 4)
+    return np.fft.irfft(X * m, n)
+
+def A_env(n, a=0.01, r=0.1, shape=1.0):
+    np = _np()
+    t = np.arange(n) / SR
+    d = n / SR
+    e = np.minimum(1, t / max(a, 1e-4)) * np.minimum(1, np.maximum(0, (d - t)) / max(r, 1e-4))
+    return e ** shape
+
+def A_norm(x, peak=1.0):
+    np = _np()
+    m = np.max(np.abs(x)) if len(x) else 0
+    return x * (peak / m) if m > 0 else x
+
+def S_whoosh(d, rng, lo=250, hi=2500):
+    np = _np()
+    n = A_len(d)
+    x = rng.standard_normal(n)
+    lowb = A_bp(x, lo * 0.5, lo * 3)
+    highb = A_bp(x, hi * 0.5, hi * 2)
+    t = np.linspace(0, 1, n)
+    sweep = np.sin(np.pi * t)
+    y = lowb * (1 - sweep) + highb * sweep
+    return A_norm(y * np.sin(np.pi * t) ** 1.5, 0.8)
+
+def S_hiss(d, rng, lo=2500, hi=None, a=0.05, r=0.2):
+    n = A_len(d)
+    return A_norm(A_bp(rng.standard_normal(n), lo, hi), 0.6) * A_env(n, a, r)
+
+def S_click(rng, d=0.006):
+    n = A_len(d)
+    return A_bp(rng.standard_normal(n), 2000) * A_env(n, 0.0005, 0.004) * 2
+
+def S_thunk(rng):
+    np = _np()
+    d = 0.3
+    n = A_len(d)
+    t = np.arange(n) / SR
+    y = np.sin(2 * np.pi * 90 * t) * np.exp(-t * 18) + 0.4 * np.sin(2 * np.pi * 180 * t) * np.exp(-t * 30)
+    y[:300] += A_bp(rng.standard_normal(300), 1500) * 0.5
+    return y
+
+def S_chime(f=880, d=1.6):
+    np = _np()
+    n = A_len(d)
+    t = np.arange(n) / SR
+    y = (np.sin(2 * np.pi * f * t) * np.exp(-t * 2.5) + 0.5 * np.sin(2 * np.pi * f * 2.76 * t) * np.exp(-t * 4)
+         + 0.25 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 6))
+    return y * A_env(n, 0.002, 0.3)
+
+def S_rotor(key, t0, D, rng):
+    """Rotor sound driven by the M6 log: blade-pass tone (2 blades) following each motor, plus broadband wash."""
+    np = _np()
+    n = A_len(D)
+    tt = np.arange(n) / SR
+    om_max = D_()["om_hover"] / 0.53
+    y = np.zeros(n)
+    tm = np.array([mt(key, x, D) for x in np.linspace(0, D, 400)])
+    for i in range(4):
+        u = np.array([LOG("motor_%d" % i, x) for x in tm])
+        ui = np.interp(tt, np.linspace(0, D, 400), u)
+        f = 2 * ui * om_max / (2 * np.pi) * (1 + 0.004 * i)
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        y += sum(np.sin(k * ph) / k ** 1.3 for k in range(1, 8)) * np.clip(ui / 0.53, 0, 1.5)
+    y = A_bp(y, 60, 4000) * 0.6 + A_bp(rng.standard_normal(n), 300, 5000) * 0.25 * np.interp(tt, np.linspace(0, D, 400), np.clip([LOG("motor_0", x) / 0.53 for x in tm], 0, 1.5))
+    return A_norm(y, 0.7) * A_env(n, 0.2, 0.3)
+
+
+class Mixer:
+    def __init__(s, dur):
+        np = _np()
+        n = int(dur * SR) + SR
+        s.L = np.zeros(n)
+        s.R = np.zeros(n)
+        s.sfxL = np.zeros(n)
+        s.sfxR = np.zeros(n)
+
+    def add(s, x, t, g=1.0, pan=0.0, bus="sfx"):
+        i = int(max(t, 0) * SR)
+        if i >= len(s.L):
+            return
+        x = x[:len(s.L) - i] * g
+        l = math.cos((pan + 1) * math.pi / 4)
+        r = math.sin((pan + 1) * math.pi / 4)
+        if bus == "sfx":
+            s.sfxL[i:i + len(x)] += x * l
+            s.sfxR[i:i + len(x)] += x * r
+        else:
+            s.L[i:i + len(x)] += x * l
+            s.R[i:i + len(x)] += x * r
+
+
+def sfx_scene(mx, key, t0, D, rng):
+    A = mx.add
+    A(S_whoosh(0.9, rng), t0 - 0.4, 0.3, 0.0)
+    if key in MISSION:
+        A(S_rotor(key, t0, D, rng), t0, 0.32)
+        # blower on/off and grip events from the log
+        np = _np()
+        ts = np.linspace(0, D, int(D * 20))
+        on = [LOG("gripper_on", mt(key, x, D)) > 0.5 for x in ts]
+        for k in range(1, len(ts)):
+            if on[k] and not on[k - 1]:
+                A(S_hiss(max(0.5, D - ts[k]), rng, 1500, 9000, 0.4, 0.4), t0 + ts[k], 0.18)
+                A(S_thunk(rng), t0 + ts[k] + 0.6, 0.5)
+            if on[k - 1] and not on[k]:
+                A(S_click(rng, 0.01), t0 + ts[k], 0.6)
+        if key == "land":
+            A(S_chime(1046, 2.2), t0 + D - 1.6, 0.3)
+    elif key in ("hero", "anatomy"):
+        A(S_rotor("takeoff", t0, D, rng) * 0.0 + S_hiss(D, rng, 200, 1200, 0.8, 0.8), t0, 0.12)
+        if key == "anatomy":
+            A(S_whoosh(1.2, rng, 150, 1200), t0 + 0.8, 0.4)
+            for k in range(len(LABELS)):
+                A(S_click(rng, 0.006), t0 + 3.6 + 0.12 * k, 0.25, 0.3)
+        else:
+            A(S_chime(660, 2.5), t0 + 0.4, 0.25)
+    elif key == "section":
+        A(S_hiss(D, rng, 1200, 9000, 1.2, 0.6), t0, 0.22)
+        A(S_whoosh(1.0, rng, 400, 3000), t0 + 2.0, 0.2)
+    elif key == "pressure":
+        A(S_hiss(D, rng, 2500, 9000, 1.0, 0.8), t0, 0.1)
+        A(S_chime(880, 2.0), t0 + 1.0, 0.25)
+        A(S_whoosh(1.0, rng, 300, 1500), t0 + 3.2, 0.25)
+    else:                                              # screen recordings
+        for k in range(int(D / 2.5)):
+            A(S_click(rng, 0.005), t0 + 1.0 + 2.5 * k + rng.uniform(0, 0.4), 0.18, rng.uniform(-0.4, 0.4))
+
+
+def music(mx, dur, rng):
+    np = _np()
+    bpm = 92.0
+    beat = 60.0 / bpm
+    bar = beat * 4
+    chords = [[57, 60, 64, 69], [53, 57, 60, 65], [48, 52, 55, 60], [55, 59, 62, 67]]
+    hz = lambda m: 440.0 * 2 ** ((m - 69) / 12.0)
+    t = 0.0
+    k = 0
+    while t < dur:
+        ch = chords[k % 4]
+        d = bar * 2
+        n = A_len(d + 1.0)
+        tt = np.arange(n) / SR
+        pad = np.zeros(n)
+        for m in ch:
+            f = hz(m)
+            for det in (-0.12, 0.12):
+                ff = f * 2 ** (det / 12)
+                pad += np.sin(2 * np.pi * ff * tt) + 0.35 * np.sin(4 * np.pi * ff * tt) + 0.12 * np.sin(6 * np.pi * ff * tt)
+        pad *= A_env(n, 1.2, 1.4)
+        mx.add(pad / 10.0, t, 0.05, 0.0, bus="mus")
+        bass = np.sin(2 * np.pi * hz(ch[0] - 12) * tt) * A_env(n, 0.3, 1.0)
+        mx.add(bass, t, 0.06, 0.0, bus="mus")
+        for s in range(16):
+            m = ch[[0, 1, 2, 3, 2, 1, 2, 3][s % 8]] + 12
+            f = hz(m)
+            nn = A_len(0.5)
+            t2 = np.arange(nn) / SR
+            pl = (np.sin(2 * np.pi * f * t2) + 0.3 * np.sin(4 * np.pi * f * t2)) * np.exp(-t2 * 7)
+            mx.add(pl, t + s * beat / 2, 0.022, 0.3 if s % 2 else -0.3, bus="mus")
+        t += d
+        k += 1
+
+
+def reverb(x, rng, dec=0.45, length=1.4):
+    np = _np()
+    n = A_len(length)
+    tt = np.arange(n) / SR
+    ir = rng.standard_normal(n) * np.exp(-tt / dec)
+    ir[:int(0.012 * SR)] = 0
+    ir = A_bp(ir, 200, 8000)
+    ir /= np.sqrt(np.sum(ir ** 2))
+    N = 1
+    while N < len(x) + n:
+        N *= 2
+    return np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(ir, N), N)[:len(x)]
+
+
+def build_audio(path, info, starts, total, musik=True):
+    np = _np()
+    rng = np.random.default_rng(2026)
+    mx = Mixer(total + 1.0)
+    for sc, t0 in zip(info["adegan"], starts):
+        sfx_scene(mx, sc["key"], t0, sc["D"], rng)
+    if musik:
+        music(mx, total, rng)
+    wet = 0.2
+    L = mx.sfxL + wet * reverb(mx.sfxL, np.random.default_rng(1)) * 0.6 + mx.L + 0.3 * reverb(mx.L, np.random.default_rng(2))
+    R = mx.sfxR + wet * reverb(mx.sfxR, np.random.default_rng(3)) * 0.6 + mx.R + 0.3 * reverb(mx.R, np.random.default_rng(4))
+    n = int(total * SR)
+    L, R = L[:n], R[:n]
+    fade = min(int(1.5 * SR), n)
+    ramp = np.linspace(1, 0, fade)
+    L[-fade:] *= ramp
+    R[-fade:] *= ramp
+    pk = max(np.max(np.abs(L)), np.max(np.abs(R)), 1e-6)
+    g = 0.89 / pk
+    L = np.tanh(L * g * 1.2) / np.tanh(1.2)
+    R = np.tanh(R * g * 1.2) / np.tanh(1.2)
+    data = np.empty(2 * n, dtype=np.int16)
+    data[0::2] = np.clip(L * 32000, -32767, 32767).astype(np.int16)
+    data[1::2] = np.clip(R * 32000, -32767, 32767).astype(np.int16)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(data.tobytes())
+
+
+# =====================================================================
+#  TEXT (ASS) + LAUNCHER
+# =====================================================================
+def ass_time(t):
+    t = max(0.0, t)
+    return "%d:%02d:%05.2f" % (int(t // 3600), int(t % 3600 // 60), t % 60)
+
+def ass_esc(s):
+    return s.replace("{", "(").replace("}", ")").replace("\n", "\\N")
+
+def build_ass(path, info, starts, total, t3d=None):
+    lines = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1920", "PlayResY: 1080", "WrapStyle: 0",
+             "ScaledBorderAndShadow: yes", "", "[V4+ Styles]",
+             "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
+             "Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
+             "MarginR, MarginV, Encoding",
+             "Style: Cap,Times New Roman,42,&H00FFFFFF,&H000000FF,&H38101418,&H00000000,0,0,0,0,100,100,0,0,3,14,0,2,160,160,64,1",
+             "Style: Title,Times New Roman,64,&H00FFFFFF,&H000000FF,&H38101418,&H00000000,1,0,0,0,100,100,1,0,3,22,0,5,60,60,0,1",
+             "Style: Credit,Times New Roman,34,&H00FFFFFF,&H000000FF,&H38101418,&H00000000,0,1,0,0,100,100,0,0,3,12,0,3,60,60,56,1",
+             "Style: Mark,Times New Roman,26,&HB4FFFFFF,&H000000FF,&HFF000000,&HFF000000,0,1,0,0,100,100,1,0,1,0,0,7,44,44,36,1",
+             "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+
+    def ev(st, a, b, txt):
+        lines.append("Dialogue: 0,%s,%s,%s,,0,0,0,,%s" % (ass_time(a), ass_time(b), st, txt))
+    intro = 0.0
+    if info["judul"]:
+        j, sub = info["judul"]
+        intro = 3.0
+        txt = ass_esc(j) + ("\\N{\\b0\\i1\\fs36}" + ass_esc(sub) if sub else "")
+        ev("Title", 0.1, intro, "{\\fad(300,350)\\pos(960,540)}" + txt)
+
+    def cap(a, b, text):
+        # one event per line, stacked with a gap so the dark boxes of two lines never overlap
+        rows = text.split("\n")
+        for r, row in enumerate(rows):
+            y = 1016 - (len(rows) - 1 - r) * 84
+            ev("Cap", a, b, "{\\fad(250,250)\\an2\\pos(960,%d)}" % y + ass_esc(row))
+    n = len(info["adegan"])
+    for i, (sc, t0) in enumerate(zip(info["adegan"], starts)):
+        if not sc["ket"]:
+            continue
+        a = max(t0 + 0.35, intro + 0.1)
+        b = t0 + sc["D"] - 0.35
+        if i < n - 1:
+            b = min(b, starts[i + 1] + 0.1)   # gone before a long fade into the next clip
+        parts = [p.strip() for p in sc["ket"].split("||") if p.strip()]   # " || " = captions one after another
+        step = (b - a) / len(parts)
+        for q, ptxt in enumerate(parts):
+            pa, pb = a + q * step, a + (q + 1) * step - (0.3 if q < len(parts) - 1 else 0.0)
+            if pb - pa >= 1.0:
+                cap(pa, pb, ptxt)
+    if t3d is not None:   # faint name watermark over the 3D part, top-left corner (nothing else is drawn there)
+        ev("Mark", t3d + 0.6, total - 0.05, "{\\fad(600,300)}" + ass_esc("Afif Cahya Kautsar"))
+    if info["penutup"]:
+        ev("Credit", total - 2.0, total - 0.05, "{\\fad(250,250)}" + ass_esc(info["penutup"]))
+    with open(path, "w", encoding="utf-8-sig") as f:
+        f.write("\n".join(lines) + "\n")
+
+
+def find_blender(arg):
+    if arg and os.path.exists(arg):
+        return arg
+    w = shutil.which("blender")
+    if w:
+        return w
+    cands = glob.glob(r"C:\Program Files\Blender Foundation\Blender*\blender.exe")
+    cands += glob.glob(os.path.expanduser(r"~\AppData\Local\Programs\Blender Foundation\Blender*\blender.exe"))
+
+    def ver(p):
+        import re
+        m = re.search(r"Blender (\d+)\.(\d+)", p)
+        return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+    cands.sort(key=ver)
+    return cands[-1] if cands else None
+
+
+def ffmpeg_filters(ff):
+    try:
+        return subprocess.run([ff, "-hide_banner", "-filters"], capture_output=True, text=True).stdout
+    except Exception:
+        return ""
+
+
+def run_blender(blender, key, D, outdir, res, samples, frame=None):
+    cmd = [blender, "-b", "--factory-startup", "-noaudio", "--python-exit-code", "1",
+           "-P", os.path.join(HERE, "kestrel_demo.py"), "--",
+           "--adegan", key, "--durasi", str(D), "--keluar", outdir, "--res", str(res), "--sampel", str(samples)]
+    if frame is not None:
+        cmd += ["--frame", str(frame)]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    tail = []
+    for line in p.stdout:
+        line = line.rstrip()
+        tail.append(line)
+        tail = tail[-40:]
+        if line.startswith("[render]") or line.startswith("[blender]") or "Error" in line or "Traceback" in line:
+            print("   " + line, flush=True)
+    p.wait()
+    if p.returncode != 0:
+        print("\n[GAGAL] Blender error di adegan '%s'. 40 baris terakhir:" % key)
+        print("\n".join(tail))
+        return False
+    return True
+
+
+def count_frames(d, n):
+    return sum(1 for f in range(n) if os.path.exists(os.path.join(d, "%05d.jpg" % f))
+               and os.path.getsize(os.path.join(d, "%05d.jpg" % f)) > 1000)
+
+
+def rec_file(key):
+    p = os.path.join(HERE, "rec", key + ".mp4")
+    return p if os.path.exists(p) else None
+
+
+def launcher(argv):
+    args = {"res": 1080, "sampel": 16}
+    flags = set()
+    i = 0
+    while i < len(argv):
+        k = argv[i]
+        if k in ("--res", "--sampel", "--blender", "--adegan"):
+            args[k[2:]] = argv[i + 1]
+            i += 2
+            continue
+        flags.add(k)
+        i += 1
+    if "--cepat" in flags:
+        args["res"], args["sampel"] = 720, 8
+    res = int(args["res"])
+    W = int(round(res * 16 / 9 / 2)) * 2
+    samples = int(args["sampel"])
+    os.chdir(HERE)
+    print("=" * 62)
+    print(" KESTREL-B DEMO  v%s  - video 3D + rekaman layar (SFX + musik)" % VERSION)
+    print("=" * 62)
+    info, err = parse_adegan(os.path.join(HERE, "adegan.txt"))
+    for e in err:
+        print("[peringatan] adegan.txt " + e)
+    if not info["adegan"]:
+        print("[GAGAL] tidak ada adegan di adegan.txt")
+        return 1
+    blender = find_blender(args.get("blender"))
+    ff = shutil.which("ffmpeg")
+    if not blender or not ff:
+        print("[GAGAL] Blender atau ffmpeg tidak ditemukan.")
+        return 1
+    print("[info] Blender :", blender)
+    print("[info] ffmpeg  :", ff)
+
+    sel = info["adegan"]
+    preview = False
+    if args.get("adegan"):
+        want = [w.strip().lower() for w in args["adegan"].split(",")]
+        sel = [s for s in info["adegan"] if s["key"] in want]
+        preview = True
+    missing = [s["key"] for s in sel if s["key"] in KUNCIREC and not rec_file(s["key"])]
+    if missing:
+        print("[peringatan] rekaman layar belum ada, dilewati:", ", ".join(missing))
+        sel = [s for s in sel if s["key"] not in missing]
+
+    if "--cek-gambar" in flags:
+        os.makedirs("cek", exist_ok=True)
+        for idx, sc in enumerate(sel):
+            if sc["key"] not in KUNCI3D:
+                continue
+            tmp = os.path.join(HERE, "cek", "_tmp_" + sc["key"])
+            os.makedirs(tmp, exist_ok=True)
+            for frac in (0.15, 0.6, 0.95):
+                fr = int(sc["D"] * FPS * frac)
+                print("[cek] %s (frame %d)" % (sc["key"], fr))
+                if run_blender(blender, sc["key"], sc["D"], tmp, 540, 8, frame=fr):
+                    src = os.path.join(tmp, "%05d.jpg" % fr)
+                    if os.path.exists(src):
+                        shutil.copy(src, os.path.join("cek", "%s_%02d.jpg" % (sc["key"], int(frac * 100))))
+            shutil.rmtree(tmp, ignore_errors=True)
+        print("\n[selesai] gambar uji ada di folder cek\\")
+        return 0
+
+    t_all = time.time()
+    rdir = os.path.join(HERE, "_render")
+    os.makedirs(rdir, exist_ok=True)
+    clips = []
+    for idx, sc in enumerate(sel):
+        key, D = sc["key"], sc["D"]
+        n = int(round(D * FPS))
+        if key in KUNCIREC:
+            clips.append(("rec", rec_file(key), n, sc))
+            continue
+        D = RENDER_D[key]
+        n = int(round(D * FPS))
+        d = os.path.join(rdir, key)
+        fp = {"key": key, "D": D, "res": res, "sampel": samples, "rev": REV[key], "v": VERSION.split(".")[0]}
+        fpp = os.path.join(d, "sidik.json")
+        if os.path.isdir(d):
+            try:
+                with open(fpp, "r") as f:
+                    old = json.load(f)
+            except Exception:
+                old = None
+            if old != fp or "--fresh" in flags:
+                shutil.rmtree(d, ignore_errors=True)
+        os.makedirs(d, exist_ok=True)
+        with open(fpp, "w") as f:
+            json.dump(fp, f)
+        have = count_frames(d, n)
+        print("\n[adegan %d/%d] %s  %.1f detik  (%d/%d frame sudah ada)" % (idx + 1, len(sel), key, D, have, n))
+        if have < n:
+            if not run_blender(blender, key, D, d, res, samples):
+                return 1
+        if count_frames(d, n) < n:
+            print("[GAGAL] frame adegan %s belum lengkap" % key)
+            return 1
+        clips.append(("3d", d, int(round(sc["D"] * FPS)), sc))
+
+    durs = [n / FPS for (_, _, n, _) in clips]
+    # transition into each clip: a longer fade through black where the screen recordings end and 3D begins
+    xfs = [0.0] + [XF_3D if (clips[k - 1][0] == "rec" and clips[k][0] == "3d") else XF for k in range(1, len(clips))]
+    starts = []
+    acc = 0.0
+    for k, du in enumerate(durs):
+        starts.append(0.0 if k == 0 else acc - xfs[k])
+        acc = du if k == 0 else acc + du - xfs[k]
+    total = acc
+    t3d = next((starts[k] for k in range(len(clips)) if clips[k][0] == "3d"), None)
+    info2 = dict(info)
+    info2["adegan"] = [sc for (_, _, _, sc) in clips]
+    if preview:
+        info2["judul"] = None
+        info2["penutup"] = None
+    build_ass("_teks.ass", info2, starts, total, t3d)
+
+    filt = ffmpeg_filters(ff)
+    has_sub = "subtitles" in filt
+    cmd = [ff, "-y", "-hide_banner", "-loglevel", "error", "-stats"]
+    for (kind, src, n, sc) in clips:
+        if kind == "3d":
+            cmd += ["-framerate", "%.4f" % (FPS * RENDER_D[sc["key"]] / sc["D"]), "-start_number", "0",
+                    "-i", os.path.join(src, "%05d.jpg")]
+        else:   # skip the first moments of a recording, where the page still shows the previous view
+            cmd += ["-ss", "%.2f" % REC_START.get(sc["key"], 0.0), "-i", src]
+    lagu = os.path.join(HERE, MUSIK_FILE)
+    pakai_lagu = os.path.exists(lagu) and "--tanpa-musik" not in flags
+    if pakai_lagu:
+        cmd += ["-i", lagu]
+    fc = []
+    glow = max(5, res // 110)
+    for k, (kind, src, n, sc) in enumerate(clips):
+        D = n / FPS
+        if kind == "3d":
+            fc.append("[%d:v]fps=%d,scale=%d:%d,format=gbrp,split[a%d][b%d];[b%d]colorlevels=rimin=0.6:gimin=0.6:bimin=0.6,gblur=sigma=%d[g%d];"
+                      "[a%d][g%d]blend=all_mode=screen:all_opacity=0.45,format=yuv420p,vignette=PI/6,setsar=1,settb=AVTB[v%d]"
+                      % (k, FPS, W, res, k, k, k, glow, k, k, k, k))
+        else:
+            fc.append("[%d:v]setpts=PTS/%.3f,fps=%d,scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2:color=0x0b0d12,"
+                      "trim=0:%.3f,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=2,trim=0:%.3f,format=yuv420p,setsar=1,settb=AVTB[v%d]"
+                      % (k, REC_SPEED.get(sc["key"], 1.0), FPS, W, res, W, res, D, D, k))
+    last = "v0"
+    L = durs[0]
+    for k in range(1, len(clips)):
+        off = L - xfs[k]
+        tr = "fadeblack" if xfs[k] != XF else "fade"
+        fc.append("[%s][v%d]xfade=transition=%s:duration=%.3f:offset=%.3f[x%d]" % (last, k, tr, xfs[k], off, k))
+        last = "x%d" % k
+        L = L + durs[k] - xfs[k]
+    post = "[%s]null" % last
+    if has_sub:
+        post += ",subtitles=_teks.ass"
+    else:
+        print("[peringatan] ffmpeg tanpa libass -> video tanpa teks")
+    fc.append(post + "[vout]")
+    if pakai_lagu:   # background song, quiet, faded in and out
+        fc.append("[%d:a]atrim=0:%.3f,asetpts=PTS-STARTPTS,volume=%.3f,"
+                  "afade=t=in:d=1.5,afade=t=out:st=%.3f:d=2.5,aresample=48000[aout]"
+                  % (len(clips), total, MUSIK_VOLUME, max(0.0, total - 2.5)))
+    out =(NAMA_VIDEO + "_preview.mp4") if preview else (NAMA_VIDEO + ".mp4")
+    tmp_out = "_sementara.mp4"
+    with open("_filter.txt", "w", encoding="utf-8") as f:
+        f.write(";\n".join(fc))
+    try:   # ffmpeg 7+ reads an option value from a file with "-/option"; 8+ dropped -filter_complex_script
+        ver = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.split()[2]
+        baru = int(re.match(r"n?(\d+)", ver).group(1)) >= 7
+    except Exception:
+        baru = True
+    cmd += (["-/filter_complex", "_filter.txt"] if baru else ["-filter_complex_script", "_filter.txt"])
+    cmd += ["-map", "[vout]"] + (["-map", "[aout]", "-c:a", "aac", "-b:a", "160k"] if pakai_lagu else ["-an"])
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+            "-t", "%.3f" % total, "-movflags", "+faststart", tmp_out]
+    print("[ffmpeg] menggabungkan video ...")
+    r = subprocess.run(cmd)
+    if r.returncode != 0 or not os.path.exists(tmp_out):
+        print("[GAGAL] ffmpeg error saat menggabungkan.")
+        return 1
+    if os.path.exists(out):
+        os.remove(out)
+    os.replace(tmp_out, out)
+    print("[OK] video:", out, "(%.1f detik)" % total)
+
+    if not preview:
+        keys = [sc["key"] for (_, _, _, sc) in clips]
+        k = keys.index("section") if "section" in keys else len(keys) // 2
+        s = max(0.0, min(starts[k] + 3.0, total - 5.0))
+        cup = NAMA_VIDEO + "_cuplikan_5detik.mp4"
+        subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-ss", "%.2f" % s, "-t", "5", "-i", out,
+                        "-vf", "scale=1280:720", "-c:v", "libx264", "-crf", "22", "-c:a", "aac", "-b:a", "128k", cup])
+        print("[OK] cuplikan:", cup)
+        if "--simpan-sementara" not in flags:
+            shutil.rmtree(rdir, ignore_errors=True)
+            for fpth in ("_audio.wav", "_teks.ass", "_filter.txt"):
+                if os.path.exists(fpth):
+                    os.remove(fpth)
+            print("[bersih] file sementara dihapus")
+    print("[waktu] %.1f menit" % ((time.time() - t_all) / 60))
+    return 0
+
+
+if __name__ == "__main__":
+    if IN_BLENDER:
+        try:
+            argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+            blender_main(argv)
+        except Exception:
+            traceback.print_exc()
+            sys.exit(1)
+    else:
+        sys.exit(launcher(sys.argv[1:]))

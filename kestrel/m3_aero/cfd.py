@@ -2,17 +2,17 @@
 
 Three cases, each at three mesh levels (coarse / medium / fine):
 
-1. **canopy_arms_cruise** - the wetted vehicle (canopy, truss arms, motor
-   pods, motors, legs, gripper; rotors excluded) at the cruise speed and the
-   cruise pitch ``theta_cruise`` (nose down), steady simpleFoam with k-omega SST.
-   Gives C_D on the canopy frontal area, CdA and the force on every part group.
-2. **arm_in_downwash** - a 2-D slab of the truss member that carries the largest
-   download (m3_aero.truss_aero.download), its real section (rod circle, strip
-   rectangle or NACA 00xx) turned as in the cross-flow model (deep direction along
-   the stream), in a uniform jet at the member's effective normal speed
-   V_n = sqrt(mean V_n(s)^2) over its wetted length.  Gives the drag area per metre
-   c_dl = F' / (1/2 rho V_n^2) to compare with truss_aero.section_cdl, the member's
-   download (F' x wetted length x sin phi) and the arm download scaled by the same ratio.
+1. **body_arms_cruise** - the wetted vehicle (hub plates and box, battery, blade
+   arms with their root sockets, motor pods, motors, legs, gripper; rotors excluded)
+   at the cruise speed and the cruise pitch ``theta_cruise`` (nose down), steady
+   simpleFoam with k-omega SST.  Gives C_D on the hub frontal area of M3
+   (``body_frontal_area``), CdA and the force on every part group.
+2. **blade_in_downwash** - a 2-D slab of the blade arm's NACA section (chord
+   vertical, leading edge up) at the segment that carries the largest download
+   (m3_aero.arm_aero.download), in a uniform jet at that segment's effective normal
+   speed V_n = sqrt(mean V_n(s)^2) over its wetted length.  Gives the drag area per
+   metre c_dl = F' / (1/2 rho V_n^2) to compare with arm_aero.section_cdl, the
+   segment's download (F' x wetted length) and the arm download scaled by the same ratio.
 3. **hover_actuator_disks** - hover with the rotors as momentum disks
    (written only; run on request with ``force=True``).
 
@@ -37,13 +37,13 @@ import numpy as np
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from kestrel.core import paths
-from kestrel.m3_aero import truss_aero as ta
+from kestrel.m3_aero import arm_aero as aa
 from kestrel.m7_cad import mesh as M
 from kestrel.m7_cad.geometry import Resolution, cfd_solids
 from kestrel.m7_cad.params import arm_angles, cad_params
 
-CASES = {1: "canopy_arms_cruise", 2: "arm_in_downwash", 3: "hover_actuator_disks"}
-TITLES = {1: "Case 1 - vehicle body at cruise", 2: "Case 2 - truss member section in rotor downwash",
+CASES = {1: "body_arms_cruise", 2: "blade_in_downwash", 3: "hover_actuator_disks"}
+TITLES = {1: "Case 1 - vehicle body at cruise", 2: "Case 2 - blade arm section in rotor downwash",
           3: "Case 3 - hover with actuator disks"}
 
 # Mesh levels: background cell = reference length / (base_div * case scale);
@@ -55,7 +55,7 @@ LEVELS = {
     "fine": {"base_div": 6.75, "surf": (4, 5), "n_iter": 1200, "layers": 0, "timeout": 4 * 3600},
 }
 CASE_SCALE = {1: 1.0, 2: 1.33, 3: 1.0}
-# A bluff member section in a jet keeps oscillating in steady RANS (no steady
+# A thick section in a jet keeps oscillating in steady RANS (no steady
 # wake): run it longer and average over the last part of the run.
 CASE_ITER = {1: 1.0, 2: 4.0, 3: 1.0}
 # Domain extents in reference lengths (upstream, downstream, lateral half-width)
@@ -113,62 +113,56 @@ def naca_section(c: float, tc: float, n: int = 40) -> np.ndarray:
     return np.vstack([upper, lower])
 
 
-def member_section_outline(sec: dict, n_circ: int = 64) -> np.ndarray:
-    """2-D outline of a truss member section in (u = deep direction, v = thin direction), centred."""
-    if sec["kind"] == "rod":
-        return M.circle(sec["deep"] / 2.0, n_circ)
-    if sec["kind"] == "strip":
-        a, b = sec["deep"] / 2.0, sec["thin"] / 2.0
-        return np.array([[a, b], [-a, b], [-a, -b], [a, -b]])
-    if sec["kind"] == "airfoil":
-        return naca_section(sec["deep"], sec["thin"] / sec["deep"])
-    raise ValueError(sec["kind"])
+def blade_section_outline(sec: dict) -> np.ndarray:
+    """2-D outline of a blade segment's NACA section in (u = chord direction, LE at +c/2; v across), centred."""
+    if sec["kind"] != "airfoil":
+        raise ValueError(f"blade section kind {sec['kind']!r}")
+    return naca_section(sec["deep"], sec["thin"] / sec["deep"])
 
 
-def governing_member(state, ctx, n_seg: int = 24) -> dict:
-    """The truss member with the largest hover download, its effective normal speed and model numbers.
+def governing_segment(state, ctx, n_seg: int = 24) -> dict:
+    """The blade segment with the largest hover download, its effective normal speed and model numbers.
 
-    The member is the largest entry of M3's ``arm_download_members``; without it (a state before M3 saw a
-    truss) the download is recomputed with truss_aero.download on the same inputs as M3 (truss record, M2
-    induced-velocity profile, rotor plane z_rotor in the arm frame).  Along the member the normal speed is
-    V_n(s) = V(s) sin(phi) (phi = angle to the vertical); the CFD runs at V_n,eff = sqrt(mean V_n^2) over
-    the wetted part (V > 0).  For a constant c_dl the normal force is 1/2 rho V_n,eff^2 c_dl L_wet, and the
-    download (its vertical component) that times sin(phi): the cross-flow sin^3(phi) law.
+    The segment is the largest entry of M3's ``arm_download_segments``; without it the download is recomputed
+    with arm_aero.download on the same inputs as M3 (blade of M4 or the seed blade, M2 induced-velocity profile,
+    rotor plane z_rotor).  The blade is horizontal, so the jet meets it square on (phi = 90 deg); along the
+    segment the speed is V(s) and the CFD runs at V_eff = sqrt(mean V^2) over the wetted part (V > 0).  For a
+    constant c_dl the download is 1/2 rho V_eff^2 c_dl L_wet.
     """
-    # lazy import: the M4 package imports M3 at load time
-    from kestrel.m4_structure.truss import Section
+    # lazy imports: the M3 package imports this module, M1 imports M3
+    from kestrel.m1_mass.layout import layout
+    from kestrel.m3_aero import arm_geometry
 
-    rec = state["truss"]
-    nodes = np.asarray(rec["nodes"], float)
-    members = np.asarray(rec["members"], int)
-    secs = [Section(s["kind"], s["A"], s["I_min"], s["deep"], s["thin"], s.get("label", "")) for s in rec["sections"]]
+    lay = layout(state, ctx)
+    nodes, members, secs, L_arm = arm_geometry(state, ctx, lay)
     prof = state["induced_velocity_profile"]
     r_vi, v_i = np.asarray(prof["r"], float), np.asarray(prof["v_i"], float)
     R = float(state["prop_D"]) / 2.0
-    z_disk = float(state["z_rotor"])
+    z_disk = float(lay["z_rotor"])
     rho, nu = float(ctx.env.rho), float(ctx.env.nu)
-    per = state.get("arm_download_members")
+    per = state.get("arm_download_segments")
     if per is not None and len(per) == len(members):
         per = np.asarray(per, float)
         D_arm = float(state.get("arm_download", per.sum()))
     else:
-        D_arm, per = ta.download(nodes, members, secs, (float(rec["L"]), 0.0), z_disk, R, r_vi, v_i, rho, nu, n_seg)
+        D_arm, per = aa.download(nodes, members, secs, (L_arm, 0.0), z_disk, R, r_vi, v_i, rho, nu, n_seg)
     i = int(np.argmax(per))
     p0, p1 = nodes[members[i, 0]], nodes[members[i, 1]]
     L = float(np.linalg.norm(p1 - p0))
     a = (p1 - p0) / L
     s = (np.arange(n_seg) + 0.5) / n_seg
     pts = p0 + np.outer(s, p1 - p0)
-    V = ta.slipstream_speed(np.hypot(pts[:, 0] - float(rec["L"]), pts[:, 1]), z_disk - pts[:, 2], R, r_vi, v_i)
+    V = aa.slipstream_speed(np.hypot(pts[:, 0] - L_arm, pts[:, 1]), z_disk - pts[:, 2], R, r_vi, v_i)
     sin_phi = math.sqrt(max(0.0, 1.0 - a[2] ** 2))
     wet = V > 0.0
     Vn_eff = float(np.sqrt(np.mean((V[wet] * sin_phi) ** 2))) if wet.any() else 0.0
-    sec = rec["sections"][i]
-    return {"member": i, "group": (rec.get("group") or [""] * len(members))[i], "section": dict(sec),
+    sec = secs[i]
+    sec_d = {"kind": sec.kind, "deep": sec.deep, "thin": sec.thin, "label": sec.label}
+    return {"member": i, "x_mid": float(0.5 * (p0[0] + p1[0])), "section": sec_d,
             "length": L, "L_wetted": L * float(wet.mean()), "sin_phi": sin_phi,
             "phi_deg": math.degrees(math.asin(min(1.0, sin_phi))),
             "V_max": float(V.max()), "V_n_eff": Vn_eff,
-            "cdl_model": ta.section_cdl(secs[i], 1.0, max(Vn_eff, 0.1), nu),
+            "cdl_model": aa.section_cdl(sec, 1.0, max(Vn_eff, 0.1), nu),
             "D_member_model": float(per[i]), "D_arm_model": float(D_arm)}
 
 
@@ -292,10 +286,10 @@ def write_case(state, ctx, case: int, level: str = "coarse", root: Path | None =
             regions = [{"name": "near", "kind": "box", "min": _vec(blo - pad), "max": _vec(bhi + pad), "level": 3},
                        {"name": "wake", "kind": "box", "min": _vec([blo[0] - 2.0 * D, blo[1] - pad, blo[2] - pad]),
                         "max": _vec([bhi[0], bhi[1] + pad, bhi[2] + pad]), "level": 2}]
-            cp = p["canopy_W"].value, p["canopy_H"].value, p["canopy_L"].value
-            A_ref, l_ref = math.pi * cp[0] * cp[1] / 4.0, cp[2]
-            info.update({"V": V, "theta_cruise": theta, "A_ref": A_ref, "A_ref_def": "canopy frontal pi W H / 4",
-                         "l_ref": l_ref, "drag_dir": [-1.0, 0.0, 0.0]})
+            A_ref, l_ref = float(state["body_frontal_area"]), 2.0 * p["plate_half_side"].value
+            info.update({"V": V, "theta_cruise": theta, "A_ref": A_ref,
+                         "A_ref_def": "hub body frontal area of M3 (battery + hub box corner-on + plate edges)",
+                         "l_ref": l_ref, "l_ref_def": "plate width across flats", "drag_dir": [-1.0, 0.0, 0.0]})
             coeffs = {"coeffs": True, "U_ref": _fmt(V), "A_ref": _fmt(A_ref), "l_ref": _fmt(l_ref),
                       "drag_dir": ["-1", "0", "0"], "lift_dir": ["0", "0", "1"], "pitch_axis": ["0", "1", "0"]}
         else:
@@ -323,9 +317,9 @@ def write_case(state, ctx, case: int, level: str = "coarse", root: Path | None =
                       "drag_dir": ["0", "0", "-1"], "lift_dir": ["1", "0", "0"], "pitch_axis": ["0", "1", "0"]}
         location = c + np.array([0.37 * D + dom["side"] * 0.5 * D, 0.71 * D, 0.53 * D])
         cofr = c
-    else:  # case 2: the governing truss member section in the slipstream
-        gm = governing_member(state, ctx)
-        sec = member_section_outline(gm["section"])        # (deep = along the stream, thin), LE up
+    else:  # case 2: the blade section of the governing segment in the slipstream
+        gm = governing_segment(state, ctx)
+        sec = blade_section_outline(gm["section"])         # (chord along the stream, thickness), LE up
         c_v = float(np.ptp(sec[:, 0]))
         w = float(np.ptp(sec[:, 1]))
         Lc = max(c_v, w)
@@ -344,17 +338,17 @@ def write_case(state, ctx, case: int, level: str = "coarse", root: Path | None =
         v_i = mean_induced_velocity(state)
         V = gm["V_n_eff"]
         if V <= 0.0:
-            raise ValueError("case 2: the governing member sees no slipstream")
+            raise ValueError("case 2: the governing blade segment sees no slipstream")
         U_inf = (0.0, 0.0, -V)
         A_ref = w * span                                    # projected width normal to the jet x slab span
-        info.update({"V": V, "v_i_mean": v_i, "member": gm["member"], "group": gm["group"],
+        info.update({"V": V, "v_i_mean": v_i, "member": gm["member"], "x_mid": gm["x_mid"],
                      "section": gm["section"], "section_length": c_v, "section_width": w, "span": span,
                      "phi_deg": gm["phi_deg"], "sin_phi": gm["sin_phi"], "V_max": gm["V_max"],
                      "L_wetted": gm["L_wetted"],
                      "cdl_model": gm["cdl_model"], "D_member_model": gm["D_member_model"],
                      "D_arm_model": gm["D_arm_model"], "A_ref": A_ref,
                      "A_ref_def": "section width normal to the jet x slab span", "l_ref": c_v,
-                     "force_arm_def": "D_arm_model x (CFD member download / model member download)",
+                     "force_arm_def": "D_arm_model x (CFD segment download / model segment download)",
                      "drag_dir": [0.0, 0.0, -1.0]})
         regions = [{"name": "near", "kind": "box", "min": _vec([-1.0 * Lc, lo[1] - Lc, -3.0 * Lc]),
                     "max": _vec([1.0 * Lc, hi[1] + Lc, 1.0 * Lc]), "level": 2}]
@@ -378,6 +372,7 @@ def write_case(state, ctx, case: int, level: str = "coarse", root: Path | None =
                  "patches": names, "U_inf": list(U_inf), "k_inf": k_inf, "omega_inf": omega_inf,
                  "ref_length": D, "disks": [dd["name"] for dd in disks]})
     v = {"case_title": TITLES[case], "level": level, "iteration": state.iteration,
+         "author": getattr(ctx.req, "author", "") or "",
          "lo": _vec(lo), "hi": _vec(hi), "cells": cells, "domain_patches": patches,
          "surfaces": surfaces, "regions": regions, "feature_angle": 150, "layers": lv["layers"],
          "max_local_cells": 2_000_000, "max_global_cells": 20_000_000, "location": _vec(location),
@@ -667,7 +662,7 @@ def parse_results(d: Path) -> dict:
         q = 0.5 * info["rho"] * info["V"] ** 2
         out["cdl_cfd"] = out["force_per_m"] / q                     # drag area per metre [m]
         out["cdl_ratio"] = out["cdl_cfd"] / info["cdl_model"]
-        out["force_member"] = out["force_per_m"] * info["L_wetted"] * info["sin_phi"]   # vertical component
+        out["force_member"] = out["force_per_m"] * info["L_wetted"] * info["sin_phi"]   # download of the segment
         out["force_arm"] = info["D_arm_model"] * out["force_member"] / info["D_member_model"]
     return out
 

@@ -90,7 +90,10 @@ def test_site_offsets_nearest_first_then_counter_clockwise_from_x():
     assert pr.site_offsets(1.0, 1.0) == [(1, 0), (0, 1), (-1, 0), (0, -1)]
     # the lattice scales with the step: 0.1 mm pitch within 0.12 mm -> the four at 0.1 mm (the
     # diagonals are at sqrt 2 x 0.1 = 0.1414 mm, outside); within 0.15 mm the diagonals come in
-    assert pr.site_offsets(0.12, 0.1) == pytest.approx([(0.1, 0), (0, 0.1), (-0.1, 0), (0, -0.1)])
+    # compared flat: pytest >= 9 refuses approx on nested sequences
+    got = pr.site_offsets(0.12, 0.1)
+    assert len(got) == 4
+    assert [c for xy in got for c in xy] == pytest.approx([0.1, 0, 0, 0.1, -0.1, 0, 0, -0.1])
     assert len(pr.site_offsets(0.15, 0.1)) == 8
     assert pr.site_offsets(0.5, 1.0) == []
 
