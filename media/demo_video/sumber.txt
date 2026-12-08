@@ -1,0 +1,42 @@
+KESTREL-B demo video - sources and visual simplifications
+by Afif Cahya Kautsar
+
+SOURCES
+1. Project data (KESTREL-B repository, D:\Kestrel B)
+   - Geometry: outputs/cad/kestrel_b.FCStd, exported per part to STL (FreeCAD 1.x, MeshPart).
+   - Flight: outputs/logs/m6_mission.csv (M6 mission, 100 Hz, 32.6 s): position of the centre of
+     gravity, roll/pitch/yaw, motor speeds, gripper state, payload gap and position, total power.
+   - Gripper: M5 radial-flow model (gripper.json): equilibrium gap h* = 0.728 mm, flow Q* = 177 L/min,
+     air speed 71.9 m/s at r0 = 9 mm and 13.4 m/s at the rim R = 48.3 mm, pressure -2.61 kPa at r0,
+     lift 1.76 N at h*, peak lift 2.63 N at 1.22 mm, required force 2.18 N, blower Sunon PF97331BX.
+   - Payload limits: kestrel.m8_verify.payload (gripper 0.121 kg governs:
+     F_peak 2.63 N / (safety factor 2 x (g + a_z))).
+   - Gripper comparison (design_state gripper_compare): Bernoulli 2.63 N at 42 W
+     (0.063 N/W), vortex 5.00 N at 33.8 W (0.148 N/W), ratio 2.4.
+   - Lift is vertical only; sideways hold by rim friction pads or a lip (PLAN.md 5c).
+   - Screen recordings: the KESTREL-B CAE lab page (Interactive, 3D study, Electronics, Report),
+     recorded headless with Playwright + Microsoft Edge.
+   - Target payload R2: 100 g, a 4-inch wafer or a light sheet (PLAN.md R2); disc diameter 2R = 96.5 mm.
+2. Literature
+   - Bernoulli grips handle wafers and solar cells: https://en.wikipedia.org/wiki/Bernoulli_grip ;
+     Festo Bernoulli gripper for wafers and solar cells (pv-tech.org news item);
+     Development of a distributed Bernoulli gripper for ultra-thin wafer handling, IEEE AIM 2017,
+     DOI 10.1109/AIM.2017.8014028.
+   - Li, X. and Kagawa, T. (2014). Theoretical and Experimental Study of Factors Affecting the Suction
+     Force of a Bernoulli Gripper. Journal of Engineering Mechanics 140(9).
+     DOI 10.1061/(ASCE)EM.1943-7889.0000774  (radial outflow between gripper and work piece,
+     pressure falls where the air is fastest, u ~ 1/r in the gap).
+
+VISUAL SIMPLIFICATIONS (on purpose)
+- The 0.73 mm gap is drawn 6 times taller in the cut-away scene so the air path can be seen.
+- The impeller in the cut-away is drawn procedurally (24 blades); the CAD only holds the
+  blower's outer envelope.
+- Propellers are shown spinning at an apparent 2.5 rev/s with motion ghosts; the real speed
+  (thousands of rpm) would alias on video.
+- Pressure scene: the surface depth is linear in pressure; the colour map is non-linear
+  (k = (p/p_min)^0.35) so the low-pressure ring outside r0 is still visible.
+- Air streaks show the path and the speed trend (u ~ 1/r), not individual particles.
+- 3D scenes are played 1.1x to 2x faster than rendered; screen recordings 1.3x to 2x.
+- Lift and weight arrows: length 0.045 m per newton, read from the M5 lift curve at the logged gap.
+- The video has no sound.
+- Recorded electronics clip: the solver waits were cut out; the results are unchanged.
