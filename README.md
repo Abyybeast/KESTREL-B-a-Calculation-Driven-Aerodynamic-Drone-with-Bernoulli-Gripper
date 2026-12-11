@@ -7,6 +7,14 @@ motionless while it picks its target, with B for Bernoulli, the non-contact grip
 The plan is in [docs/PLAN.md](docs/PLAN.md); the data contract between modules is in
 [docs/INTERFACES.md](docs/INTERFACES.md).
 
+## Demo video
+
+![KESTREL-B demo preview](media/demo_video/preview.gif)
+
+[Full demo (84.7 s, MP4)](media/demo_video/KESTREL-B_demo.mp4) · [5 s teaser](media/demo_video/KESTREL-B_demo_cuplikan_5detik.mp4).
+The video, its Blender/ffmpeg program and the sources of every number on screen are in
+[media/demo_video/](media/demo_video/). By Afif Cahya Kautsar.
+
 ## How it works
 
 Nine modules read and write one file, `outputs/design_state.json` (every value with its unit,
